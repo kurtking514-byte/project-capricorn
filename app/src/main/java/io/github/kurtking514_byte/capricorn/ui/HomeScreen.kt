@@ -125,6 +125,8 @@ fun HomeScreen(
     onBubbleTap: () -> Unit = {},
     onOpenNotif: (NotifCards.Card) -> Unit = {},    // 5.2: tap a notification card beside her
     onMusic: (MusicTap) -> Unit = {},               // 5.6: the music card's buttons / swipes
+    onRestore: () -> Unit = {},                     // 5.7: RESTORE on the readout
+    onRestoreCancel: () -> Unit = {},               // 5.7: CANCEL / tap outside
     vaultApps: List<AppEntry> = emptyList(),         // 5.3: the hidden apps, shown while the vault is open
     onVaultOpen: (AppEntry) -> Unit = {},
     onVaultUnhide: (AppEntry) -> Unit = {},
@@ -410,6 +412,7 @@ fun HomeScreen(
         LetterTrail()                                   // 3.5: the lightning under your finger
         StatusScanPanel()                               // 3.9a: two-finger hold readout
         VaultPanel(vaultApps, onVaultOpen, onVaultUnhide, onVaultClosed)   // 5.3: hidden apps
+        BackupPanel(onRestore = onRestore, onCancel = onRestoreCancel)       // 5.7: backup / restore readout
 
         // Crimson flash whenever she does or says something (no touch handling, so it never blocks taps).
         Canvas(Modifier.fillMaxSize()) {

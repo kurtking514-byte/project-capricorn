@@ -34,7 +34,7 @@ class CapriBrain(private val context: Context) {
      * 3.9d/e, 3.12: a job for MainActivity hidden in the last reply ("gestures" = settings screen) ("classes" = week grid, "askLocation" =
      * ask for rough location, "fetchWeather" = fetch and report). Returned once; she then wears a smirk.
      */
-    fun consumeRequest(): String? = mood.takeIf { it in setOf("classes", "askLocation", "fetchWeather", "gestures", "askContacts", "pickContact", "setup", "focus", "focusOff", "focusApps", "widgets") }?.also { mood = "smirk" }
+    fun consumeRequest(): String? = mood.takeIf { it in setOf("classes", "askLocation", "fetchWeather", "gestures", "askContacts", "pickContact", "setup", "focus", "focusOff", "focusApps", "widgets", "backup", "restore") }?.also { mood = "smirk" }
 
     /** 3.9e: what she says about the weather. */
     fun weatherLine(w: Weather.Info): String {
@@ -252,6 +252,24 @@ class CapriBrain(private val context: Context) {
         io.github.kurtking514_byte.capricorn.ui.MusicTap.PREVIOUS -> pick("Running it back.", "Again? Fine.")
     }.also { mood = "smirk" }
 
+    // 5.7: backup / restore
+    fun backupAsk(): String = pick("Backup? Pick a spot. Somewhere safe.", "Where do I go? Choose wisely.").also { mood = "smirk" }
+    fun backupSaved(): String = pick("Saved. Lose the phone, not me.", "Backed up. I'm unkillable now.").also { mood = "smug" }
+    fun backupFailed(): String = pick("Couldn't write there. Try another spot.", "That folder said no. Rude.").also { mood = "annoyed" }
+    fun backupNever(): String = pick("Never mind? Fine.", "No backup. Living dangerously.").also { mood = "shrug" }
+    fun restoreAsk(): String = pick("Restore? Show me the file.", "Which me are we bringing back?").also { mood = "smirk" }
+    fun restoreNever(): String = pick("Changed your mind. Classic.", "No file? Fine.").also { mood = "shrug" }
+    fun restoreNotMine(): String = pick("That's not mine. Nice try.", "Not my file. I'd know.").also { mood = "annoyed" }
+    fun restoreConfirm(days: Long?, same: Boolean): String = when {
+        same -> pick("That's just me. Nothing to change.", "Same as now. You sure you need this?")
+        days == null || days <= 0 -> pick("Want that version of me back?", "Sure about this?")
+        days == 1L -> pick("Yesterday's me. Sure about this?", "One day old. Want it back?")
+        else -> pick("$days days old. Want that version of me back?", "Old me. $days days. Sure about this?")
+    }.also { mood = "smirk" }
+    fun restoreDone(skipped: Int): String = (pick("Back like I never left.", "Restored. Missed me?") +
+        if (skipped > 0) " $skipped app${if (skipped == 1) "" else "s"} I couldn't pin." else "").also { mood = "smug" }
+    fun restoreKept(): String = pick("Cold feet? Fine.", "Kept it as it is.").also { mood = "shrug" }
+
     fun widgetKeep(): String = pick("Fine, keep it.", "Never mind? Typical.").also { mood = "shrug" }
 
     // 5.3: the vault (draw a V, unlock with the phone's own lock)
@@ -432,6 +450,10 @@ class CapriBrain(private val context: Context) {
 
         // replay the boot animation (handled by MainActivity.say)
         if (t == "boot" || t == "reboot") return done("", "reboot")
+
+        // 5.7: backup / restore (handled by MainActivity.say: Android's save screen / file picker)
+        if (t in setOf("backup", "back up", "back me up", "make a backup", "save backup", "save my settings", "export")) return done("", "backup")
+        if (t in setOf("restore", "restore backup", "load backup", "restore me", "import", "import backup")) return done("", "restore")
 
         // 5.5: add a widget (handled by MainActivity.say: Android's widget list)
         if (t in setOf("widgets", "widget", "add widget", "add a widget", "add widgets", "new widget")) return done("", "widgets")
@@ -680,7 +702,7 @@ class CapriBrain(private val context: Context) {
             ), "sass")
         }
         if (Regex("\\b(help|what can you do)\\b").containsMatchIn(t)) {
-            return done("Say an app's name and I open it. Also: alarm 7:30, timer 10 min, photo, flashlight, screenshot, lock, apps, notifs, call mom, pause / next, wifi, bluetooth, silent / vibrate / sound on, classes, focus 25, weather, gestures. Drag an app onto me and I'll handle it. Say \"overlay\" and I follow you into other apps.", "neutral")
+            return done("Say an app's name and I open it. Also: alarm 7:30, timer 10 min, photo, flashlight, screenshot, lock, apps, notifs, call mom, pause / next, wifi, bluetooth, silent / vibrate / sound on, classes, focus 25, weather, gestures, backup / restore. Drag an app onto me and I'll handle it. Say \"overlay\" and I follow you into other apps.", "neutral")
         }
 
         // apps

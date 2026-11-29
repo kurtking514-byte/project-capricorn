@@ -127,8 +127,11 @@ object Setup {
     fun ticked(context: Context, item: SetupItem) =
         context.getSharedPreferences("setup", Context.MODE_PRIVATE).getBoolean(item.name, false)
 
-    fun tick(context: Context, item: SetupItem) {
-        context.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean(item.name, true).apply()
+    fun tick(context: Context, item: SetupItem) = setTicked(context, item, true)
+
+    /** 5.7: restore sets them either way. */
+    fun setTicked(context: Context, item: SetupItem, on: Boolean) {
+        context.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean(item.name, on).apply()
     }
 }
 

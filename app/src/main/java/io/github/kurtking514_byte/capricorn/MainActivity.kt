@@ -78,6 +78,8 @@ import io.github.kurtking514_byte.capricorn.capri.Suggest
 import io.github.kurtking514_byte.capricorn.ui.NotifCards
 import io.github.kurtking514_byte.capricorn.ui.Vault
 import io.github.kurtking514_byte.capricorn.ui.MusicTap
+import io.github.kurtking514_byte.capricorn.ui.BackupUi
+import io.github.kurtking514_byte.capricorn.capri.Backup
 import io.github.kurtking514_byte.capricorn.ui.NowPlaying
 import io.github.kurtking514_byte.capricorn.ui.Widgets
 import io.github.kurtking514_byte.capricorn.ui.WidgetPage
@@ -136,6 +138,8 @@ class MainActivity : ComponentActivity() {
         }
         when (val req = brain.consumeRequest()) {
             "widgets" -> { brain.consumeActed(); addWidget(); return }                   // 5.5
+            "backup" -> { brain.consumeActed(); startBackup(); return }                  // 5.7
+            "restore" -> { brain.consumeActed(); startRestore(); return }
             "focus", "focusOff", "focusApps" -> {                                          // 5.4
                 brain.consumeActed()
                 when (req) {
@@ -249,6 +253,75 @@ class MainActivity : ComponentActivity() {
                 lastNamed = now
             }
         }
+    }
+
+    // ---- 5.7 backup / restore ----
+
+    private var pendingRestore: Backup.Data? = null
+    private var pendingDock: List<String>? = null
+    private var pendingSkipped = 0
+    private var backupJustNow = false
+
+    private val saveBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        backupJustNow = true
+        if (uri == null) { say(brain.backupNever()); return@registerForActivityResult }
+        val d = Backup.current(this, dockKeys)
+        if (!Backup.write(this, uri, Backup.toJson(d))) { say(brain.backupFailed()); return@registerForActivityResult }
+        val byKey = allApps.associateBy { it.key }
+        commandId++                                           // red hit: it's saved
+        BackupUi.saved(Backup.savedRows(d, dockKeys.mapNotNull { byKey[it]?.label }), Backup.displayName(this, uri) ?: Backup.fileName())
+        say(brain.backupSaved())
+    }
+
+    private val openBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        backupJustNow = true
+        if (uri == null) { say(brain.restoreNever()); return@registerForActivityResult }
+        val d = Backup.read(this, uri)?.let(Backup::parse)
+        if (d == null) { say(brain.restoreNotMine()); return@registerForActivityResult }
+        val usable = allApps.map { it.key }.toSet() - hidden
+        val c = Backup.compare(this, d, dockKeys, usable)
+        pendingRestore = d
+        pendingDock = c.dock
+        pendingSkipped = c.skipped
+        BackupUi.confirm(c.rows, Backup.fromTag(d))
+        say(brain.restoreConfirm(Backup.ageDays(d), c.same))
+    }
+
+    /** Chat "backup": her line, then Android's own save screen (you pick where). */
+    private fun startBackup() {
+        say(brain.backupAsk())
+        try { saveBackup.launch(Backup.fileName()) } catch (e: Exception) { say(brain.backupFailed()) }
+    }
+
+    /** Chat "restore": her line, then Android's file picker. Nothing changes until RESTORE. */
+    private fun startRestore() {
+        say(brain.restoreAsk())
+        try { openBackup.launch(arrayOf("*/*")) } catch (e: Exception) { say(brain.restoreNever()) }
+    }
+
+    /** RESTORE on the readout: red hit, settings + dock change, changed dock slots get struck. */
+    private fun restoreNow() {
+        val d = pendingRestore ?: return
+        pendingRestore = null
+        Backup.apply(this, d)
+        val newDock = pendingDock
+        if (newDock != null) {
+            val old = dockKeys
+            dockKeys = newDock
+            prefs.setDock(newDock)
+            val changed = newDock.indices.filter { old.getOrNull(it) != newDock[it] }
+            window.decorView.postDelayed({ AppGrab.strikeAll(changed) }, 160)
+        }
+        commandId++
+        BackupUi.restored()
+        say(brain.restoreDone(pendingSkipped))
+    }
+
+    private fun restoreCancel() {
+        if (!BackupUi.asking) return
+        pendingRestore = null
+        BackupUi.cancel()
+        say(brain.restoreKept())
     }
 
     // ---- 5.6 music card ----
@@ -399,7 +472,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CapriTheme {
                 // A launcher never "goes back" past home; back just closes the drawer.
-                BackHandler { if (Vault.isOpen) Vault.close() else if (Widgets.open) closeWidgets() else if (focusPickFor != null) focusPickFor = null else if (setupOpen) closeSetup(true) else if (gesturesOpen) gesturesOpen = false else if (classesOpen) classesOpen = false else drawerOpen = false }
+                BackHandler { if (BackupUi.asking) restoreCancel() else if (Vault.isOpen) Vault.close() else if (Widgets.open) closeWidgets() else if (focusPickFor != null) focusPickFor = null else if (setupOpen) closeSetup(true) else if (gesturesOpen) gesturesOpen = false else if (classesOpen) classesOpen = false else drawerOpen = false }
 
                 val byKey = remember(apps) { apps.associateBy { it.key } }
                 val dockApps = remember(byKey, dockKeys) { dockKeys.mapNotNull { byKey[it] } }
@@ -459,6 +532,8 @@ class MainActivity : ComponentActivity() {
                         nowApps = nowApps.filter { it.key !in dockSet },
                         onOpenNotif = ::openNotif,
                         onMusic = ::musicTap,
+                        onRestore = ::restoreNow,
+                        onRestoreCancel = ::restoreCancel,
                         vaultApps = hiddenApps,
                         onVaultOpen = { app ->                      // 5.3: red hit, opens; leaving Home locks the vault
                             commandId++
@@ -559,7 +634,8 @@ class MainActivity : ComponentActivity() {
         else if (caught) { Focus.bouncedAt = 0L; say(brain.focusCaught()) }
         val unlocked = vaultPending.also { vaultPending = false }
         if (unlocked) openVaultNow()             // 5.3: unlocked with the PIN screen
-        refreshNow(name = !unlocked && !caught)             // 5.1: NOW row, and maybe she names the top pick
+        val backupLine = backupJustNow.also { backupJustNow = false }     // 5.7: keep her backup line
+        refreshNow(name = !unlocked && !caught && !backupLine)             // 5.1: NOW row, and maybe she names the top pick
     }
 
     override fun onStart() {
@@ -570,6 +646,8 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         runCatching { widgetHost.stopListening() }
         Vault.lockNow()                           // 5.3: every visit to the vault needs the unlock again
+        BackupUi.clear()                          // 5.7: a RESTORE question doesn't wait while you're away
+        pendingRestore = null
         super.onStop()
     }
 

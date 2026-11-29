@@ -79,8 +79,8 @@ object AppGrab {
     var held by mutableStateOf<AppEntry?>(null)
     var heldAt by mutableLongStateOf(0L)
 
-    /** Pin lightning: which dock slot, and when (uptime ms). */
-    var strikeSlot by mutableIntStateOf(-1)
+    /** Pin lightning: which dock slots (5.7: restore can strike several), and when (uptime ms). */
+    var strikeSlots by mutableStateOf<List<Int>>(emptyList())
     var strikeAt by mutableLongStateOf(0L)
 
     /** Set by the home screen. */
@@ -115,8 +115,11 @@ object AppGrab {
         }
     }
 
-    fun strike(slot: Int) {
-        strikeSlot = slot
+    fun strike(slot: Int) = strikeAll(listOf(slot))
+
+    fun strikeAll(slots: List<Int>) {
+        if (slots.isEmpty()) return
+        strikeSlots = slots
         strikeAt = android.os.SystemClock.uptimeMillis()
     }
 }
@@ -302,9 +305,10 @@ private fun StrikeBolts() {
         t = -1f
     }
     if (t < 0f) return
-    val seed = at.toInt()
     Canvas(Modifier.fillMaxSize()) {
-        val slot = BootDock.slots[AppGrab.strikeSlot] ?: return@Canvas
+      for (s in AppGrab.strikeSlots) {
+        val slot = BootDock.slots[s] ?: continue
+        val seed = at.toInt() + s * 7919
         val cx = slot.center.x
         val ty = slot.top
         for (n in 0 until 3) {
@@ -323,5 +327,6 @@ private fun StrikeBolts() {
             drawPath(bolt, CapriColors.Pink, style = Stroke(width = (if (b < 45f) 5.dp else 3.dp).toPx(), join = StrokeJoin.Miter))
         }
         if (t in 40f..110f) drawRect(CapriColors.Pink, topLeft = slot.topLeft, size = slot.size)
+      }
     }
 }
