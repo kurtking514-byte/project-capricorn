@@ -179,10 +179,10 @@ fun BackupPanel(onRestore: () -> Unit, onCancel: () -> Unit) {
             drawRect(Color.Black, Offset(px, py), Size(pw, ph))
             drawRect(GLITCH_CRIMSON, Offset(px, py), Size(pw, ph), style = Stroke(2.dp.toPx()))
             drawRect(GLITCH_CRIMSON, Offset(px, py + head), Size(pw, 2.dp.toPx()))
-            text(measurer, s.title, x0, py + 8.dp.toPx(), 14.sp, CapriColors.Pink)
+            readoutText(measurer, s.title, x0, py + 8.dp.toPx(), 14.sp, CapriColors.Pink)
             val tagColor = if (s.kind == BackupUi.Kind.RESTORED || s.kind == BackupUi.Kind.SAVED) GLITCH_GREEN else CapriColors.Dim
-            val tw = measure(measurer, s.tag, 11.sp, tagColor, FontFamily.Monospace, textW / 2).size.width
-            text(measurer, s.tag, px + pw - 12.dp.toPx() - tw, py + 10.dp.toPx(), 11.sp, tagColor, FontFamily.Monospace, textW / 2)
+            val tw = readoutMeasure(measurer, s.tag, 11.sp, tagColor, FontFamily.Monospace, textW / 2).size.width
+            readoutText(measurer, s.tag, px + pw - 12.dp.toPx() - tw, py + 10.dp.toPx(), 11.sp, tagColor, FontFamily.Monospace, textW / 2)
 
             val doneK = if (s.kind == BackupUi.Kind.RESTORED) now - s.doneAt else -1L
             s.rows.forEachIndexed { i, row ->
@@ -191,21 +191,21 @@ fun BackupPanel(onRestore: () -> Unit, onCancel: () -> Unit) {
                 val ki = k - at
                 val top = py + head + 10.dp.toPx() + tops[i]
                 val valueY = top + 14.dp.toPx()
-                if (ki < BOLT_MS) bolt(i * 31 + s.at.toInt(), x0 + 40.dp.toPx(), valueY + 10.dp.toPx(), W, ki < BOLT_THICK_MS)
-                text(measurer, row.label, x0, top, 11.sp, CapriColors.Dim, FontFamily.Monospace, textW)
+                if (ki < BOLT_MS) readoutBolt(i * 31 + s.at.toInt(), x0 + 40.dp.toPx(), valueY + 10.dp.toPx(), W, ki < BOLT_THICK_MS)
+                readoutText(measurer, row.label, x0, top, 11.sp, CapriColors.Dim, FontFamily.Monospace, textW)
                 val swapAt = SWAP_AT + i * SWAP_GAP
                 val swapped = doneK >= swapAt
                 val value = if (swapped) row.done else row.value
                 if (ki < STEP_MS || (swapped && doneK < swapAt + STEP_MS)) {
-                    text(measurer, value, x0 - 4.dp.toPx(), valueY, 22.sp, GLITCH_GREEN, maxW = textW)
-                    text(measurer, value, x0 + 4.dp.toPx(), valueY, 22.sp, GLITCH_CRIMSON, maxW = textW)
+                    readoutText(measurer, value, x0 - 4.dp.toPx(), valueY, 22.sp, GLITCH_GREEN, maxW = textW)
+                    readoutText(measurer, value, x0 + 4.dp.toPx(), valueY, 22.sp, GLITCH_CRIMSON, maxW = textW)
                     return@forEachIndexed
                 }
                 val restored = doneK >= 0
                 val color = when { row.bad && !restored -> GLITCH_CRIMSON; row.dim && !restored -> CapriColors.Dim; else -> CapriColors.Text }
-                text(measurer, value, x0, valueY, 22.sp, color, maxW = textW)
+                readoutText(measurer, value, x0, valueY, 22.sp, color, maxW = textW)
                 row.sub?.let { sub ->
-                    if (!(restored && row.done == "SAME")) text(measurer, sub, x0, valueY + 30.dp.toPx(), 11.sp,
+                    if (!(restored && row.done == "SAME")) readoutText(measurer, sub, x0, valueY + 30.dp.toPx(), 11.sp,
                         if (row.bad) GLITCH_CRIMSON else CapriColors.Dim, FontFamily.Monospace, textW)
                 }
             }
@@ -213,7 +213,7 @@ fun BackupPanel(onRestore: () -> Unit, onCancel: () -> Unit) {
             val fy = py + head + 6.dp.toPx() + tops.last()
             if (k < lastIn + STEP_MS) return@Canvas
             if (!asks) {
-                s.foot?.let { text(measurer, "→ $it", x0, fy + 6.dp.toPx(), 11.sp, GLITCH_GREEN, FontFamily.Monospace, textW) }
+                s.foot?.let { readoutText(measurer, "→ $it", x0, fy + 6.dp.toPx(), 11.sp, GLITCH_GREEN, FontFamily.Monospace, textW) }
                 return@Canvas
             }
             // RESTORE (crimson; green DONE once it's done) and CANCEL
@@ -226,14 +226,14 @@ fun BackupPanel(onRestore: () -> Unit, onCancel: () -> Unit) {
             val done = s.kind == BackupUi.Kind.RESTORED
             drawRect(if (done) GLITCH_GREEN else GLITCH_CRIMSON, buttons.ok.topLeft, buttons.ok.size)
             drawRect(OFF, buttons.no.topLeft, buttons.no.size, style = Stroke(1.dp.toPx()))
-            centered(measurer, if (done) "DONE" else "RESTORE", buttons.ok, Color.Black)
-            centered(measurer, "CANCEL", buttons.no, if (done) OFF else CapriColors.Text)
+            readoutCentered(measurer, if (done) "DONE" else "RESTORE", buttons.ok, Color.Black)
+            readoutCentered(measurer, "CANCEL", buttons.no, if (done) OFF else CapriColors.Text)
         }
     }
 }
 
 /** A bolt from the top of the screen onto a line. */
-private fun DrawScope.bolt(seed: Int, nearX: Float, ty: Float, W: Float, thick: Boolean) {
+internal fun DrawScope.readoutBolt(seed: Int, nearX: Float, ty: Float, W: Float, thick: Boolean) {
     var n = 0
     fun r() = capriJitter(seed, n++) * 0.5f + 0.5f
     val tx = nearX + r() * W * 0.4f
@@ -249,7 +249,7 @@ private fun DrawScope.bolt(seed: Int, nearX: Float, ty: Float, W: Float, thick: 
     drawPath(path, CapriColors.Pink, style = Stroke((if (thick) 4f else 2.5f).dp.toPx(), join = StrokeJoin.Miter))
 }
 
-private fun measure(m: TextMeasurer, s: String, size: TextUnit, color: Color, family: FontFamily, maxW: Float) =
+internal fun readoutMeasure(m: TextMeasurer, s: String, size: TextUnit, color: Color, family: FontFamily, maxW: Float) =
     m.measure(
         s, TextStyle(fontFamily = family, fontSize = size, color = color, letterSpacing = 0.04.sp),
         overflow = TextOverflow.Ellipsis, maxLines = 1,
@@ -257,14 +257,14 @@ private fun measure(m: TextMeasurer, s: String, size: TextUnit, color: Color, fa
     )
 
 /** Draws [s] with its top-left at (x, y), one line, cut with "…" past [maxW]. */
-private fun DrawScope.text(
+internal fun DrawScope.readoutText(
     m: TextMeasurer, s: String, x: Float, y: Float, size: TextUnit, color: Color,
     family: FontFamily = FAN_FONT, maxW: Float = this.size.width,
 ) {
-    drawText(measure(m, s, size, color, family, maxW), topLeft = Offset(x, y))
+    drawText(readoutMeasure(m, s, size, color, family, maxW), topLeft = Offset(x, y))
 }
 
-private fun DrawScope.centered(m: TextMeasurer, s: String, box: Rect, color: Color) {
-    val r = measure(m, s, 14.sp, color, FAN_FONT, box.width)
+internal fun DrawScope.readoutCentered(m: TextMeasurer, s: String, box: Rect, color: Color) {
+    val r = readoutMeasure(m, s, 14.sp, color, FAN_FONT, box.width)
     drawText(r, topLeft = Offset(box.center.x - r.size.width / 2f, box.center.y - r.size.height / 2f))
 }

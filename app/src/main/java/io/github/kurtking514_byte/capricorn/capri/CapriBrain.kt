@@ -34,7 +34,7 @@ class CapriBrain(private val context: Context) {
      * 3.9d/e, 3.12: a job for MainActivity hidden in the last reply ("gestures" = settings screen) ("classes" = week grid, "askLocation" =
      * ask for rough location, "fetchWeather" = fetch and report). Returned once; she then wears a smirk.
      */
-    fun consumeRequest(): String? = mood.takeIf { it in setOf("classes", "askLocation", "fetchWeather", "gestures", "askContacts", "pickContact", "setup", "focus", "focusOff", "focusApps", "widgets", "backup", "restore") }?.also { mood = "smirk" }
+    fun consumeRequest(): String? = mood.takeIf { it in setOf("classes", "askLocation", "fetchWeather", "gestures", "askContacts", "pickContact", "setup", "focus", "focusOff", "focusApps", "widgets", "backup", "restore", "voice") }?.also { mood = "smirk" }
 
     /** 3.9e: what she says about the weather. */
     fun weatherLine(w: Weather.Info): String {
@@ -252,6 +252,23 @@ class CapriBrain(private val context: Context) {
         io.github.kurtking514_byte.capricorn.ui.MusicTap.PREVIOUS -> pick("Running it back.", "Again? Fine.")
     }.also { mood = "smirk" }
 
+    // 6.1: her voice model
+    fun voice(r: VoiceModel.Ask, pct: Int): String = when (r) {
+        VoiceModel.Ask.ALREADY -> pick("Already got my ears. Push-to-talk is next.", "I can hear already. Almost: push-to-talk is next.").also { mood = "smug" }
+        VoiceModel.Ask.BUSY -> "Still going. $pct%. Patience.".also { mood = "shrug" }
+        VoiceModel.Ask.NO_INTERNET -> pick("No internet. I can't download air.", "Offline. Find some Wi-Fi.").also { mood = "annoyed" }
+        VoiceModel.Ask.ASK_DATA -> "${VoiceModel.SIZE_MB} MB on your mobile data. Sure?".also { mood = "smirk" }
+        VoiceModel.Ask.STARTED -> pick("Downloading my ears. ${VoiceModel.SIZE_MB} MB. Hold still.", "Fetching my voice brain. Don't go anywhere.").also { mood = "smirk" }
+    }
+    fun voiceReady(): String = pick("Ears on. I can hear you now. Well, after the next update.", "Voice model in. Offline, all mine.").also { mood = "smug" }
+    fun voiceFailed(f: VoiceModel.Fail?): String = when (f) {
+        VoiceModel.Fail.NO_SPACE -> "No room for my ears. Free up some space."
+        VoiceModel.Fail.NO_INTERNET -> "Lost the internet. Say \"voice\" to try again."
+        else -> pick("Download broke. Your internet blinked.", "Lost the connection halfway. Rude.")
+    }.also { mood = "annoyed" }
+    fun voiceLater(): String = pick("Later, then. Find some Wi-Fi.", "Saving your data. How responsible.").also { mood = "shrug" }
+    fun voiceKeepGoing(): String = "I'll keep going. I'll tell you when I can hear.".also { mood = "smirk" }
+
     // 5.7: backup / restore
     fun backupAsk(): String = pick("Backup? Pick a spot. Somewhere safe.", "Where do I go? Choose wisely.").also { mood = "smirk" }
     fun backupSaved(): String = pick("Saved. Lose the phone, not me.", "Backed up. I'm unkillable now.").also { mood = "smug" }
@@ -450,6 +467,9 @@ class CapriBrain(private val context: Context) {
 
         // replay the boot animation (handled by MainActivity.say)
         if (t == "boot" || t == "reboot") return done("", "reboot")
+
+        // 6.1: download her voice model (handled by MainActivity.say)
+        if (t in setOf("voice", "voice model", "download voice", "get voice", "ears")) return done("", "voice")
 
         // 5.7: backup / restore (handled by MainActivity.say: Android's save screen / file picker)
         if (t in setOf("backup", "back up", "back me up", "make a backup", "save backup", "save my settings", "export")) return done("", "backup")
@@ -702,7 +722,7 @@ class CapriBrain(private val context: Context) {
             ), "sass")
         }
         if (Regex("\\b(help|what can you do)\\b").containsMatchIn(t)) {
-            return done("Say an app's name and I open it. Also: alarm 7:30, timer 10 min, photo, flashlight, screenshot, lock, apps, notifs, call mom, pause / next, wifi, bluetooth, silent / vibrate / sound on, classes, focus 25, weather, gestures, backup / restore. Drag an app onto me and I'll handle it. Say \"overlay\" and I follow you into other apps.", "neutral")
+            return done("Say an app's name and I open it. Also: alarm 7:30, timer 10 min, photo, flashlight, screenshot, lock, apps, notifs, call mom, pause / next, wifi, bluetooth, silent / vibrate / sound on, classes, focus 25, weather, gestures, backup / restore, voice. Drag an app onto me and I'll handle it. Say \"overlay\" and I follow you into other apps.", "neutral")
         }
 
         // apps

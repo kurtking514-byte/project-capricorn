@@ -51,6 +51,7 @@ import io.github.kurtking514_byte.capricorn.capri.Contacts
 import io.github.kurtking514_byte.capricorn.capri.FaceDown
 import io.github.kurtking514_byte.capricorn.capri.ScreenTime
 import io.github.kurtking514_byte.capricorn.capri.Weather
+import io.github.kurtking514_byte.capricorn.capri.VoiceModel
 import io.github.kurtking514_byte.capricorn.overlay.CapriNotifListener
 import io.github.kurtking514_byte.capricorn.overlay.CapriOverlayService
 import io.github.kurtking514_byte.capricorn.ui.theme.CapriColors
@@ -82,6 +83,10 @@ enum class SetupItem(
     CONTACTS("Contacts", "So \"call mom\" knows who mom is.",
         "Tap allow. Names and numbers, that's all.", "Got your people. I won't judge. Much."),
 
+    // 6.1: her offline voice model (a download, not a permission)
+    VOICE("Voice model", "So I can hear you. ${VoiceModel.SIZE_MB} MB once, then it works offline.",
+        "Downloading my ears. Stay close.", "Ears on. I can hear you now. Well, after the next update.", group = "VOICE"),
+
     // 4.5: so Realme's battery cleaner leaves her background part alone (overlay, face down, notifs)
     BATTERY_SAVER("Battery saver", "Tell Android to stop putting me to sleep.",
         "Tap allow. I sip battery, promise.", "Unkillable. Mostly.", group = "BATTERY"),
@@ -100,6 +105,7 @@ enum class SetupItem(
         DND -> FaceDown.fullSilentAllowed(context)
         LOCATION -> Weather.allowed(context)
         CONTACTS -> Contacts.allowed(context)
+        VOICE -> VoiceModel.isReady(context)
         BATTERY_SAVER -> context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == true
         AUTO_LAUNCH, RECENTS_LOCK -> Setup.ticked(context, this)
     }
@@ -247,6 +253,24 @@ private fun SetupRow(item: SetupItem, on: Boolean, ask: Boolean, glitchId: Int, 
         if (glitchId == 0) return@LaunchedEffect
         step = 0; delay(83); step = 1; delay(83); step = -1
     }
+    val vs = if (item == SetupItem.VOICE && !on) VoiceModel.state else null
+    val busy = vs == VoiceModel.State.DOWNLOADING || vs == VoiceModel.State.UNPACKING
+    val sure = vs == VoiceModel.State.ASKING
+    val chip = when {
+        on -> "ON"
+        vs == VoiceModel.State.ASKING -> "SURE?"
+        vs == VoiceModel.State.DOWNLOADING -> "${VoiceModel.percent}%"
+        vs == VoiceModel.State.UNPACKING -> "UNPACKING"
+        vs == VoiceModel.State.ERROR -> "RETRY"
+        vs != null -> "DOWNLOAD"
+        ask -> "DONE?"
+        else -> "ALLOW"
+    }
+    val line = when (vs) {
+        VoiceModel.State.DOWNLOADING -> "${VoiceModel.gotMb} OF ${VoiceModel.totalMb} MB"
+        VoiceModel.State.UNPACKING -> "Unpacking. Checking it works."
+        else -> item.line
+    }
     Column {
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -258,7 +282,7 @@ private fun SetupRow(item: SetupItem, on: Boolean, ask: Boolean, glitchId: Int, 
                     }
                 }
                 Spacer(Modifier.height(3.dp))
-                Text(item.line, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = CapriColors.Dim, lineHeight = 15.sp)
+                Text(line, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = CapriColors.Dim, lineHeight = 15.sp)
             }
             Spacer(Modifier.width(12.dp))
             Box(
@@ -272,15 +296,21 @@ private fun SetupRow(item: SetupItem, on: Boolean, ask: Boolean, glitchId: Int, 
                         } else if (step == 1) drawRect(GLITCH_GREEN, Offset(d, 0f), size)
                     }
                     .background(Color.Black)
-                    .border(1.5.dp, if (on) GLITCH_GREEN else if (ask) CapriColors.Acid else CapriColors.Pink)
-                    .then(if (on) Modifier else Modifier.clickable(onClick = onAllow))
+                    .border(1.5.dp, when { on -> GLITCH_GREEN; busy -> CapriColors.Dim; ask || sure -> CapriColors.Acid; else -> CapriColors.Pink })
+                    .then(if (on || busy) Modifier else Modifier.clickable(onClick = onAllow))
                     .padding(vertical = 9.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    if (on) "ON" else if (ask) "DONE?" else "ALLOW", fontFamily = FAN_FONT, fontSize = 12.sp,
-                    color = if (on) GLITCH_GREEN else if (ask) CapriColors.Acid else CapriColors.Text,
+                    chip, fontFamily = if (busy) FontFamily.Monospace else FAN_FONT, fontSize = if (busy) 11.sp else 12.sp,
+                    color = if (on) GLITCH_GREEN else if (ask || sure) CapriColors.Acid else CapriColors.Text,
                 )
+            }
+        }
+        if (busy) {                                   // 6.1: 10 green blocks fill while the voice model downloads
+            val n = if (vs == VoiceModel.State.UNPACKING) 10 else VoiceModel.percent / 10
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                repeat(10) { j -> Box(Modifier.weight(1f).height(5.dp).background(if (j < n) GLITCH_GREEN else SEG_OFF)) }
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(ROW_LINE))

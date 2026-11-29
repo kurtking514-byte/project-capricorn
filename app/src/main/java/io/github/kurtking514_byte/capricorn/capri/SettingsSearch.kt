@@ -48,6 +48,7 @@ object SettingsSearch {
         c("Week grid", "classes", "classes", "timetable", "schedule", "week"),
         c("Backup", "backup", "backup", "back up", "save settings", "export"),     // 5.7
         c("Restore backup", "restore", "restore", "import", "load backup"),
+        c("Voice model", "voice", "voice", "speech", "download voice"),             // 6.1
         c("Notification access", "notifs", "notifs", "notification access"),
         c("Usage access", "usage", "usage", "screen time"),
         c("Do Not Disturb access", "quiet", "dnd", "do not disturb", "silent", "quiet"),

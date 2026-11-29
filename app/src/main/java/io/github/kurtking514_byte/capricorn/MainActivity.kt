@@ -79,6 +79,8 @@ import io.github.kurtking514_byte.capricorn.ui.NotifCards
 import io.github.kurtking514_byte.capricorn.ui.Vault
 import io.github.kurtking514_byte.capricorn.ui.MusicTap
 import io.github.kurtking514_byte.capricorn.ui.BackupUi
+import io.github.kurtking514_byte.capricorn.ui.VoiceUi
+import io.github.kurtking514_byte.capricorn.capri.VoiceModel
 import io.github.kurtking514_byte.capricorn.capri.Backup
 import io.github.kurtking514_byte.capricorn.ui.NowPlaying
 import io.github.kurtking514_byte.capricorn.ui.Widgets
@@ -139,6 +141,7 @@ class MainActivity : ComponentActivity() {
         when (val req = brain.consumeRequest()) {
             "widgets" -> { brain.consumeActed(); addWidget(); return }                   // 5.5
             "backup" -> { brain.consumeActed(); startBackup(); return }                  // 5.7
+            "voice" -> { brain.consumeActed(); startVoice(fromSetup = false); return }   // 6.1
             "restore" -> { brain.consumeActed(); startRestore(); return }
             "focus", "focusOff", "focusApps" -> {                                          // 5.4
                 brain.consumeActed()
@@ -216,6 +219,7 @@ class MainActivity : ComponentActivity() {
             }
             SetupItem.AUTO_LAUNCH -> openSetting(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
             SetupItem.RECENTS_LOCK -> Unit                                     // only her instructions
+            SetupItem.VOICE -> startVoice(fromSetup = true)                    // 6.1: a download, not a permission
         }
     }
 
@@ -252,6 +256,49 @@ class MainActivity : ComponentActivity() {
                 bubbleApp = app
                 lastNamed = now
             }
+        }
+    }
+
+    // ---- 6.1 voice model ----
+
+    private var voiceNews: Boolean? = null                  // finished while you were in another app: tell on return
+    private val voiceDoneRef: (Boolean) -> Unit = { ok -> voiceDone(ok) }
+
+    /** Chat "voice" (panel under the clock) or the setup row (her line in the setup box). */
+    private fun startVoice(fromSetup: Boolean) {
+        val r = VoiceModel.request(this, dataOk = fromSetup && VoiceModel.state == VoiceModel.State.ASKING)
+        val line = brain.voice(r, VoiceModel.percent)
+        if (fromSetup) Setup.line = line
+        else {
+            say(line)
+            VoiceUi.show()
+        }
+    }
+
+    /** DOWNLOAD on the panel's mobile data question. */
+    private fun voiceConfirm() = say(brain.voice(VoiceModel.request(this, dataOk = true), VoiceModel.percent))
+
+    private fun voiceCancelAsk() {
+        VoiceModel.cancelAsk()
+        say(brain.voiceLater())
+    }
+
+    private fun voiceTapOutside() {
+        val busy = VoiceModel.state == VoiceModel.State.DOWNLOADING || VoiceModel.state == VoiceModel.State.UNPACKING
+        if (busy) say(brain.voiceKeepGoing())
+        VoiceUi.leave()
+    }
+
+    /** The download finished or failed: red hit + her line on home, the setup box if that's open, else later. */
+    private fun voiceDone(ok: Boolean) {
+        when {
+            setupOpen -> Setup.line = if (ok) SetupItem.VOICE.yes else brain.voiceFailed(VoiceModel.fail)
+            onHome() -> {
+                if (ok) commandId++
+                say(if (ok) brain.voiceReady() else brain.voiceFailed(VoiceModel.fail))
+                if (!ok) VoiceUi.show()
+            }
+            else -> voiceNews = ok
         }
     }
 
@@ -453,6 +500,8 @@ class MainActivity : ComponentActivity() {
         dockKeys = prefs.dock()
         hidden = prefs.hidden()
         Focus.init(this)                           // 5.4
+        VoiceModel.init(this)                      // 6.1
+        VoiceModel.onDone = voiceDoneRef
         Widgets.init(this)                         // 5.5
         widgetHost = AppWidgetHost(this, WIDGET_HOST_ID)
         Focus.listeners += focusChanged
@@ -534,6 +583,9 @@ class MainActivity : ComponentActivity() {
                         onMusic = ::musicTap,
                         onRestore = ::restoreNow,
                         onRestoreCancel = ::restoreCancel,
+                        onVoiceConfirm = ::voiceConfirm,
+                        onVoiceCancel = ::voiceCancelAsk,
+                        onVoiceOutside = ::voiceTapOutside,
                         vaultApps = hiddenApps,
                         onVaultOpen = { app ->                      // 5.3: red hit, opens; leaving Home locks the vault
                             commandId++
@@ -634,6 +686,7 @@ class MainActivity : ComponentActivity() {
         else if (caught) { Focus.bouncedAt = 0L; say(brain.focusCaught()) }
         val unlocked = vaultPending.also { vaultPending = false }
         if (unlocked) openVaultNow()             // 5.3: unlocked with the PIN screen
+        voiceNews?.let { ok -> voiceNews = null; say(if (ok) brain.voiceReady() else brain.voiceFailed(VoiceModel.fail)) }   // 6.1
         val backupLine = backupJustNow.also { backupJustNow = false }     // 5.7: keep her backup line
         refreshNow(name = !unlocked && !caught && !backupLine)             // 5.1: NOW row, and maybe she names the top pick
     }
@@ -669,6 +722,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (VoiceModel.onDone == voiceDoneRef) VoiceModel.onDone = null
         Focus.listeners -= focusChanged
         focusHandler.removeCallbacks(focusEnd)
         getSystemService(LauncherApps::class.java).unregisterCallback(packageCallback)
