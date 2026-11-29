@@ -42,7 +42,7 @@ import io.github.kurtking514_byte.capricorn.ui.theme.CapriColors
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun GestureScreen(onClose: () -> Unit) {
+fun GestureScreen(onClose: () -> Unit, onWake: (Boolean) -> Unit) {
     Column(
         Modifier.fillMaxSize().background(Color.Black)
             .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } } // nothing falls through to home
@@ -65,6 +65,13 @@ fun GestureScreen(onClose: () -> Unit) {
                 Box(Modifier.fillMaxWidth().height(2.dp).background(GLITCH_CRIMSON))
                 for (g in list) GestureRow(g)
             }
+            // 6.3: "Hey Capri"
+            Text(
+                "VOICE", Modifier.padding(top = 14.dp, bottom = 6.dp),
+                fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 2.sp, color = GLITCH_CRIMSON,
+            )
+            Box(Modifier.fillMaxWidth().height(2.dp).background(GLITCH_CRIMSON))
+            WakeRow(onWake)
             // 4.6b: panel strength (not a gesture, but this is Capri's settings screen)
             Text(
                 "HOME SCREEN", Modifier.padding(top = 14.dp, bottom = 6.dp),
@@ -110,6 +117,28 @@ private fun GestureRow(g: Gesture) {
                 for (j in GestureJob.entries) Chip(j.label, j == job) { Gestures.setJob(g, j) }
             }
         }
+    }
+}
+
+/** 6.3: "Hey Capri" on / off. Turning it on checks the voice model and asks for the mic (MainActivity.setWake). */
+@Composable
+private fun WakeRow(onWake: (Boolean) -> Unit) {
+    val on = Gestures.wake
+    val ready = io.github.kurtking514_byte.capricorn.capri.VoiceModel.isReady(LocalContext.current)
+    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("HEY CAPRI", fontFamily = FAN_FONT, fontSize = 15.sp, color = if (on) CapriColors.Text else CapriColors.Dim)
+            Text(
+                when {
+                    !ready -> "Needs the voice model (say \"voice\")"
+                    on -> "She listens for her name on the home screen"
+                    else -> "Off: the mic stays shut until you hold her"
+                },
+                fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = CapriColors.Dim,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Chip(if (on) "ON" else "OFF", on, Modifier.width(64.dp)) { onWake(!on) }
     }
 }
 

@@ -561,6 +561,10 @@ private fun Clock(resumeTick: Int, onHold: () -> Unit, onFocusTick: () -> Unit, 
                 "DND", color = CapriColors.Black, style = MaterialTheme.typography.labelSmall, letterSpacing = 2.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.background(GLITCH_CRIMSON).padding(horizontal = 4.dp),
             ) else Text("NC-SYS", color = CapriColors.Dim, style = MaterialTheme.typography.labelSmall, letterSpacing = 2.sp)
+            if (io.github.kurtking514_byte.capricorn.capri.Talk.waiting) {      // 6.3: mic open, waiting for her name
+                Spacer(Modifier.width(6.dp))
+                Box(Modifier.size(7.dp).background(GLITCH_CRIMSON))
+            }
         }
         Row(verticalAlignment = Alignment.Bottom) {
             // the time, drawn three times: crimson and cyan copies pushed apart behind the white one
@@ -789,7 +793,10 @@ private fun SpeechBubble(text: String, modifier: Modifier = Modifier, tap: Boole
                 fontWeight = FontWeight.SemiBold,
                 minLines = 2,
             )
-            if (io.github.kurtking514_byte.capricorn.capri.Talk.listening) ListeningLevels(Modifier.align(Alignment.BottomStart))
+            if (io.github.kurtking514_byte.capricorn.capri.Talk.listening) ListeningLevels(
+                if (io.github.kurtking514_byte.capricorn.capri.Talk.handsFree) text.uppercase() else "LISTENING",   // 6.3: "YEAH?" after her name
+                Modifier.align(Alignment.BottomStart),
+            )
         }
         if (tap) Text(
             "TAP TO OPEN", color = CapriColors.Acid, fontSize = 9.sp, letterSpacing = 1.5.sp,
@@ -798,9 +805,9 @@ private fun SpeechBubble(text: String, modifier: Modifier = Modifier, tap: Boole
     }
 }
 
-/** 6.2: LISTENING + a row of crimson blocks that jump with your voice (snapping every 83 ms). */
+/** 6.2: LISTENING (6.3: her answer to her name) + a row of crimson blocks that jump with your voice (snapping every 83 ms). */
 @Composable
-private fun ListeningLevels(modifier: Modifier = Modifier) {
+private fun ListeningLevels(label: String, modifier: Modifier = Modifier) {
     var heights by remember { mutableStateOf(List(14) { 0.1f }) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -810,7 +817,7 @@ private fun ListeningLevels(modifier: Modifier = Modifier) {
         }
     }
     Column(modifier) {
-        Text("LISTENING", color = CapriColors.Pink, fontSize = 10.sp, letterSpacing = 2.sp,
+        Text(label, color = CapriColors.Pink, fontSize = 10.sp, letterSpacing = 2.sp, maxLines = 1,
             fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
         Spacer(Modifier.height(4.dp))
         Row(Modifier.height(22.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {

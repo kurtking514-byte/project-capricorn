@@ -34,7 +34,7 @@ class CapriBrain(private val context: Context) {
      * 3.9d/e, 3.12: a job for MainActivity hidden in the last reply ("gestures" = settings screen) ("classes" = week grid, "askLocation" =
      * ask for rough location, "fetchWeather" = fetch and report). Returned once; she then wears a smirk.
      */
-    fun consumeRequest(): String? = mood.takeIf { it in setOf("classes", "askLocation", "fetchWeather", "gestures", "askContacts", "pickContact", "setup", "focus", "focusOff", "focusApps", "widgets", "backup", "restore", "voice") }?.also { mood = "smirk" }
+    fun consumeRequest(): String? = mood.takeIf { it in setOf("classes", "askLocation", "fetchWeather", "gestures", "askContacts", "pickContact", "setup", "focus", "focusOff", "focusApps", "widgets", "backup", "restore", "voice", "wakeOn", "wakeOff") }?.also { mood = "smirk" }
 
     /** 3.9e: what she says about the weather. */
     fun weatherLine(w: Weather.Info): String {
@@ -269,6 +269,18 @@ class CapriBrain(private val context: Context) {
     fun micBlocked(): String = "Mic's blocked. Switch on Microphone for me in there.".also { mood = "annoyed" }
     fun talkCancelled(): String = pick("Forgotten. Never happened.", "Cancelled. Shy?").also { mood = "shrug" }
     fun talkNothing(): String = pick("Didn't catch that.", "Mumbling? Try again.").also { mood = "shrug" }
+
+    // 6.3: "Hey Capri"
+    fun wakeHeard(): String = psy(
+        normal = listOf("Yeah?", "You rang?", "What."),
+        calm = listOf("Mm? I'm here.", "Yes?"),
+        chaotic = listOf("WHAT. I'm up.", "Who said my name?"),
+        protective = listOf("Here. Make it quick.", "Yeah? Keep it short."),
+    ).also { mood = "neutral" }
+    fun wakeOn(): String = done(pick("Ears on. Say my name.", "Fine. I'll listen for my name."), "smug")
+    fun wakeOff(): String = pick("Ears off. Hold me if you need me.", "Not listening. Your loss.").also { mood = "shrug" }
+    fun wakeNothing(): String = pick("Lost your words? Fine.", "Called me for nothing. Cute.").also { mood = "shrug" }
+    fun wakeMicNo(): String = "No mic, no name-calling.".also { mood = "shrug" }
     fun voiceFailed(f: VoiceModel.Fail?): String = when (f) {
         VoiceModel.Fail.NO_SPACE -> "No room for my ears. Free up some space."
         VoiceModel.Fail.NO_INTERNET -> "Lost the internet. Say \"voice\" to try again."
@@ -486,6 +498,10 @@ class CapriBrain(private val context: Context) {
             Gestures.useTalk(false)
             return done(pick("Typing again. Old school.", "Keyboard it is."), "shrug")
         }
+
+        // 6.3: "Hey Capri" on / off (handled by MainActivity.say: needs the model and the mic)
+        if (t in setOf("wake on", "wake word on", "wakeword on", "hey capri on", "ears on", "listen for me", "listen for my name")) return done("", "wakeOn")
+        if (t in setOf("wake off", "wake word off", "wakeword off", "hey capri off", "ears off", "stop listening")) return done("", "wakeOff")
 
         // 6.1: download her voice model (handled by MainActivity.say)
         if (t in setOf("voice", "voice model", "download voice", "get voice", "ears")) return done("", "voice")
@@ -741,7 +757,7 @@ class CapriBrain(private val context: Context) {
             ), "sass")
         }
         if (Regex("\\b(help|what can you do)\\b").containsMatchIn(t)) {
-            return done("Say an app's name and I open it. Also: alarm 7:30, timer 10 min, photo, flashlight, screenshot, lock, apps, notifs, call mom, pause / next, wifi, bluetooth, silent / vibrate / sound on, classes, focus 25, weather, gestures, backup / restore, voice, talk on / off (then hold me and speak). Drag an app onto me and I'll handle it. Say \"overlay\" and I follow you into other apps.", "neutral")
+            return done("Say an app's name and I open it. Also: alarm 7:30, timer 10 min, photo, flashlight, screenshot, lock, apps, notifs, call mom, pause / next, wifi, bluetooth, silent / vibrate / sound on, classes, focus 25, weather, gestures, backup / restore, voice, talk on / off (then hold me and speak), wake on / off (then say \"Hey Capri\"). Drag an app onto me and I'll handle it. Say \"overlay\" and I follow you into other apps.", "neutral")
         }
 
         // apps

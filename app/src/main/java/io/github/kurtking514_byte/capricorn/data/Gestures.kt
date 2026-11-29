@@ -42,6 +42,9 @@ object Gestures {
     /** 6.2: holding her = TALK (push-to-talk) instead of TYPE (keyboard). */
     var talk by mutableStateOf(false)
         private set
+    /** 6.3: "Hey Capri" wake word (home screen only). Off until you turn it on. */
+    var wake by mutableStateOf(false)
+        private set
 
     /** Loads the saved settings once (home screen and overlay service both call it). */
     fun init(context: Context) {
@@ -49,6 +52,7 @@ object Gestures {
         app = context.applicationContext
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         talk = p.getBoolean("hold_talk", false)
+        wake = p.getBoolean("wake_word", false)
         for (g in Gesture.entries) {
             onMap[g] = p.getBoolean("on_${g.name}", true)
             g.job?.let { def ->
@@ -69,6 +73,11 @@ object Gestures {
     fun useTalk(value: Boolean) {
         talk = value
         app?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()?.putBoolean("hold_talk", value)?.apply()
+    }
+
+    fun useWake(value: Boolean) {
+        wake = value
+        app?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()?.putBoolean("wake_word", value)?.apply()
     }
 
     fun setJob(g: Gesture, value: GestureJob) {

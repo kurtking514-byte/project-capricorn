@@ -85,6 +85,7 @@ import io.github.kurtking514_byte.capricorn.capri.Talk
 import io.github.kurtking514_byte.capricorn.capri.Backup
 import io.github.kurtking514_byte.capricorn.ui.NowPlaying
 import io.github.kurtking514_byte.capricorn.ui.Widgets
+import androidx.compose.runtime.LaunchedEffect
 import io.github.kurtking514_byte.capricorn.ui.WidgetPage
 import io.github.kurtking514_byte.capricorn.ui.WidgetAction
 import io.github.kurtking514_byte.capricorn.ui.PageSwitchBars
@@ -120,6 +121,7 @@ class MainActivity : ComponentActivity() {
     private var classesOpen by mutableStateOf(false)               // 3.9d week grid
     private var focusPickFor by mutableStateOf<Int?>(null)          // 5.4: the BLOCK THESE list (minutes to start, 0 = only save)
     private var showBoot by mutableStateOf(true)
+    private var resumed by mutableStateOf(false)                     // 6.3: "Hey Capri" only while home is in front
     private var resumeTick by mutableIntStateOf(0)
     private var commandId by mutableIntStateOf(0)
     private var loadJob: Job? = null
@@ -143,6 +145,8 @@ class MainActivity : ComponentActivity() {
             "widgets" -> { brain.consumeActed(); addWidget(); return }                   // 5.5
             "backup" -> { brain.consumeActed(); startBackup(); return }                  // 5.7
             "voice" -> { brain.consumeActed(); startVoice(fromSetup = false); return }   // 6.1
+            "wakeOn" -> { brain.consumeActed(); setWake(true); return }                 // 6.3
+            "wakeOff" -> { brain.consumeActed(); setWake(false); return }
             "restore" -> { brain.consumeActed(); startRestore(); return }
             "focus", "focusOff", "focusApps" -> {                                          // 5.4
                 brain.consumeActed()
@@ -263,14 +267,17 @@ class MainActivity : ComponentActivity() {
     // ---- 6.2 push-to-talk ----
 
     private var micAskedAt = 0L
+    private var wakeAfterMic = false                             // 6.3: the mic was asked for to turn "Hey Capri" on
     private val askMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        val forWake = wakeAfterMic.also { wakeAfterMic = false }
         when {
+            ok && forWake -> { Gestures.useWake(true); say(brain.wakeOn()) }
             ok -> { Talk.warm(this); say(brain.micYes()) }
             android.os.SystemClock.uptimeMillis() - micAskedAt < 400 -> {     // Android stopped asking: open the page
                 say(brain.micBlocked())
                 openSetting(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
             }
-            else -> say(brain.micNo())
+            else -> say(if (forWake) brain.wakeMicNo() else brain.micNo())
         }
     }
 
@@ -287,13 +294,37 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Let go: send what she heard exactly like typed chat. */
-    private fun talkDone(text: String, cancelled: Boolean) {
+    /** Let go (or you stopped talking after her name): send what she heard exactly like typed chat. */
+    private fun talkDone(text: String, cancelled: Boolean, handsFree: Boolean) {
         when {
-            cancelled -> say(brain.talkCancelled())
-            text.isBlank() -> say(brain.talkNothing())
+            cancelled -> if (!handsFree) say(brain.talkCancelled())     // hands-free is only cancelled by leaving / covering home
+            text.isBlank() -> say(if (handsFree) brain.wakeNothing() else brain.talkNothing())
             else -> say(brain.respond(text, apps, ::launchSoon) { drawerOpen = true })
         }
+    }
+
+    // ---- 6.3 "Hey Capri" ----
+
+    /** Gestures screen switch or chat "wake on / off": needs the voice model and the mic. */
+    private fun setWake(on: Boolean) {
+        when {
+            !on -> { Gestures.useWake(false); say(brain.wakeOff()) }
+            !VoiceModel.isReady(this) -> say(brain.talkNoModel())
+            !Talk.micAllowed(this) -> {
+                wakeAfterMic = true
+                micAskedAt = android.os.SystemClock.uptimeMillis()
+                askMic.launch(Manifest.permission.RECORD_AUDIO)
+            }
+            else -> { Gestures.useWake(true); say(brain.wakeOn()) }
+        }
+    }
+
+    /** She heard her name: double blink (CapriSprite), "Yeah?", then she listens hands-free. */
+    private fun wakeHeard() {
+        CapriTime.wake()
+        letterPick = null
+        contactPick = null
+        say(brain.wakeHeard())
     }
 
     // ---- 6.1 voice model ----
@@ -540,7 +571,8 @@ class MainActivity : ComponentActivity() {
         Focus.init(this)                           // 5.4
         VoiceModel.init(this)                      // 6.1
         VoiceModel.onDone = voiceDoneRef
-        Talk.onText = { text, cancelled -> talkDone(text, cancelled) }   // 6.2
+        Talk.onText = { text, cancelled, handsFree -> talkDone(text, cancelled, handsFree) }   // 6.2
+        Talk.onWake = { wakeHeard() }              // 6.3
         Widgets.init(this)                         // 5.5
         widgetHost = AppWidgetHost(this, WIDGET_HOST_ID)
         Focus.listeners += focusChanged
@@ -570,6 +602,10 @@ class MainActivity : ComponentActivity() {
                         .sortedByDescending { launchCounts[it.key] ?: 0 }
                         .take(4)
                 }
+                // 6.3: wait for "Hey Capri" only while the home screen itself is showing
+                val wakeOk = Gestures.wake && resumed && !showBoot && !drawerOpen && !classesOpen && !gesturesOpen && !setupOpen &&
+                    focusPickFor == null && !Widgets.open && !Vault.isOpen && !CapriAway.away
+                LaunchedEffect(wakeOk, resumeTick, VoiceModel.state) { Talk.waitForName(this@MainActivity, wakeOk) }
 
                 Box(Modifier.fillMaxSize()) {
                     // 5.5: home and the widget page swap with a glitch; home stays composed (hidden) while the page shows
@@ -685,7 +721,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     if (classesOpen) ClassGrid(onClose = { classesOpen = false })
-                    if (gesturesOpen) GestureScreen(onClose = { gesturesOpen = false })
+                    if (gesturesOpen) GestureScreen(onClose = { gesturesOpen = false }, onWake = ::setWake)
                     if (setupOpen) SetupScreen(onAllow = ::setupAllow, onClose = ::closeSetup)
                     focusPickFor?.let { min ->
                         FocusPick(apps = apps, minutes = min, onCancel = { focusPickFor = null }, onDone = { set ->
@@ -713,6 +749,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        resumed = true
         resumeTick++
         FaceDown.watch(this, "home", true)
         Weather.refresh(this)                     // 3.9e: keep the weather fresh (skips if not allowed / still fresh)
@@ -726,7 +763,7 @@ class MainActivity : ComponentActivity() {
         else if (caught) { Focus.bouncedAt = 0L; say(brain.focusCaught()) }
         val unlocked = vaultPending.also { vaultPending = false }
         if (unlocked) openVaultNow()             // 5.3: unlocked with the PIN screen
-        if (Gestures.talk) Talk.warm(this)        // 6.2: load the voice model while home is showing
+        if (Gestures.talk || Gestures.wake) Talk.warm(this)   // 6.2 / 6.3: load the voice model while home is showing
         voiceNews?.let { ok -> voiceNews = null; say(if (ok) brain.voiceReady() else brain.voiceFailed(VoiceModel.fail)) }   // 6.1
         val backupLine = backupJustNow.also { backupJustNow = false }     // 5.7: keep her backup line
         refreshNow(name = !unlocked && !caught && !backupLine)             // 5.1: NOW row, and maybe she names the top pick
@@ -747,6 +784,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        resumed = false
         FaceDown.watch(this, "home", false)
         CapriNotifListener.onNew = null
         NowPlaying.onTrack = null

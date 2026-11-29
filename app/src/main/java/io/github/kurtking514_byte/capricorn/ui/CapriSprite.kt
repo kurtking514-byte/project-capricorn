@@ -460,6 +460,9 @@ fun CapriSpriteFigure(
     // plays first, over everything else, then her smug pose and line.
     var listenTick by remember { mutableIntStateOf(0) }
     var listenBlink by remember { mutableStateOf(false) }
+    LaunchedEffect(io.github.kurtking514_byte.capricorn.capri.Talk.wokeAt) {      // 6.3: she heard her name
+        if (io.github.kurtking514_byte.capricorn.capri.Talk.wokeAt != 0L) listenTick++
+    }
     LaunchedEffect(listenTick) {
         if (listenTick == 0) return@LaunchedEffect
         listenBlink = true; delay(BLINK_CLOSED_MS)
