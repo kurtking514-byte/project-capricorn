@@ -1,0 +1,425 @@
+<title>Capri Widget Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,400;0,600;0,800;1,900&family=JetBrains+Mono:wght@400;600&family=Russo+One&display=swap">
+<style>
+  /* Same single dark look as the other labs. Phone on the left (stand-in wallpaper), controls on the right. */
+  :root {
+    color-scheme: dark;
+    --ink: #080E15; --crimson: #BC002B; --pink: #FF3C68; --green: #00B144; --cyan: #8EF5ED;
+    --acid: #F4ED75; --text: #E6F4F4; --dim: #7E949C; --line: #1B2E38; --purple: #3B1E5A; --void: #05080C;
+    --pane-a: .65;
+    --display: "Exo 2", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --russo: "Russo One", "Exo 2", system-ui, sans-serif;
+  }
+  html, body { height: 100%; }
+  body {
+    background: var(--ink); color: var(--text); font-family: var(--display);
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 20px 28px; box-sizing: border-box;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  @media (max-width: 760px) { .wrap { grid-template-columns: minmax(0, 1fr); } }
+  header { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-weight: 800; font-size: 20px; letter-spacing: .02em; text-transform: uppercase; }
+  h1 span { color: var(--pink); }
+  .step { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--acid); }
+
+  /* ---------- phone ---------- */
+  .phone {
+    position: relative; width: 100%; max-width: 100%; aspect-ratio: 9 / 19.5; border: 2px solid var(--line); overflow: hidden;
+    clip-path: polygon(0 14px, 14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px));
+    background: linear-gradient(180deg, #5DB7F2 0 30%, #8ACDF7 30% 52%, #C7E8FB 52% 70%, #3E8E4F 70% 82%, #2B6B3A 82%);
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  .page { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 30px 14px 14px; box-sizing: border-box; gap: 9px; }
+  .page.g1 { transform: translateX(5px); filter: drop-shadow(-4px 0 0 var(--green)) drop-shadow(4px 0 0 var(--crimson)); }
+  .page.g2 { transform: translateX(-4px); opacity: .6; }
+  .cut { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
+  .cut2 { clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
+  .pane { background: rgba(12, 26, 34, var(--pane-a)); }
+
+  .clock { padding: 8px 12px 6px; }
+  .clock .top { display: flex; align-items: center; gap: 8px; font: 700 9px/1 var(--mono); letter-spacing: .3em; color: var(--acid); }
+  .clock .top i { flex: 1; height: 1px; background: var(--cyan); opacity: .4; }
+  .split3 { position: relative; display: inline-block; }
+  .split3 span { position: absolute; inset: 0; }
+  .split3 .r { color: var(--pink); transform: translate(-3px, 1px); }
+  .split3 .c { color: var(--cyan); transform: translate(3px, -1px); }
+  .split3 .w { position: relative; color: var(--text); }
+  .time { font: italic 900 52px/1 var(--display); letter-spacing: -1px; }
+  .stage { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; }
+  .bubble { position: relative; max-width: 90%; margin-bottom: 12px; }
+  .bbody { padding: 7px 14px 8px; border: 1px solid var(--cyan); }
+  .bubble b { display: block; font: 900 9px/1.2 var(--display); letter-spacing: .2em; color: var(--pink); }
+  .bubble p { margin: 2px 0 0; font: 600 14px/1.3 var(--display); min-height: 2.6em; }
+  .tail { position: absolute; left: 50%; bottom: -10px; width: 18px; height: 10px; transform: translateX(-50%); }
+  .fig { width: 40%; aspect-ratio: 1 / 2.1; }
+  .chat { display: flex; border: 1.5px solid var(--cyan); }
+  .chat input { flex: 1; min-width: 0; font: 14px var(--display); color: var(--text); background: none; border: 0; padding: 11px 12px; }
+  .chat input::placeholder { color: var(--dim); }
+  .chat input:focus-visible { outline: 2px solid var(--acid); outline-offset: -2px; }
+  .dock { display: flex; justify-content: space-around; padding: 9px 8px; border: 1px solid rgba(142, 245, 237, .5); }
+  .icon { width: 36px; height: 36px; display: grid; place-items: center; font: 400 14px/1 var(--russo); color: #0B0F14; font-style: normal; flex: none;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
+
+  /* ---------- widget page ---------- */
+  .wpage { padding-right: 70px; }
+  .whead { display: flex; justify-content: space-between; align-items: baseline; font: 600 10px/1 var(--mono); letter-spacing: .16em; padding: 0 2px; text-shadow: 0 1px 0 #000; }
+  .whead b { color: var(--pink); font-weight: 600; }
+  .whead span { color: var(--text); }
+  .wlist { flex: 1; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; padding-bottom: 6px; }
+  .widget { position: relative; border: 1px solid var(--crimson); padding: 10px 12px; cursor: grab; touch-action: none; flex: none; overflow: hidden; }
+  .widget.lifted { visibility: hidden; }
+  .widget.snap { transform: translateX(3px); filter: drop-shadow(-3px 0 0 var(--green)) drop-shadow(3px 0 0 var(--crimson)); }
+  .widget.snap2 { transform: translateX(-3px); opacity: .5; }
+  .ghost { position: absolute; z-index: 9; pointer-events: none; opacity: .85; transform: scale(.94); }
+  .wempty { margin: auto 0; text-align: center; font: 600 11px/1.7 var(--mono); letter-spacing: .12em; color: var(--text); text-shadow: 0 1px 0 #000; }
+  .wempty b { color: var(--pink); font-weight: 600; }
+  /* made-up widgets (stand-ins for other apps' widgets) */
+  .w-weather { display: flex; align-items: center; gap: 12px; color: #fff; }
+  .w-weather .deg { font: 800 34px/1 var(--display); }
+  .w-weather small { display: block; font: 12px/1.4 var(--display); color: #cfe; }
+  .w-cal { color: #fff; font: 13px/1.5 var(--display); }
+  .w-cal b { display: block; font: 700 11px/1.4 var(--display); color: #ffd; letter-spacing: .06em; }
+  .w-music { display: flex; align-items: center; gap: 10px; color: #fff; font: 13px/1.3 var(--display); }
+  .w-music i { width: 40px; height: 40px; background: #3DDC84; flex: none; }
+  .w-music .ctl { margin-left: auto; font: 16px/1 var(--display); letter-spacing: 8px; }
+  .w-notes { color: #fff; font: 13px/1.5 var(--display); }
+  .w-clock2 { color: #fff; font: 700 13px/1.6 var(--mono); display: flex; justify-content: space-between; }
+
+  /* she peeks in from the right edge */
+  .peek { position: absolute; right: -34px; bottom: 120px; width: 110px; z-index: 5; }
+  .peek.over { filter: drop-shadow(0 0 0 transparent); }
+  .peek.over svg { transform: translateX(-6px); }
+  .peek .say { position: absolute; right: 70px; bottom: 210px; width: 150px; background: var(--void); border: 1px solid var(--cyan); color: var(--text);
+    font: 600 12px/1.35 var(--display); padding: 6px 9px; }
+  .peek .say::before { content: "CAPRI //"; display: block; font: 900 8px/1.4 var(--display); letter-spacing: .2em; color: var(--pink); }
+  .menu { position: absolute; right: 74px; bottom: 140px; z-index: 8; background: var(--void); border: 1px solid var(--crimson); box-shadow: 4px 4px 0 var(--purple);
+    display: flex; flex-direction: column; min-width: 130px; }
+  .menu small { font: 600 9px/1 var(--mono); letter-spacing: .16em; color: var(--dim); padding: 8px 10px 4px; }
+  .menu button { font: 600 12px/1 var(--mono); letter-spacing: .12em; text-align: left; color: var(--text); background: none; border: 0; padding: 10px; cursor: pointer; }
+  .menu button + button { border-top: 1px solid var(--line); }
+  .menu button.warn { color: var(--acid); }
+  .menu button:disabled { color: #3a4a52; cursor: default; }
+  .menu button:focus-visible { outline: 2px solid var(--acid); outline-offset: -2px; }
+
+  /* Android's own widget list (system UI, drawn plainly on purpose) */
+  .picker { position: absolute; inset: 0; z-index: 12; background: #1F2124; color: #E8EAED; font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+    display: flex; flex-direction: column; padding: 34px 16px 16px; gap: 10px; }
+  .picker h3 { margin: 0; font-size: 20px; font-weight: 500; }
+  .picker p { margin: 0; font-size: 13px; color: #BDC1C6; }
+  .picker .opts { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+  .picker button.opt { text-align: left; background: #2B2F33; color: #E8EAED; border: 0; border-radius: 16px; padding: 12px 14px; font: 15px system-ui, sans-serif; cursor: pointer; }
+  .picker button.opt small { display: block; color: #9AA0A6; font-size: 12px; margin-top: 2px; }
+  .picker .cancel { align-self: flex-end; background: none; border: 0; color: #8AB4F8; font: 500 14px system-ui, sans-serif; padding: 8px; cursor: pointer; }
+  .picker button:focus-visible { outline: 2px solid #8AB4F8; outline-offset: 2px; }
+
+  canvas#fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
+
+  /* ---------- side ---------- */
+  .side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row-label { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); width: 100%; }
+  .side button {
+    font: 600 13px/1 var(--display); letter-spacing: .06em; text-transform: uppercase;
+    color: var(--text); background: #0C1A22; border: 1px solid var(--line); padding: 11px 14px; cursor: pointer;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  }
+  .side button[aria-pressed="true"] { background: var(--pink); color: #000; border-color: var(--pink); }
+  .side button:focus-visible { outline: 2px solid var(--acid); outline-offset: 2px; }
+  .note { font-size: 13px; color: var(--dim); line-height: 1.5; margin: 0; }
+  .note b { color: var(--text); font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Capri <span>widgets</span></h1>
+    <div class="step">Step 5.5 · widget page</div>
+  </header>
+
+  <div class="phone" id="phone">
+    <!-- home -->
+    <div class="page" id="home">
+      <div class="clock pane cut">
+        <div class="top">// LOCAL TIME <i></i></div>
+        <div class="time split3"><span class="r">21:47</span><span class="c">21:47</span><span class="w">21:47</span></div>
+      </div>
+      <div class="stage">
+        <div class="bubble"><div class="bbody pane cut"><b>CAPRI //</b><p id="line">Swipe right. My little gallery's over there.</p></div>
+          <svg class="tail" viewBox="0 0 18 10" aria-hidden="true"><path d="M0 0 L18 0 L9 10 Z" fill="rgb(12,26,34)" fill-opacity=".65"/><path d="M0 0 L9 10 L18 0" fill="none" stroke="var(--cyan)" stroke-width="1"/></svg>
+        </div>
+        <svg class="fig" viewBox="0 0 100 210" aria-hidden="true">
+          <path d="M22 40 Q50 -6 78 40 L84 98 L68 80 L64 112 L36 112 L32 80 L16 98 Z" fill="#BC002B"/>
+          <rect x="34" y="30" width="32" height="36" fill="#F1D3C4"/>
+          <rect x="40" y="44" width="6" height="4" fill="#0B0F14"/><rect x="54" y="44" width="6" height="4" fill="#0B0F14"/>
+          <path d="M30 70 L70 70 L76 140 L24 140 Z" fill="#14202A"/><path d="M38 72 L62 72 L60 96 L40 96 Z" fill="#00B144"/>
+          <path d="M30 140 L48 140 L46 206 L34 206 Z M52 140 L70 140 L66 206 L54 206 Z" fill="#0E151C"/>
+        </svg>
+      </div>
+      <form class="chat pane cut2" id="chatForm"><input id="chat" type="text" placeholder="Talk to Capri…" autocomplete="off" aria-label="Chat with Capri"></form>
+      <div class="dock pane cut2" id="dock"></div>
+    </div>
+
+    <!-- widget page -->
+    <div class="page wpage" id="wpage" hidden>
+      <div class="whead"><b>WIDGETS //</b><span id="wcount"></span></div>
+      <div class="wlist" id="wlist"></div>
+      <form class="chat pane cut2" id="chatForm2"><input id="chat2" type="text" placeholder="Talk to Capri…" autocomplete="off" aria-label="Chat with Capri on the widget page"></form>
+      <div class="peek" id="peek">
+        <div class="say" id="say">Drag one onto me if it bugs you.</div>
+        <svg viewBox="0 0 100 210" aria-hidden="true">
+          <path d="M22 40 Q50 -6 78 40 L84 98 L68 80 L64 112 L36 112 L32 80 L16 98 Z" fill="#BC002B"/>
+          <rect x="34" y="30" width="32" height="36" fill="#F1D3C4"/>
+          <rect x="40" y="44" width="6" height="4" fill="#0B0F14"/><rect x="54" y="44" width="6" height="4" fill="#0B0F14"/>
+          <path d="M30 70 L70 70 L76 140 L24 140 Z" fill="#14202A"/><path d="M38 72 L62 72 L60 96 L40 96 Z" fill="#00B144"/>
+          <path d="M30 140 L48 140 L46 206 L34 206 Z M52 140 L70 140 L66 206 L54 206 Z" fill="#0E151C"/>
+        </svg>
+      </div>
+      <div class="menu" id="menu" hidden>
+        <small id="mname">WEATHER</small>
+        <button data-a="bigger">BIGGER</button><button data-a="smaller">SMALLER</button>
+        <button data-a="remove" class="warn">REMOVE</button><button data-a="cancel">CANCEL</button>
+      </div>
+    </div>
+
+    <div class="picker" id="picker" hidden>
+      <h3>Widgets</h3>
+      <p>Choose a widget to add to Capri</p>
+      <div class="opts" id="opts"></div>
+      <button class="cancel" id="pcancel">Cancel</button>
+    </div>
+    <canvas id="fx"></canvas>
+  </div>
+
+  <div class="side">
+    <div class="row">
+      <div class="row-label">Go to the page (or swipe right on the phone's empty space)</div>
+      <button id="toW">Swipe right</button>
+      <button id="toH">Back home</button>
+    </div>
+    <div class="row">
+      <div class="row-label">Add one (same as typing "widgets" in chat)</div>
+      <button id="add">widgets</button>
+    </div>
+    <div class="row">
+      <div class="row-label">Panel strength (the PANELS setting)</div>
+      <button data-p="0">Off</button><button data-p=".4">Light</button><button data-p=".65" aria-pressed="true">Medium</button><button data-p=".85">Strong</button>
+    </div>
+    <div class="row">
+      <div class="row-label">Effects</div>
+      <button id="slow" aria-pressed="false">Slow ×4</button>
+    </div>
+
+    <p class="note"><b>Getting there:</b> a straight swipe right on the empty home screen (like swipe up for the app list) snaps the widget page in with a glitch. Swipe left, Back or Home snaps you back. Home stays as it is.</p>
+    <p class="note"><b>The page:</b> widgets stacked top to bottom, each in a see-through ink panel with a thin crimson edge, matched to your PANELS strength. She peeks in from the right edge. The chatbox stays at the bottom so "widgets" works here too.</p>
+    <p class="note"><b>Adding:</b> chat <b>widgets</b> (or "add widget") opens Android's own widget list. Pick one: if Android asks to allow Capri to add widgets, say yes once. It snaps in at the bottom of the page.</p>
+    <p class="note"><b>Changing:</b> hold a widget and drag it onto her. She says "Gimme." when it's over her; drop it for BIGGER / SMALLER / REMOVE. Widgets keep working normally when you tap them (play, next day, open the app).</p>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const phone = $("phone"), cv = $("fx"), g = cv.getContext("2d");
+  const PINK = "#FF3C68", CRIMSON = "#BC002B", GREEN = "#00B144", STEP = 83;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // made-up widgets from other apps; size = rows (1 row ≈ 64 px)
+  const KINDS = {
+    weather: { name: "Weather", from: "Weather app", html: `<div class="w-weather"><span class="deg">14°</span><span>Cloudy<small>H 17° · L 9° · rain at 6 pm</small></span></div>` },
+    calendar: { name: "Calendar", from: "Calendar app", html: `<div class="w-cal"><b>TODAY</b>09:00 Math<br>11:30 Lab group<br>16:00 Gym</div>` },
+    music: { name: "Music", from: "Music app", html: `<div class="w-music"><i></i><span>Night Drive<br><small style="color:#bcd">Some Artist</small></span><span class="ctl">⏮⏯⏭</span></div>` },
+    notes: { name: "Notes", from: "Notes app", html: `<div class="w-notes"><b style="color:#ffd">SHOPPING</b><br>eggs · rice · batteries</div>` },
+    clock2: { name: "World clock", from: "Clock app", html: `<div class="w-clock2"><span>TOKYO 05:47</span><span>LONDON 21:47</span></div>` },
+  };
+  let widgets = [{ k: "weather", rows: 1 }, { k: "calendar", rows: 2 }, { k: "music", rows: 1 }];
+  let onPage = false;
+
+  // ---------- clock + effects ----------
+  let vt = 0, last = performance.now(), speed = 1, queue = [], fxList = [];
+  const later = (ms, fn) => queue.push({ at: vt + ms, fn });
+  const effect = (dur, draw) => fxList.push({ at: vt, dur, draw });
+  const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const pick = (...a) => a[Math.floor(Math.random() * a.length)];
+  const seedNow = () => Math.floor(Math.random() * 1e6);
+  let W = 0, H = 0;
+  function resize() {
+    const r = phone.getBoundingClientRect(), D = Math.min(devicePixelRatio || 1, 2);
+    W = r.width; H = r.height; cv.width = Math.round(W * D); cv.height = Math.round(H * D); g.setTransform(D, 0, 0, D, 0, 0);
+  }
+  addEventListener("resize", resize);
+  const rel = el => { const p = phone.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - p.left, y: r.top - p.top, w: r.width, h: r.height }; };
+  function bars(step, I, seed, box) {
+    if (I <= 0) return;
+    const r = rng(step * 7919 + seed * 104729), n = Math.round(3 + 9 * I * r());
+    for (let i = 0; i < n; i++) {
+      const y = box.y + r() * box.h, h = H * (.003 + .018 * r() * r()), x0 = box.x + r() * box.w, l = W * (.05 + .25 * r());
+      g.fillStyle = r() < .55 ? GREEN : CRIMSON; g.fillRect(r() < .5 ? x0 - l : x0, y, l, h);
+    }
+  }
+  const barSteps = (box, levels) => { const s = seedNow(); effect(levels.length * STEP, k => { const i = Math.floor(k / STEP); bars(i, levels[i] || 0, s, box); }); };
+  function commandHit() {
+    const s = seedNow();
+    effect(170, k => {
+      g.globalAlpha = reduced ? .35 : 1; g.fillStyle = PINK;
+      if (k < 70) g.fillRect(0, 0, W, H);
+      else if (k >= 110) {
+        const r = rng(s), y = H * (.3 + .4 * r()), bw = H * (.08 + .1 * r()), ang = (r() - .5) * 1.2;
+        g.save(); g.translate(W / 2, y); g.rotate(ang);
+        g.beginPath(); g.moveTo(-W, -bw / 2); g.lineTo(W, -bw / 2 + bw * .25); g.lineTo(W, bw / 2 - bw * .35); g.lineTo(-W, bw / 2); g.fill(); g.restore();
+      }
+      g.globalAlpha = 1;
+    });
+  }
+  function snapGlitch(el, a = "snap", b = "snap2") {
+    barSteps(rel(el), [1, .5]); el.classList.add(a);
+    later(STEP, () => el.classList.replace(a, b)); later(STEP * 2, () => el.classList.remove(b));
+  }
+
+  const say = t => { $("line").textContent = t; $("say").textContent = t; };
+
+  // ---------- pages ----------
+  function go(toPage) {
+    if (toPage === onPage || !$("picker").hidden) return;
+    onPage = toPage;
+    const from = toPage ? $("home") : $("wpage"), to = toPage ? $("wpage") : $("home");
+    // the old page glitches out (1 step), the new one snaps in and glitches (2 steps)
+    from.classList.add("g1"); barSteps({ x: 0, y: 0, w: W, h: H }, [.9, .5]);
+    later(STEP, () => { from.classList.remove("g1"); from.hidden = true; to.hidden = false; to.classList.add("g2"); if (toPage) render(); });
+    later(STEP * 2, () => to.classList.remove("g2"));
+    $("menu").hidden = true;
+    if (toPage) later(STEP, () => say(widgets.length ? pick("My little gallery. Drag one onto me if it bugs you.", "Widgets. Shiny. Touch what you like.") : "Empty. Say \"widgets\" and I'll hang something up."));
+    else say(pick("Back so soon?", "Missed me already."));
+  }
+
+  function render() {
+    $("wcount").textContent = widgets.length ? `${widgets.length} ON THE WALL` : "";
+    const L = $("wlist");
+    if (!widgets.length) { L.innerHTML = `<div class="wempty"><b>NO WIDGETS //</b><br>say "widgets" in chat</div>`; return; }
+    L.innerHTML = widgets.map((w, i) => `<div class="widget pane cut" data-i="${i}" style="height:${w.rows * 64 - 22}px">${KINDS[w.k].html}</div>`).join("");
+    L.querySelectorAll(".widget").forEach(hookDrag);
+  }
+
+  // ---------- swipe right on empty home / swipe left on the page ----------
+  let sw = null;
+  phone.addEventListener("pointerdown", e => {
+    if (e.target.closest("button, input, .widget, .menu, .picker")) return;
+    sw = { x: e.clientX, y: e.clientY };
+  });
+  phone.addEventListener("pointerup", e => {
+    if (!sw) return;
+    const dx = e.clientX - sw.x, dy = e.clientY - sw.y; sw = null;
+    if (Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) * .4) go(dx > 0 && !onPage ? true : dx < 0 && onPage ? false : onPage);
+    else if (onPage && !$("menu").hidden && !e.target.closest(".menu")) { $("menu").hidden = true; say("Fine, keep it."); }
+  });
+
+  // ---------- drag a widget onto her ----------
+  let held = null;
+  function overHer(x, y) { const r = rel($("peek").querySelector("svg")); return x > r.x - 10 && y > r.y && y < r.y + r.h; }
+  function hookDrag(el) {
+    let timer = null, start = null;
+    el.addEventListener("pointerdown", e => {
+      start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      timer = setTimeout(() => lift(el, e), 400);                // hold, then drag
+    });
+    el.addEventListener("pointermove", e => { if (!held && start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 12) { clearTimeout(timer); start = null; } });
+    el.addEventListener("pointerup", () => { clearTimeout(timer); start = null; });
+  }
+  function lift(el, e) {
+    const r = rel(el), p = phone.getBoundingClientRect();
+    const gh = el.cloneNode(true); gh.className = "widget pane cut ghost"; gh.style.width = r.w + "px"; gh.style.left = r.x + "px"; gh.style.top = r.y + "px";
+    phone.append(gh); el.classList.add("lifted");
+    held = { el, gh, i: +el.dataset.i, dx: e.clientX - p.left - r.x, dy: e.clientY - p.top - r.y, over: false };
+    phone.setPointerCapture(e.pointerId);
+    say(pick("Where are we going with that?", "Careful, it's someone's widget."));
+  }
+  phone.addEventListener("pointermove", e => {
+    if (!held) return;
+    const p = phone.getBoundingClientRect(), x = e.clientX - p.left, y = e.clientY - p.top;
+    held.gh.style.left = (x - held.dx) + "px"; held.gh.style.top = (y - held.dy) + "px";
+    const over = overHer(x, y);
+    if (over !== held.over) { held.over = over; $("peek").classList.toggle("over", over); if (over) say("Gimme."); }
+  });
+  phone.addEventListener("pointerup", () => {
+    if (!held) return;
+    const h = held; held = null; h.gh.remove(); h.el.classList.remove("lifted"); $("peek").classList.remove("over");
+    if (!h.over) { say("Changed your mind? Typical."); return; }
+    commandHit();
+    menuFor = h.i;
+    later(170, () => {
+      const w = widgets[h.i];
+      $("mname").textContent = KINDS[w.k].name.toUpperCase();
+      $("menu").querySelector('[data-a="bigger"]').disabled = w.rows >= 4;
+      $("menu").querySelector('[data-a="smaller"]').disabled = w.rows <= 1;
+      $("menu").hidden = false; snapGlitch($("menu"));
+      say(pick(`${KINDS[w.k].name}, huh? Your call.`, "Got it. What's the plan?"));
+    });
+  });
+  let menuFor = -1;
+  $("menu").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    const a = b.dataset.a, w = widgets[menuFor]; $("menu").hidden = true;
+    if (!w || a === "cancel") { say("Fine, keep it."); return; }
+    const el = $("wlist").querySelector(`[data-i="${menuFor}"]`);
+    if (a === "remove") {
+      snapGlitch(el, "snap", "snap2");
+      later(STEP * 2, () => { widgets.splice(menuFor, 1); render(); say(pick("Gone. One less thing on the wall.", "Ripped down. Don't miss it.")); });
+      return;
+    }
+    w.rows += a === "bigger" ? 1 : -1; render();
+    const el2 = $("wlist").querySelector(`[data-i="${menuFor}"]`); snapGlitch(el2);
+    say(a === "bigger" ? "Bigger. Subtle." : "Smaller. Tidy.");
+  }));
+
+  // ---------- adding (Android's own widget list) ----------
+  function openPicker() {
+    if (!onPage) go(true);
+    later(onPage ? 0 : 200, () => {
+      $("opts").innerHTML = Object.entries(KINDS).map(([k, v]) => `<button class="opt" data-k="${k}">${v.name}<small>${v.from} · 4 × ${k === "calendar" ? 2 : 1}</small></button>`).join("");
+      $("opts").querySelectorAll(".opt").forEach(b => b.addEventListener("click", () => {
+        $("picker").hidden = true;
+        widgets.push({ k: b.dataset.k, rows: b.dataset.k === "calendar" ? 2 : 1 });
+        commandHit();
+        later(110, () => {
+          render();
+          const els = $("wlist").querySelectorAll(".widget"), el = els[els.length - 1];
+          el.scrollIntoView({ block: "nearest" }); snapGlitch(el);
+          say(pick(`${KINDS[b.dataset.k].name}, hung up. Happy?`, "Up on the wall. Don't make it a habit."));
+        });
+      }));
+      $("picker").hidden = false;
+      say("Pick one. Android's list, my wall.");
+    });
+  }
+  $("pcancel").addEventListener("click", () => { $("picker").hidden = true; say("Nothing? Okay, window shopper."); });
+  for (const [f, inp] of [["chatForm", "chat"], ["chatForm2", "chat2"]]) {
+    $(f).addEventListener("submit", e => {
+      e.preventDefault(); const t = $(inp).value.trim().toLowerCase(); $(inp).value = "";
+      if (["widgets", "widget", "add widget", "add a widget"].includes(t)) openPicker();
+      else if (t) say("This lab only knows \"widgets\".");
+    });
+  }
+
+  // ---------- side ----------
+  $("toW").addEventListener("click", () => go(true));
+  $("toH").addEventListener("click", () => go(false));
+  $("add").addEventListener("click", openPicker);
+  document.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => {
+    document.documentElement.style.setProperty("--pane-a", b.dataset.p);
+    document.querySelectorAll("[data-p]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  }));
+  $("slow").addEventListener("click", () => { speed = speed === 1 ? .25 : 1; $("slow").setAttribute("aria-pressed", speed !== 1); });
+
+  function frame(now) {
+    vt += Math.min(200, now - last) * speed; last = now;
+    const due = queue.filter(q => q.at <= vt); queue = queue.filter(q => q.at > vt); due.forEach(q => q.fn());
+    g.clearRect(0, 0, W, H);
+    fxList = fxList.filter(f => vt - f.at < f.dur);
+    for (const f of fxList) f.draw(vt - f.at);
+    requestAnimationFrame(frame);
+  }
+  $("dock").innerHTML = ["Phone", "Chat", "Camera", "Browser"].map(n => `<i class="icon" style="background:#5F7480">${n[0]}</i>`).join("");
+  resize(); render(); requestAnimationFrame(frame);
+</script>
