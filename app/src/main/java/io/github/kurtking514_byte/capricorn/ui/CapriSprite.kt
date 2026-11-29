@@ -166,6 +166,8 @@ private val BLINK = setOf("idle_blink_half", "idle_blink_closed")
 // Blink timing from the show (CAPRI_REFERENCE.md 2.1). The gap range and double-blink chance are
 // estimates from a few measured blinks plus 4.5–6.6 s stretches with none.
 internal const val BLINK_CLOSED_MS = 83L
+/** 6.2: slide this far off her while talking = let go cancels. */
+internal const val TALK_CANCEL_DP = 90
 internal const val BLINK_GAP_MIN_MS = 2_500L
 internal const val BLINK_GAP_MAX_MS = 7_000L
 internal const val BLINK_DOUBLE_APART_MS = 333L
@@ -374,6 +376,7 @@ fun CapriSpriteFigure(
             delay(Random.nextLong(ps.gap.first, ps.gap.last + 1))
             if (CapriTime.dozing) { activity = null; continue }   // asleep on her feet: no activities
             if (io.github.kurtking514_byte.capricorn.capri.Focus.active) { activity = null; continue }   // 5.4: on guard, no idle moves
+            if (io.github.kurtking514_byte.capricorn.capri.Talk.live) { activity = null; continue }   // 6.2: listening, she stares
             if (Psyche.current != ps) continue
             val pick = (acts - lastActivity).randomOrNull() ?: acts.random()
             activity = pick
@@ -468,6 +471,7 @@ fun CapriSpriteFigure(
     val doing = activity
     val name = when {
         listenBlink -> "idle_blink_closed"
+        io.github.kurtking514_byte.capricorn.capri.Talk.listening -> "neutral"                 // 6.2: stares straight at you, no blinking
         dozing && !speaking -> "idle_blink_closed"
         speaking && current in setOf("neutral", "happy", "smirk", "wave") && doing == null -> mouth
         looking && !speaking -> when {
@@ -561,16 +565,37 @@ fun CapriSpriteFigure(
             .onGloballyPositioned { val p = it.positionInRoot(); origin[0] = p.x; origin[1] = p.y }
             .pointerInput(Unit) {
                 detectTapGestures(
+                    onPress = {
+                        io.github.kurtking514_byte.capricorn.capri.Talk.usedThisPress = false
+                        val released = tryAwaitRelease()
+                        // 6.2: let go = send what she heard (slid far off her, or the touch was taken = cancel)
+                        if (io.github.kurtking514_byte.capricorn.capri.Talk.listening) io.github.kurtking514_byte.capricorn.capri.Talk.stop(cancel = !released)
+                    },
                     onTap = { if (!CapriAway.away) poke(false) },
                     onLongPress = { if (!CapriAway.away && Gestures.on(Gesture.HER_HOLD)) { listenTick++; poke(true) } },
                 )
+            }
+            .pointerInput(Unit) {
+                // 6.2: while she listens, sliding your finger far off her arms "cancel" (let go = forget it)
+                awaitPointerEventScope {
+                    var from: Offset? = null
+                    while (true) {
+                        val c = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.firstOrNull() ?: continue
+                        if (!io.github.kurtking514_byte.capricorn.capri.Talk.listening) { from = c.position; continue }
+                        val f = from ?: c.position.also { from = it }
+                        io.github.kurtking514_byte.capricorn.capri.Talk.cancelArmed = (c.position - f).getDistance() > TALK_CANCEL_DP.dp.toPx()
+                    }
+                }
             }
             .pointerInput(Unit) {
                 // 3.4: a sideways swipe on her (or on the empty spot where she was) toggles her
                 var dx = 0f
                 detectHorizontalDragGestures(
                     onDragStart = { dx = 0f },
-                    onDragEnd = { if (kotlin.math.abs(dx) > AWAY_SWIPE_DP.dp.toPx() && (CapriAway.away || Gestures.on(Gesture.HER_SWIPE))) CapriAway.toggle() },
+                    onDragEnd = {
+                        if (!io.github.kurtking514_byte.capricorn.capri.Talk.usedThisPress &&                     // 6.2: sliding while talking isn't a swipe
+                            kotlin.math.abs(dx) > AWAY_SWIPE_DP.dp.toPx() && (CapriAway.away || Gestures.on(Gesture.HER_SWIPE))) CapriAway.toggle()
+                    },
                 ) { change, amount ->
                     dx += amount
                     change.consume()

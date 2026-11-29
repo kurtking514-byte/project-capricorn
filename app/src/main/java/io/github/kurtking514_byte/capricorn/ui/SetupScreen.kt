@@ -85,7 +85,7 @@ enum class SetupItem(
 
     // 6.1: her offline voice model (a download, not a permission)
     VOICE("Voice model", "So I can hear you. ${VoiceModel.SIZE_MB} MB once, then it works offline.",
-        "Downloading my ears. Stay close.", "Ears on. I can hear you now. Well, after the next update.", group = "VOICE"),
+        "Downloading my ears. Stay close.", "Ears on. Hold me and talk.", group = "VOICE"),
 
     // 4.5: so Realme's battery cleaner leaves her background part alone (overlay, face down, notifs)
     BATTERY_SAVER("Battery saver", "Tell Android to stop putting me to sleep.",

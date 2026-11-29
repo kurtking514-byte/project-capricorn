@@ -81,6 +81,7 @@ import io.github.kurtking514_byte.capricorn.ui.MusicTap
 import io.github.kurtking514_byte.capricorn.ui.BackupUi
 import io.github.kurtking514_byte.capricorn.ui.VoiceUi
 import io.github.kurtking514_byte.capricorn.capri.VoiceModel
+import io.github.kurtking514_byte.capricorn.capri.Talk
 import io.github.kurtking514_byte.capricorn.capri.Backup
 import io.github.kurtking514_byte.capricorn.ui.NowPlaying
 import io.github.kurtking514_byte.capricorn.ui.Widgets
@@ -259,6 +260,42 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // ---- 6.2 push-to-talk ----
+
+    private var micAskedAt = 0L
+    private val askMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        when {
+            ok -> { Talk.warm(this); say(brain.micYes()) }
+            android.os.SystemClock.uptimeMillis() - micAskedAt < 400 -> {     // Android stopped asking: open the page
+                say(brain.micBlocked())
+                openSetting(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+            }
+            else -> say(brain.micNo())
+        }
+    }
+
+    /** Held her with TALK on: listen (or say what's missing first). */
+    private fun talkStart() {
+        CapriTime.wake()
+        when {
+            !VoiceModel.isReady(this) -> say(brain.talkNoModel())
+            !Talk.micAllowed(this) -> {
+                micAskedAt = android.os.SystemClock.uptimeMillis()
+                askMic.launch(Manifest.permission.RECORD_AUDIO)
+            }
+            else -> Talk.start(this)
+        }
+    }
+
+    /** Let go: send what she heard exactly like typed chat. */
+    private fun talkDone(text: String, cancelled: Boolean) {
+        when {
+            cancelled -> say(brain.talkCancelled())
+            text.isBlank() -> say(brain.talkNothing())
+            else -> say(brain.respond(text, apps, ::launchSoon) { drawerOpen = true })
+        }
+    }
+
     // ---- 6.1 voice model ----
 
     private var voiceNews: Boolean? = null                  // finished while you were in another app: tell on return
@@ -291,6 +328,7 @@ class MainActivity : ComponentActivity() {
 
     /** The download finished or failed: red hit + her line on home, the setup box if that's open, else later. */
     private fun voiceDone(ok: Boolean) {
+        if (ok) { Gestures.useTalk(true); Talk.warm(this) }   // 6.2: downloaded = holding her talks
         when {
             setupOpen -> Setup.line = if (ok) SetupItem.VOICE.yes else brain.voiceFailed(VoiceModel.fail)
             onHome() -> {
@@ -502,6 +540,7 @@ class MainActivity : ComponentActivity() {
         Focus.init(this)                           // 5.4
         VoiceModel.init(this)                      // 6.1
         VoiceModel.onDone = voiceDoneRef
+        Talk.onText = { text, cancelled -> talkDone(text, cancelled) }   // 6.2
         Widgets.init(this)                         // 5.5
         widgetHost = AppWidgetHost(this, WIDGET_HOST_ID)
         Focus.listeners += focusChanged
@@ -583,6 +622,7 @@ class MainActivity : ComponentActivity() {
                         onMusic = ::musicTap,
                         onRestore = ::restoreNow,
                         onRestoreCancel = ::restoreCancel,
+                        onTalk = ::talkStart,
                         onVoiceConfirm = ::voiceConfirm,
                         onVoiceCancel = ::voiceCancelAsk,
                         onVoiceOutside = ::voiceTapOutside,
@@ -686,6 +726,7 @@ class MainActivity : ComponentActivity() {
         else if (caught) { Focus.bouncedAt = 0L; say(brain.focusCaught()) }
         val unlocked = vaultPending.also { vaultPending = false }
         if (unlocked) openVaultNow()             // 5.3: unlocked with the PIN screen
+        if (Gestures.talk) Talk.warm(this)        // 6.2: load the voice model while home is showing
         voiceNews?.let { ok -> voiceNews = null; say(if (ok) brain.voiceReady() else brain.voiceFailed(VoiceModel.fail)) }   // 6.1
         val backupLine = backupJustNow.also { backupJustNow = false }     // 5.7: keep her backup line
         refreshNow(name = !unlocked && !caught && !backupLine)             // 5.1: NOW row, and maybe she names the top pick
@@ -699,6 +740,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         runCatching { widgetHost.stopListening() }
         Vault.lockNow()                           // 5.3: every visit to the vault needs the unlock again
+        Talk.sleep()                              // 6.2: stop listening, free the voice model
         BackupUi.clear()                          // 5.7: a RESTORE question doesn't wait while you're away
         pendingRestore = null
         super.onStop()

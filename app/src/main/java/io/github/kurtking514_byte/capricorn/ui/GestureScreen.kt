@@ -86,11 +86,24 @@ private fun GestureRow(g: Gesture) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(g.title.uppercase(), fontFamily = FAN_FONT, fontSize = 15.sp, color = if (on) CapriColors.Text else CapriColors.Dim)
-                val what = if (job != null) "Does: ${job.label.lowercase()}" else g.what
+                val talk = g == Gesture.HER_HOLD && Gestures.talk
+                val what = when {
+                    job != null -> "Does: ${job.label.lowercase()}"
+                    talk && !io.github.kurtking514_byte.capricorn.capri.VoiceModel.isReady(LocalContext.current) ->
+                        "Talk to her · needs the voice model (say \"voice\")"
+                    talk -> "Talk to her (let go = send)"
+                    else -> g.what
+                }
                 Text(what, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = CapriColors.Dim)
             }
             Spacer(Modifier.width(12.dp))
             Chip(if (on) "ON" else "OFF", on, Modifier.width(64.dp)) { Gestures.setOn(g, !on) }
+        }
+        if (g == Gesture.HER_HOLD && on) {               // 6.2: TYPE = keyboard, TALK = push-to-talk
+            FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Chip("TYPE", !Gestures.talk) { Gestures.useTalk(false) }
+                Chip("TALK", Gestures.talk) { Gestures.useTalk(true) }
+            }
         }
         if (job != null && on) {
             FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

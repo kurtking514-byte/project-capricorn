@@ -1,0 +1,245 @@
+<title>Capri Talk Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;800&family=JetBrains+Mono:wght@400;600&family=Russo+One&display=swap">
+<style>
+  /* Same look as the other labs. Phone on the left, controls on the right. */
+  :root {
+    color-scheme: dark;
+    --ink: #080E15; --panel: #0C1A22; --crimson: #BC002B; --pink: #FF3C68; --green: #00B144; --cyan: #8EF5ED;
+    --acid: #F4ED75; --text: #E6F4F4; --dim: #7E949C; --line: #1B2E38; --purple: #37197B;
+    --display: "Exo 2", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --russo: "Russo One", "Exo 2", system-ui, sans-serif;
+  }
+  html, body { height: 100%; }
+  body {
+    background: var(--ink); color: var(--text); font-family: var(--display); margin: 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 20px 28px; box-sizing: border-box;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  @media (max-width: 760px) { .wrap { grid-template-columns: minmax(0, 1fr); } }
+  header { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-weight: 800; font-size: 20px; letter-spacing: .02em; text-transform: uppercase; }
+  h1 span { color: var(--pink); }
+  .step { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--acid); }
+
+  .phone {
+    position: relative; width: 100%; aspect-ratio: 9 / 19.5; background: #000; border: 2px solid var(--line);
+    clip-path: polygon(0 14px, 14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px));
+    overflow: hidden; user-select: none; -webkit-user-select: none; display: flex; flex-direction: column; padding: 30px 14px 14px; gap: 9px; box-sizing: border-box;
+  }
+  canvas#fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+  .clock { font: 400 46px/1 var(--russo); text-align: center; }
+  .stage { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; }
+  .bubble { max-width: 90%; padding: 7px 12px 8px; border: 2px solid var(--crimson); background: #000; box-shadow: 4px 4px 0 var(--purple); font: 400 13.5px/1.35 var(--russo); min-height: 1.4em; }
+  .levels { display: flex; gap: 3px; align-items: flex-end; height: 22px; margin: 8px 0 6px; }
+  .levels i { width: 7px; background: var(--crimson); }
+  .levels.off { visibility: hidden; }
+  .tag { font: 600 9px/1 var(--mono); letter-spacing: .2em; color: var(--pink); margin-bottom: 4px; }
+  .fig { width: 40%; aspect-ratio: 1 / 2.1; cursor: pointer; touch-action: none; }
+  .chat { padding: 11px 12px; border: 1.5px solid var(--crimson); font: 13px/1.3 var(--mono); color: var(--dim); min-height: 1.3em; display: flex; flex-wrap: wrap; gap: 0 .5em; }
+  .chat.live { color: var(--text); border-color: var(--pink); }
+  .chat span.split { color: transparent; text-shadow: -3px 0 0 var(--green), 3px 0 0 var(--crimson); }
+  .dock { display: flex; justify-content: space-around; padding: 4px 8px 0; }
+  .dock i { width: 34px; height: 34px; border: 1px solid #2A2433; }
+  .sys { position: absolute; left: 6%; right: 6%; bottom: 6%; background: #1E2A30; color: #E6F4F4; border-radius: 14px; padding: 14px; font: 13px/1.4 system-ui, sans-serif; z-index: 12; }
+  .sys small { display: block; color: #A9B4BA; font-size: 11px; margin-bottom: 6px; }
+  .sys .r { display: flex; justify-content: flex-end; gap: 16px; margin-top: 12px; }
+  .sys button { all: unset; cursor: pointer; color: #8EC5FF; font-weight: 600; }
+  .sys button:focus-visible { outline: 2px solid #8EC5FF; }
+
+  /* ---------- side ---------- */
+  .side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row-label { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); width: 100%; }
+  .side button {
+    font: 600 13px/1 var(--display); letter-spacing: .06em; text-transform: uppercase;
+    color: var(--text); background: var(--panel); border: 1px solid var(--line); padding: 11px 14px; cursor: pointer;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  }
+  .side button[aria-pressed="true"] { background: var(--pink); color: #000; border-color: var(--pink); }
+  .side button:focus-visible { outline: 2px solid var(--acid); outline-offset: 2px; }
+  /* the Gestures screen row, as it will look in the app */
+  .grow { background: #000; border: 1px solid var(--line); padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+  .grow .t { flex: 1; min-width: 0; }
+  .grow .t b { display: block; font: 400 14px/1.2 var(--russo); text-transform: uppercase; }
+  .grow .t span { font: 11px/1.35 var(--mono); color: var(--dim); }
+  .seg2 { display: flex; }
+  .seg2 button { all: unset; cursor: pointer; font: 400 12px/1 var(--russo); padding: 8px 10px; border: 1.5px solid var(--pink); color: var(--text); }
+  .seg2 button + button { border-left: 0; }
+  .seg2 button[aria-pressed="true"] { background: var(--pink); color: #000; }
+  .seg2 button:focus-visible { outline: 2px solid var(--acid); }
+  .note { font-size: 13px; color: var(--dim); line-height: 1.5; margin: 0; }
+  .note b { color: var(--text); font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Capri <span>talk</span></h1>
+    <div class="step">Step 6.2 · hold her to talk</div>
+  </header>
+
+  <div class="phone" id="phone">
+    <div class="clock">21:47</div>
+    <div class="stage">
+      <div class="bubble" id="line">Hold me and talk. Let go when you're done.</div>
+      <div class="levels off" id="levels"></div>
+      <div class="tag" id="tag" hidden>LISTENING</div>
+      <svg class="fig" id="fig" viewBox="0 0 100 210" aria-label="Capri: press and hold to talk" role="button" tabindex="0">
+        <path d="M22 40 Q50 -6 78 40 L84 98 L68 80 L64 112 L36 112 L32 80 L16 98 Z" fill="#BC002B"/>
+        <rect x="30" y="26" width="40" height="24" fill="#37197B" transform="translate(3 3)"/><rect x="30" y="26" width="40" height="24" fill="#00B144"/>
+        <g id="eyes"><ellipse cx="41" cy="38" rx="4.5" ry="3" fill="#000"/><ellipse cx="59" cy="38" rx="4.5" ry="3" fill="#000"/></g>
+        <path d="M34 52 L66 52 L72 140 L28 140 Z" fill="#111"/><rect x="34" y="70" width="32" height="5" fill="#BC002B"/>
+        <path d="M32 140 L48 140 L46 206 L34 206 Z M52 140 L68 140 L66 206 L54 206 Z" fill="#111"/>
+      </svg>
+    </div>
+    <div class="chat" id="chat">what do you want to do?</div>
+    <div class="dock"><i></i><i></i><i></i><i></i></div>
+    <div class="sys" id="mic" hidden>
+      <small>ANDROID'S POP-UP (stand-in)</small>
+      Allow <b>Capri</b> to record audio?
+      <div class="r"><button id="micNo">Don't allow</button><button id="micYes">While using the app</button></div>
+    </div>
+    <canvas id="fx"></canvas>
+  </div>
+
+  <div class="side">
+    <div class="row-label">Gestures screen: the "Hold her" row</div>
+    <div class="grow">
+      <div class="t"><b>Hold her</b><span id="gwhat">Talk to her (let go = send)</span></div>
+      <div class="seg2" role="group" aria-label="Hold her does"><button id="mType" aria-pressed="false">TYPE</button><button id="mTalk" aria-pressed="true">TALK</button></div>
+    </div>
+    <div class="row">
+      <div class="row-label">What you "say" while holding her (the preview can't use your mic)</div>
+      <button data-say="open spotify" aria-pressed="true">"open spotify"</button>
+      <button data-say="flashlight" aria-pressed="false">"flashlight"</button>
+      <button data-say="call mom" aria-pressed="false">"call mom"</button>
+      <button data-say="" aria-pressed="false">(nothing)</button>
+    </div>
+    <div class="row">
+      <div class="row-label">Pretend…</div>
+      <button id="noModel" aria-pressed="false">No voice model yet</button>
+      <button id="resetMic">Mic not allowed yet</button>
+    </div>
+    <p class="note"><b>Hold her</b> (half a second): the quick double blink, then she stares straight at you, <b>LISTENING</b> and a row of crimson blocks under her bubble that jump with your voice (snapping every 83 ms, no smooth motion). Your words type themselves into the chatbox, each one glitching in.</p>
+    <p class="note"><b>Let go</b> = sent, exactly like typing it: a command gets the red hit, then she answers. Nothing heard = "Didn't catch that." Slide your finger far off her before letting go = cancelled, nothing sent.</p>
+    <p class="note"><b>First time:</b> Android asks for the microphone. No voice model yet: she says "Say voice first" instead of listening. <b>TYPE</b> keeps today's hold (blink, keyboard opens). Chat <b>talk on</b> / <b>talk off</b> flips it too.</p>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const GREEN = "#00B144", CRIMSON = "#BC002B", STEP = 83, HOLD = 450, CANCEL_PX = 90;
+  let mode = "talk", phrase = "open spotify", hasModel = true, micOk = false;
+  let pressAt = 0, pressX = 0, pressY = 0, listening = false, words = [], wordTimer = null, levelTimer = null, holdTimer = null, cancelled = false;
+  const pick = (...a) => a[Math.floor(Math.random() * a.length)];
+
+  // effects
+  const cv = $("fx"), g = cv.getContext("2d"), phone = $("phone");
+  let W = 0, H = 0, fx = [];
+  function resize() { const r = phone.getBoundingClientRect(), D = Math.min(devicePixelRatio || 1, 2); W = r.width; H = r.height; cv.width = W * D; cv.height = H * D; g.setTransform(D, 0, 0, D, 0, 0); }
+  addEventListener("resize", resize);
+  const effect = (dur, draw) => fx.push({ at: performance.now(), dur, draw });
+  (function loop(now) { g.clearRect(0, 0, W, H); fx = fx.filter(f => now - f.at < f.dur); fx.forEach(f => f.draw(now - f.at)); requestAnimationFrame(loop); })(performance.now());
+  const hit = () => effect(170, k => { g.fillStyle = CRIMSON; if (k < 70) g.fillRect(0, 0, W, H); else if (k >= 110) { g.beginPath(); g.moveTo(0, H * .62); g.lineTo(W, H * .38); g.lineTo(W, H * .48); g.lineTo(0, H * .72); g.fill(); } });
+
+  const say = t => { $("line").textContent = t; };
+  function eyes(kind) {                      // "open" | "closed" | "stare"
+    $("eyes").innerHTML = kind === "closed" ? `<rect x="36" y="37" width="10" height="2" fill="#000"/><rect x="54" y="37" width="10" height="2" fill="#000"/>`
+      : kind === "stare" ? `<ellipse cx="42" cy="38" rx="5.5" ry="4" fill="#000"/><ellipse cx="58" cy="38" rx="5.5" ry="4" fill="#000"/>`
+      : `<ellipse cx="41" cy="38" rx="4.5" ry="3" fill="#000"/><ellipse cx="59" cy="38" rx="4.5" ry="3" fill="#000"/>`;
+  }
+  function doubleBlink(then) {               // the show's double blink: 83 ms shut, 333 ms apart
+    eyes("closed"); setTimeout(() => eyes("open"), 83);
+    setTimeout(() => { eyes("closed"); setTimeout(() => { eyes("open"); then && then(); }, 83); }, 333);
+  }
+  function levels(on) {
+    const el = $("levels"); el.classList.toggle("off", !on); $("tag").hidden = !on;
+    clearInterval(levelTimer);
+    if (!on) return;
+    const tick = () => { el.innerHTML = Array.from({ length: 14 }, () => `<i style="height:${Math.round((wordTimer ? 3 + Math.random() * 19 : 2 + Math.random() * 3))}px"></i>`).join(""); };
+    tick(); levelTimer = setInterval(tick, STEP);
+  }
+  function chatText() {
+    const c = $("chat");
+    c.classList.toggle("live", listening || words.length > 0);
+    if (!words.length) { c.textContent = listening ? "…" : "what do you want to do?"; return; }
+    c.innerHTML = words.map((w, i) => `<span class="${i === words.length - 1 && Date.now() - lastWordAt < STEP ? "split" : ""}">${w}</span>`).join("");
+  }
+  let lastWordAt = 0;
+
+  // ---------- press / hold / release on her ----------
+  function down(e) {
+    if (mode !== "talk") return;
+    pressAt = performance.now(); pressX = e.clientX; pressY = e.clientY; cancelled = false;
+    $("fig").setPointerCapture?.(e.pointerId);
+    holdTimer = setTimeout(startListening, HOLD);
+  }
+  function startListening() {
+    if (!hasModel) { say("No ears yet. Say \"voice\" first."); return; }
+    if (!micOk) { $("mic").hidden = false; return; }
+    listening = true; words = [];
+    say(pick("Go on. I'm listening.", "Talk. I'm all ears.")); chatText();
+    doubleBlink(() => { if (listening) eyes("stare"); });
+    levels(true);
+    // fake speech: a word every ~380 ms after a short pause
+    const ws = phrase ? phrase.split(" ") : [];
+    let i = 0;
+    setTimeout(() => {
+      if (!listening || !ws.length) return;
+      wordTimer = setInterval(() => {
+        if (!listening || i >= ws.length) { clearInterval(wordTimer); wordTimer = null; return; }
+        words.push(ws[i++]); lastWordAt = Date.now(); chatText(); setTimeout(chatText, STEP);
+      }, 380);
+    }, 350);
+  }
+  function move(e) {
+    if (!listening) return;
+    const far = Math.hypot(e.clientX - pressX, e.clientY - pressY) > CANCEL_PX;
+    if (far !== cancelled) { cancelled = far; say(far ? "Let go here and I'll forget it." : "Go on. I'm listening."); }
+  }
+  function up() {
+    clearTimeout(holdTimer);
+    if (!listening) return;
+    listening = false; clearInterval(wordTimer); wordTimer = null; levels(false); eyes("open");
+    const text = words.join(" ");
+    words = []; chatText();
+    if (cancelled) { say(pick("Forgotten. Never happened.", "Cancelled. Shy?")); return; }
+    if (!text) { say(pick("Didn't catch that.", "Mumbling? Try again.")); return; }
+    // sent like typing: commands get the red hit
+    const reply = { "open spotify": "Spotify. Go.", "flashlight": "Lights on.", "call mom": "Dialing Mom. Be nice." }[text];
+    if (reply) { hit(); setTimeout(() => say(reply), 120); } else say("Heard \"" + text + "\". No clue what that means.");
+  }
+  $("fig").addEventListener("pointerdown", down);
+  $("fig").addEventListener("pointermove", move);
+  $("fig").addEventListener("pointerup", up);
+  $("fig").addEventListener("pointercancel", up);
+  // TYPE mode: hold = today's behaviour (double blink, keyboard)
+  $("fig").addEventListener("pointerdown", () => {
+    if (mode !== "type") return;
+    holdTimer = setTimeout(() => { doubleBlink(); say(pick("Type. I'm listening.", "Go on, spill it.")); $("chat").textContent = "▍ (keyboard opens)"; $("chat").classList.add("live"); }, HOLD);
+  });
+
+  $("micYes").addEventListener("click", () => { $("mic").hidden = true; micOk = true; say("Mic's mine now. Hold me again and talk."); });
+  $("micNo").addEventListener("click", () => { $("mic").hidden = true; say("No mic, no talking. Type then."); });
+  function setMode(m) {
+    mode = m; $("mType").setAttribute("aria-pressed", m === "type"); $("mTalk").setAttribute("aria-pressed", m === "talk");
+    $("gwhat").textContent = m === "talk" ? "Talk to her (let go = send)" : "She listens: the chatbox opens";
+    $("chat").textContent = "what do you want to do?"; $("chat").classList.remove("live");
+    say(m === "talk" ? pick("Talk mode. Hold me and speak.", "Voice on. Hold me and talk.") : pick("Typing again. Old school.", "Keyboard it is."));
+  }
+  $("mType").addEventListener("click", () => setMode("type"));
+  $("mTalk").addEventListener("click", () => setMode("talk"));
+  document.querySelectorAll("[data-say]").forEach(b => b.addEventListener("click", () => {
+    phrase = b.dataset.say; document.querySelectorAll("[data-say]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  }));
+  $("noModel").addEventListener("click", e => { hasModel = !hasModel; e.currentTarget.setAttribute("aria-pressed", !hasModel); });
+  $("resetMic").addEventListener("click", () => { micOk = false; say("Hold me. Android will ask about the mic."); });
+  resize();
+})();
+</script>

@@ -1,7 +1,10 @@
 package io.github.kurtking514_byte.capricorn.data
 
 import android.content.Context
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /** What a remappable gesture does (3.12). */
 enum class GestureJob(val label: String) {
@@ -36,11 +39,16 @@ object Gestures {
     private val jobMap = mutableStateMapOf<Gesture, GestureJob>()
     private var app: Context? = null
 
+    /** 6.2: holding her = TALK (push-to-talk) instead of TYPE (keyboard). */
+    var talk by mutableStateOf(false)
+        private set
+
     /** Loads the saved settings once (home screen and overlay service both call it). */
     fun init(context: Context) {
         if (app != null) return
         app = context.applicationContext
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        talk = p.getBoolean("hold_talk", false)
         for (g in Gesture.entries) {
             onMap[g] = p.getBoolean("on_${g.name}", true)
             g.job?.let { def ->
@@ -56,6 +64,11 @@ object Gestures {
     fun setOn(g: Gesture, value: Boolean) {
         onMap[g] = value
         app?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()?.putBoolean("on_${g.name}", value)?.apply()
+    }
+
+    fun useTalk(value: Boolean) {
+        talk = value
+        app?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()?.putBoolean("hold_talk", value)?.apply()
     }
 
     fun setJob(g: Gesture, value: GestureJob) {

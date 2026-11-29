@@ -254,13 +254,21 @@ class CapriBrain(private val context: Context) {
 
     // 6.1: her voice model
     fun voice(r: VoiceModel.Ask, pct: Int): String = when (r) {
-        VoiceModel.Ask.ALREADY -> pick("Already got my ears. Push-to-talk is next.", "I can hear already. Almost: push-to-talk is next.").also { mood = "smug" }
+        VoiceModel.Ask.ALREADY -> pick("Already got my ears. Hold me and talk.", "I can hear you. Hold me and say it.").also { mood = "smug" }
         VoiceModel.Ask.BUSY -> "Still going. $pct%. Patience.".also { mood = "shrug" }
         VoiceModel.Ask.NO_INTERNET -> pick("No internet. I can't download air.", "Offline. Find some Wi-Fi.").also { mood = "annoyed" }
         VoiceModel.Ask.ASK_DATA -> "${VoiceModel.SIZE_MB} MB on your mobile data. Sure?".also { mood = "smirk" }
         VoiceModel.Ask.STARTED -> pick("Downloading my ears. ${VoiceModel.SIZE_MB} MB. Hold still.", "Fetching my voice brain. Don't go anywhere.").also { mood = "smirk" }
     }
-    fun voiceReady(): String = pick("Ears on. I can hear you now. Well, after the next update.", "Voice model in. Offline, all mine.").also { mood = "smug" }
+    fun voiceReady(): String = pick("Ears on. Hold me and talk.", "Voice model in. Hold me and say something.").also { mood = "smug" }
+
+    // 6.2: push-to-talk
+    fun talkNoModel(): String = pick("No ears yet. Say \"voice\" first.", "Can't hear a thing. Say \"voice\" and I'll fix that.").also { mood = "shrug" }
+    fun micYes(): String = pick("Mic's mine now. Hold me again and talk.", "I can hear you. Hold me and go.").also { mood = "smug" }
+    fun micNo(): String = pick("No mic, no talking. Type then.", "Fine. Keyboard it is.").also { mood = "shrug" }
+    fun micBlocked(): String = "Mic's blocked. Switch on Microphone for me in there.".also { mood = "annoyed" }
+    fun talkCancelled(): String = pick("Forgotten. Never happened.", "Cancelled. Shy?").also { mood = "shrug" }
+    fun talkNothing(): String = pick("Didn't catch that.", "Mumbling? Try again.").also { mood = "shrug" }
     fun voiceFailed(f: VoiceModel.Fail?): String = when (f) {
         VoiceModel.Fail.NO_SPACE -> "No room for my ears. Free up some space."
         VoiceModel.Fail.NO_INTERNET -> "Lost the internet. Say \"voice\" to try again."
@@ -467,6 +475,17 @@ class CapriBrain(private val context: Context) {
 
         // replay the boot animation (handled by MainActivity.say)
         if (t == "boot" || t == "reboot") return done("", "reboot")
+
+        // 6.2: holding her = talk or type
+        if (t in setOf("talk on", "talk mode", "push to talk", "voice on", "hold to talk")) {
+            if (!VoiceModel.isReady(context)) return "Need my ears first. Say \"voice\".".also { mood = "shrug" }
+            Gestures.useTalk(true)
+            return done(pick("Talk mode. Hold me and speak.", "Voice on. Hold me and talk."), "smug")
+        }
+        if (t in setOf("talk off", "type mode", "voice off", "typing", "keyboard mode")) {
+            Gestures.useTalk(false)
+            return done(pick("Typing again. Old school.", "Keyboard it is."), "shrug")
+        }
 
         // 6.1: download her voice model (handled by MainActivity.say)
         if (t in setOf("voice", "voice model", "download voice", "get voice", "ears")) return done("", "voice")
@@ -722,7 +741,7 @@ class CapriBrain(private val context: Context) {
             ), "sass")
         }
         if (Regex("\\b(help|what can you do)\\b").containsMatchIn(t)) {
-            return done("Say an app's name and I open it. Also: alarm 7:30, timer 10 min, photo, flashlight, screenshot, lock, apps, notifs, call mom, pause / next, wifi, bluetooth, silent / vibrate / sound on, classes, focus 25, weather, gestures, backup / restore, voice. Drag an app onto me and I'll handle it. Say \"overlay\" and I follow you into other apps.", "neutral")
+            return done("Say an app's name and I open it. Also: alarm 7:30, timer 10 min, photo, flashlight, screenshot, lock, apps, notifs, call mom, pause / next, wifi, bluetooth, silent / vibrate / sound on, classes, focus 25, weather, gestures, backup / restore, voice, talk on / off (then hold me and speak). Drag an app onto me and I'll handle it. Say \"overlay\" and I follow you into other apps.", "neutral")
         }
 
         // apps

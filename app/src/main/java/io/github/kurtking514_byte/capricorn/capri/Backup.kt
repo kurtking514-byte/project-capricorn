@@ -36,6 +36,7 @@ object Backup {
         val gestureJob: Map<String, String>,
         val panels: Int?,
         val ticks: Map<String, Boolean>,
+        val talk: Boolean? = null,                         // 6.2: hold her = talk
     )
 
     /** One line of the readout panel. [done] = what it says after RESTORE. */
@@ -52,6 +53,7 @@ object Backup {
         gestureJob = Gesture.entries.mapNotNull { g -> Gestures.job(g)?.let { g.name to it.name } }.toMap(),
         panels = Panels.level,
         ticks = TICKABLE.associate { it.name to Setup.ticked(context, it) },
+        talk = Gestures.talk,
     )
 
     fun toJson(d: Data): String = JSONObject().apply {
@@ -65,6 +67,7 @@ object Backup {
             })
         })
         d.panels?.let { put("panels", Panels.LEVELS[it]) }
+        d.talk?.let { put("hold_talk", it) }
         put("battery_guide", JSONObject().apply { for ((k, v) in d.ticks) put(k, v) })
     }.toString(2)
 
@@ -88,7 +91,8 @@ object Backup {
             val panels = Panels.LEVELS.indexOf(o.optString("panels")).takeIf { it >= 0 }
             val ticks = mutableMapOf<String, Boolean>()
             o.optJSONObject("battery_guide")?.let { t -> for (k in t.keys()) ticks[k] = t.optBoolean(k, false) }
-            Data(o.optLong("saved", 0L), dock, on, job, panels, ticks)
+            val talk = if (o.has("hold_talk")) o.optBoolean("hold_talk") else null
+            Data(o.optLong("saved", 0L), dock, on, job, panels, ticks, talk)
         }
     } catch (e: Exception) {
         null
@@ -180,6 +184,7 @@ object Backup {
             val job = d.gestureJob[g.name]?.let { s -> GestureJob.entries.firstOrNull { it.name == s } }
             if (g.job != null && job != null && job != Gestures.job(g)) changes += "${g.title.uppercase()} → ${job.label}"
         }
+        if (d.talk != null && d.talk != Gestures.talk) changes += "HOLD HER → ${if (d.talk) "TALK" else "TYPE"}"
         val afterOn = Gesture.entries.count { d.gestureOn[it.name] ?: Gestures.on(it) }
         rows += if (changes.isEmpty()) Row("GESTURES", "SAME", dim = true)
         else Row("GESTURES", "${changes.size} CHANGE${if (changes.size == 1) "" else "S"}", sub = changes.joinToString(" · "),
@@ -207,6 +212,7 @@ object Backup {
             }
         }
         d.panels?.let { if (it != Panels.level) Panels.set(context, it) }
+        d.talk?.let { if (it != Gestures.talk) Gestures.useTalk(it) }
         for (item in TICKABLE) d.ticks[item.name]?.let { Setup.setTicked(context, item, it) }
     }
 

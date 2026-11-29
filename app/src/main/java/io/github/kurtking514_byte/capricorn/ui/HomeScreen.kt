@@ -72,6 +72,15 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.foundation.layout.fillMaxHeight
+import io.github.kurtking514_byte.capricorn.data.Gestures
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -140,6 +149,7 @@ fun HomeScreen(
     onFocusAsk: () -> Unit = {},                    // 5.4: the length row just opened (her line)
     onFocusTick: () -> Unit = {},                   // 5.4: the countdown reached zero
     onWidgets: () -> Unit = {},                     // 5.5: straight swipe right = widget page
+    onTalk: () -> Unit = {},                        // 6.2: held her with TALK on
 ) {
     val openDrawer by rememberUpdatedState(onOpenDrawer)
     val keyboard = LocalSoftwareKeyboardController.current
@@ -151,11 +161,20 @@ fun HomeScreen(
     // 3.2: long-press on her puts the cursor in the chatbox and brings up the keyboard
     val chatFocus = remember { FocusRequester() }
     val pokeOrListen: (Boolean) -> Unit = { held ->
-        if (held) {
-            chatFocus.requestFocus()
-            keyboard?.show()
+        if (held && Gestures.talk) onTalk()             // 6.2: push-to-talk
+        else {
+            if (held) {
+                chatFocus.requestFocus()
+                keyboard?.show()
+            }
+            onPoke(held)
         }
-        onPoke(held)
+    }
+    // 6.2: the newest heard word glitches in for one 83 ms step
+    var wordGlitch by remember { mutableStateOf(false) }
+    LaunchedEffect(io.github.kurtking514_byte.capricorn.capri.Talk.wordAt) {
+        if (io.github.kurtking514_byte.capricorn.capri.Talk.wordAt == 0L) return@LaunchedEffect
+        wordGlitch = true; delay(83); wordGlitch = false
     }
 
     // Her line types itself out; she "talks" while it does.
@@ -365,17 +384,20 @@ fun HomeScreen(
                 )
             }
 
+            val talking = io.github.kurtking514_byte.capricorn.capri.Talk.live                // 6.2: your words type themselves in while you hold her
             OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
+                value = if (talking) io.github.kurtking514_byte.capricorn.capri.Talk.words else query,
+                onValueChange = { if (!talking) query = it },
+                readOnly = talking,
                 singleLine = true,
-                placeholder = { Text("what do you want to do?", color = CapriColors.Dim) },
+                visualTransformation = if (talking && wordGlitch) LastWordGlitch else VisualTransformation.None,
+                placeholder = { Text(if (talking) "…" else "what do you want to do?", color = CapriColors.Dim) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { submit() }),
                 shape = CutCornerShape(topStart = 10.dp, bottomEnd = 10.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = CapriColors.Acid,
-                    unfocusedBorderColor = CapriColors.Cyan,
+                    unfocusedBorderColor = if (talking) CapriColors.Pink else CapriColors.Cyan,
                     cursorColor = CapriColors.Acid,
                     focusedTextColor = CapriColors.Text,
                     unfocusedTextColor = CapriColors.Text,
@@ -759,17 +781,56 @@ private fun SpeechBubble(text: String, modifier: Modifier = Modifier, tap: Boole
             fontWeight = FontWeight.Black,
             letterSpacing = 2.sp,
         )
-        Text(
-            text = text.ifEmpty { " " },
-            color = CapriColors.Text,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
-            minLines = 2,
-        )
+        Box {
+            Text(
+                text = text.ifEmpty { " " },
+                color = if (io.github.kurtking514_byte.capricorn.capri.Talk.listening) Color.Transparent else CapriColors.Text,   // 6.2: same height while listening
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                minLines = 2,
+            )
+            if (io.github.kurtking514_byte.capricorn.capri.Talk.listening) ListeningLevels(Modifier.align(Alignment.BottomStart))
+        }
         if (tap) Text(
             "TAP TO OPEN", color = CapriColors.Acid, fontSize = 9.sp, letterSpacing = 1.5.sp,
             fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, modifier = Modifier.padding(top = 2.dp),
         )
+    }
+}
+
+/** 6.2: LISTENING + a row of crimson blocks that jump with your voice (snapping every 83 ms). */
+@Composable
+private fun ListeningLevels(modifier: Modifier = Modifier) {
+    var heights by remember { mutableStateOf(List(14) { 0.1f }) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val lv = io.github.kurtking514_byte.capricorn.capri.Talk.level
+            heights = List(14) { (0.1f + lv * (0.4f + 0.6f * Random.nextFloat())).coerceIn(0.1f, 1f) }
+            delay(83)
+        }
+    }
+    Column(modifier) {
+        Text("LISTENING", color = CapriColors.Pink, fontSize = 10.sp, letterSpacing = 2.sp,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.height(22.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
+            for (h in heights) Box(Modifier.width(7.dp).fillMaxHeight(h).background(GLITCH_CRIMSON))
+        }
+    }
+}
+
+/** 6.2: the newest word in the chatbox, crimson with a green copy beside it (one glitch step). */
+private object LastWordGlitch : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val s = text.text
+        val start = s.trimEnd().lastIndexOf(' ') + 1
+        val out = buildAnnotatedString {
+            append(s)
+            if (start < s.length) addStyle(
+                SpanStyle(color = GLITCH_CRIMSON, shadow = Shadow(GLITCH_GREEN, Offset(-8f, 0f), 0f)), start, s.length,
+            )
+        }
+        return TransformedText(out, OffsetMapping.Identity)
     }
 }
 

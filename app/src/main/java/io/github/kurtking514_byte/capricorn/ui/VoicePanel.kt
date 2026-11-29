@@ -84,7 +84,7 @@ private fun rows(): List<VRow> {
         State.ASKING -> VRow("CONNECTION", "MOBILE DATA", "${VoiceModel.SIZE_MB} MB OF YOUR DATA", GLITCH_CRIMSON)
         State.DOWNLOADING -> VRow("DOWNLOAD", "${VoiceModel.percent}%", "${VoiceModel.gotMb} OF ${VoiceModel.totalMb} MB", CapriColors.Text, VoiceModel.percent / 10)
         State.UNPACKING -> VRow("DOWNLOAD", "UNPACKING", "CHECKING IT WORKS", CapriColors.Text, 10)
-        State.READY -> VRow("STATUS", "READY", "PUSH-TO-TALK COMES NEXT", GLITCH_GREEN)
+        State.READY -> VRow("STATUS", "READY", "HOLD ME AND TALK", GLITCH_GREEN)
         State.ERROR -> VRow(
             "DOWNLOAD",
             when (VoiceModel.fail) {
