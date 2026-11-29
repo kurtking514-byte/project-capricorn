@@ -191,10 +191,19 @@ class CapriBrain(private val context: Context) {
     fun grabDockFull(): String = pick("Dock's full. Unpin something first.", "No room up front. Kick someone out.").also { mood = "annoyed" }
     fun grabInfo(): String = pick("Pulling its file. Nosy, aren't we?", "Fine, let's see its secrets.").also { mood = "smug" }
     fun grabUninstall(): String = pick("Android will ask if you're sure. I'm already sure.", "Say goodbye. Android wants a yes first.").also { mood = "smug" }
-    fun grabHidden(): String = done(pick("Gone. Our little secret. Say \"unhide\" to get it back.", "Hidden. Nobody saw nothing. \"unhide\" brings it back."), "smirk")
+    fun grabHidden(): String = done(pick("Gone. Our little secret. Draw a V to find it.", "Hidden. Nobody saw nothing. V gets it back."), "smirk")
     fun grabCancel(): String = pick("Fine, keep it.", "Never mind? Typical.").also { mood = "shrug" }
-    fun unhidden(n: Int): String = if (n == 0) pick("Nothing's hidden. You're an open book.").also { mood = "shrug" }
-        else done(if (n == 1) "One app back from the shadows." else "$n apps back from the shadows.", "smirk")
+
+    // 5.3: the vault (draw a V, unlock with the phone's own lock)
+    fun vaultAsk(): String = pick("Ooh. The secret stash. Prove it's you.", "V for vault. Thumb, please.").also { mood = "smug" }
+    fun vaultOpen(n: Int): String = if (n == 0) pick("Empty. Nothing to hide? Boring.").also { mood = "shrug" }
+        else pick("Your secrets. I don't judge. Much.", "Welcome to the stash. Touch nothing. Kidding.").also { mood = "smirk" }
+    fun vaultNoLock(): String = pick("No screen lock? Anyone could walk in here. Set one.", "Your phone has no lock. Bold. Set one, seriously.").also { mood = "annoyed" }
+    fun vaultDenied(): String = pick("Nice try. Not your thumb?", "No unlock, no secrets. Rules are rules.").also { mood = "annoyed" }
+    fun vaultClosed(): String = pick("Locked. Lips sealed.", "Vault shut. I saw nothing.").also { mood = "smirk" }
+    fun vaultUnhid(label: String, left: Int): String =
+        if (left == 0) pick("That was the last one. Nothing to hide now. Boring.").also { mood = "shrug" }
+        else pick("Fine. $label goes back out in the open.", "$label's free. Brave.").also { mood = "smirk" }
 
     // 3.5: you drew a letter on the home screen
     fun letterOpen(letter: Char, label: String): String = done(pick("$letter. $label. Done.", "$letter for $label. Easy."), "smirk")
@@ -599,7 +608,7 @@ class CapriBrain(private val context: Context) {
             ), "sass")
         }
         if (Regex("\\b(help|what can you do)\\b").containsMatchIn(t)) {
-            return done("Say an app's name and I open it. Also: alarm 7:30, timer 10 min, photo, flashlight, screenshot, lock, apps, notifs, unhide, call mom, pause / next, wifi, bluetooth, silent / vibrate / sound on, classes, weather, gestures. Drag an app onto me and I'll handle it. Say \"overlay\" and I follow you into other apps.", "neutral")
+            return done("Say an app's name and I open it. Also: alarm 7:30, timer 10 min, photo, flashlight, screenshot, lock, apps, notifs, call mom, pause / next, wifi, bluetooth, silent / vibrate / sound on, classes, weather, gestures. Drag an app onto me and I'll handle it. Say \"overlay\" and I follow you into other apps.", "neutral")
         }
 
         // apps

@@ -15,6 +15,7 @@
     <!-- 3.10: face down = full silent (user allows "Do Not Disturb access" via chat "quiet") -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- 3.9e: screen time today (user turns on "Usage access" via chat "usage") -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
 

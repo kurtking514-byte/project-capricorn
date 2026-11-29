@@ -75,6 +75,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import io.github.kurtking514_byte.capricorn.capri.Suggest
 import io.github.kurtking514_byte.capricorn.ui.NotifCards
+import io.github.kurtking514_byte.capricorn.ui.Vault
+import android.app.KeyguardManager
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricPrompt
+import android.os.CancellationSignal
 import android.app.ActivityOptions
 import kotlinx.coroutines.launch
 
@@ -86,6 +91,7 @@ class MainActivity : ComponentActivity() {
     private var allApps by mutableStateOf<List<AppEntry>>(emptyList())
     private var hidden by mutableStateOf<Set<String>>(emptySet())     // 3.3: hidden by dragging onto her
     private val apps: List<AppEntry> get() = allApps.filter { it.key !in hidden }
+    private val hiddenApps: List<AppEntry> get() = allApps.filter { it.key in hidden }.sortedBy { it.label.lowercase() }   // 5.3 vault
     private var dockKeys by mutableStateOf<List<String>>(emptyList())
     private var launchCounts by mutableStateOf<Map<String, Int>>(emptyMap())
     private var drawerOpen by mutableStateOf(false)
@@ -245,7 +251,7 @@ class MainActivity : ComponentActivity() {
 
     /** 3.12: a remappable gesture does whatever job it's set to (nothing if it's switched off). */
     private fun runGesture(g: Gesture) {
-        if (!Gestures.on(g)) return
+        if (!Gestures.on(g) || Vault.isOpen) return
         when (Gestures.job(g)) {
             GestureJob.LOCK -> lockFromHome()
             GestureJob.FLASHLIGHT -> say(brain.torch())
@@ -342,7 +348,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CapriTheme {
                 // A launcher never "goes back" past home; back just closes the drawer.
-                BackHandler { if (setupOpen) closeSetup(true) else if (gesturesOpen) gesturesOpen = false else if (classesOpen) classesOpen = false else drawerOpen = false }
+                BackHandler { if (Vault.isOpen) Vault.close() else if (setupOpen) closeSetup(true) else if (gesturesOpen) gesturesOpen = false else if (classesOpen) classesOpen = false else drawerOpen = false }
 
                 val byKey = remember(apps) { apps.associateBy { it.key } }
                 val dockApps = remember(byKey, dockKeys) { dockKeys.mapNotNull { byKey[it] } }
@@ -364,10 +370,7 @@ class MainActivity : ComponentActivity() {
                         mood = mood,
                         resumeTick = resumeTick,
                         commandId = commandId,
-                        onSubmit = {
-                            if (it.trim().equals("unhide", ignoreCase = true)) unhideAll()
-                            else say(brain.respond(it, apps, ::launchSoon) { drawerOpen = true })
-                        },
+                        onSubmit = { say(brain.respond(it, apps, ::launchSoon) { drawerOpen = true }) },
                         onPoke = { held ->
                             say(when {
                                 CapriTime.wake() -> brain.wakeUp()      // C4: she was dozing
@@ -401,6 +404,17 @@ class MainActivity : ComponentActivity() {
                         },
                         nowApps = nowApps.filter { it.key !in dockSet },
                         onOpenNotif = ::openNotif,
+                        vaultApps = hiddenApps,
+                        onVaultOpen = { app ->                      // 5.3: red hit, opens; leaving Home locks the vault
+                            commandId++
+                            launchSoon(app)
+                        },
+                        onVaultUnhide = { app ->
+                            hidden = hidden - app.key
+                            prefs.setHidden(hidden)
+                            say(brain.vaultUnhid(app.label, hidden.size))
+                        },
+                        onVaultClosed = { say(brain.vaultClosed()) },
                         bubbleTap = bubbleApp != null,
                         onBubbleTap = {
                             bubbleApp?.let { app ->
@@ -453,7 +467,14 @@ class MainActivity : ComponentActivity() {
         FaceDown.watch(this, "home", true)
         Weather.refresh(this)                     // 3.9e: keep the weather fresh (skips if not allowed / still fresh)
         CapriNotifListener.onNew = { pkg -> runOnUiThread { onNotification(pkg) } }
-        refreshNow(name = true)                  // 5.1: NOW row, and maybe she names the top pick
+        val unlocked = vaultPending.also { vaultPending = false }
+        if (unlocked) openVaultNow()             // 5.3: unlocked with the PIN screen
+        refreshNow(name = !unlocked)             // 5.1: NOW row, and maybe she names the top pick
+    }
+
+    override fun onStop() {
+        Vault.lockNow()                           // 5.3: every visit to the vault needs the unlock again
+        super.onStop()
     }
 
     override fun onPause() {
@@ -465,6 +486,7 @@ class MainActivity : ComponentActivity() {
     // Pressing the Home button while Capri is already open: go back to the home screen.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        Vault.lockNow()
         drawerOpen = false
         classesOpen = false
         gesturesOpen = false
@@ -556,9 +578,11 @@ class MainActivity : ComponentActivity() {
      * trail flashes: one app → red hit, opens 180 ms later; several → "Pick one" (most used first).
      */
     private fun onLetter(letter: Char?) {
+        if (Vault.isOpen) return
         letterPick = null
         window.decorView.postDelayed({
             if (letter == null) { say(brain.letterFail()); return@postDelayed }
+            if (letter.uppercaseChar() == 'V') { say(brain.vaultAsk()); unlockVault(); return@postDelayed }   // 5.3
             val found = apps.filter { it.label.startsWith(letter, ignoreCase = true) }
                 .sortedByDescending { launchCounts[it.key] ?: 0 }
             when (found.size) {
@@ -588,12 +612,42 @@ class MainActivity : ComponentActivity() {
         window.decorView.postDelayed({ CapriAway.reset() }, LOCK_AFTER_MS + 600)
     }
 
-    /** Chat "unhide": every hidden app comes back. */
-    private fun unhideAll() {
-        val n = hidden.size
-        hidden = emptySet()
-        prefs.setHidden(hidden)
-        say(brain.unhidden(n))
+    /**
+     * 5.3: Android's own unlock (fingerprint, face or the screen-lock PIN) before the vault opens;
+     * Capri never sees any of it. With no screen lock at all it opens anyway and she nags you.
+     * On success: red command hit, the vault snaps in 110 ms later (during the hit's gap).
+     */
+    private var vaultPending = false
+
+    private fun openVaultNow() {
+        commandId++
+        window.decorView.postDelayed({ if (onHome()) { Vault.open(); say(brain.vaultOpen(hiddenApps.size)) } }, 110)
+    }
+
+    private fun unlockVault() {
+        // after the PIN screen the success can arrive before Capri is back on screen: then it opens on resume
+        val openIt = { if (onHome()) openVaultNow() else vaultPending = true }
+        if (!getSystemService(KeyguardManager::class.java).isDeviceSecure) {
+            openIt()
+            window.decorView.postDelayed({ say(brain.vaultNoLock()) }, 2_500)
+            return
+        }
+        val b = BiometricPrompt.Builder(this)
+            .setTitle("Open the vault")
+            .setSubtitle("Use your fingerprint, face or screen lock")
+        if (Build.VERSION.SDK_INT >= 30) {
+            b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+        } else {
+            @Suppress("DEPRECATION") b.setDeviceCredentialAllowed(true)
+        }
+        try {
+            b.build().authenticate(CancellationSignal(), mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) = openIt()
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) { say(brain.vaultDenied()) }
+            })
+        } catch (e: Exception) {
+            say(brain.vaultDenied())
+        }
     }
 
     private fun openAppInfo(app: AppEntry) {

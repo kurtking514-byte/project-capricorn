@@ -121,6 +121,10 @@ fun HomeScreen(
     bubbleTap: Boolean = false,                     // 5.1: her line names an app; tap the bubble to open it
     onBubbleTap: () -> Unit = {},
     onOpenNotif: (NotifCards.Card) -> Unit = {},    // 5.2: tap a notification card beside her
+    vaultApps: List<AppEntry> = emptyList(),         // 5.3: the hidden apps, shown while the vault is open
+    onVaultOpen: (AppEntry) -> Unit = {},
+    onVaultUnhide: (AppEntry) -> Unit = {},
+    onVaultClosed: () -> Unit = {},
 ) {
     val openDrawer by rememberUpdatedState(onOpenDrawer)
     val keyboard = LocalSoftwareKeyboardController.current
@@ -204,7 +208,7 @@ fun HomeScreen(
             .fillMaxSize()                               // 4.6a: no background, the wallpaper shows through
             .trackGaze()                                 // she looks toward wherever you touch
             // straight swipe up = app list; any other one-finger stroke on the empty screen = a letter (3.5)
-            .homeStrokes(onDrawer = { openDrawer() }, onLetter = onLetter, onDoubleTap = onDoubleTapEmpty,
+            .homeStrokes(onDrawer = { if (!Vault.isOpen) openDrawer() }, onLetter = onLetter, onDoubleTap = onDoubleTapEmpty,
                 onTwoFingerDown = onTwoFingerDown, onTwoFingerHold = onTwoFingerHold)
     ) {
         Column(
@@ -384,6 +388,7 @@ fun HomeScreen(
         GrabLayer(inDock = { it.key in dockKeys }, onAction = onGrabAction)
         LetterTrail()                                   // 3.5: the lightning under your finger
         StatusScanPanel()                               // 3.9a: two-finger hold readout
+        VaultPanel(vaultApps, onVaultOpen, onVaultUnhide, onVaultClosed)   // 5.3: hidden apps
 
         // Crimson flash whenever she does or says something (no touch handling, so it never blocks taps).
         Canvas(Modifier.fillMaxSize()) {
