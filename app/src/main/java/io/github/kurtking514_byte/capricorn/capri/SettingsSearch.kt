@@ -50,6 +50,7 @@ object SettingsSearch {
         c("Restore backup", "restore", "restore", "import", "load backup"),
         c("Voice model", "voice", "voice", "speech", "download voice"),             // 6.1
         c("Hey Capri", "gestures", "hey capri", "wake word", "wake", "listen"),     // 6.3: the switch is on the Gestures screen
+        c("Brain (offline AI)", "brain", "brain", "ai", "offline ai", "smart", "llm"),   // 7.1
         c("Notification access", "notifs", "notifs", "notification access"),
         c("Usage access", "usage", "usage", "screen time"),
         c("Do Not Disturb access", "quiet", "dnd", "do not disturb", "silent", "quiet"),

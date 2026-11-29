@@ -18,6 +18,9 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
+    // 7.1: the AI library's 32-bit copy (19 MB) is left out: its 0.5B model can't run on 32-bit phones anyway
+    packaging { jniLibs { excludes += "**/armeabi-v7a/libllm_inference_engine_jni.so" } }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -53,4 +56,5 @@ dependencies {
     // 6.1: offline speech recognition (the model is downloaded on request, not bundled)
     implementation("com.alphacephei:vosk-android:0.3.75")
     implementation("net.java.dev.jna:jna:5.18.1@aar")
+    implementation("com.google.mediapipe:tasks-genai:0.10.35")          // 7.1: her offline brain (LLM Inference)
 }

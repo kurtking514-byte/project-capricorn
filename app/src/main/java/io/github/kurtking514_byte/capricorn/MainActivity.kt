@@ -85,6 +85,8 @@ import io.github.kurtking514_byte.capricorn.capri.Talk
 import io.github.kurtking514_byte.capricorn.capri.Backup
 import io.github.kurtking514_byte.capricorn.ui.NowPlaying
 import io.github.kurtking514_byte.capricorn.ui.Widgets
+import io.github.kurtking514_byte.capricorn.ui.ModelKind
+import io.github.kurtking514_byte.capricorn.capri.BrainModel
 import androidx.compose.runtime.LaunchedEffect
 import io.github.kurtking514_byte.capricorn.ui.WidgetPage
 import io.github.kurtking514_byte.capricorn.ui.WidgetAction
@@ -146,6 +148,7 @@ class MainActivity : ComponentActivity() {
             "backup" -> { brain.consumeActed(); startBackup(); return }                  // 5.7
             "voice" -> { brain.consumeActed(); startVoice(fromSetup = false); return }   // 6.1
             "wakeOn" -> { brain.consumeActed(); setWake(true); return }                 // 6.3
+            "brain" -> { brain.consumeActed(); startBrain(fromSetup = false); return }   // 7.1
             "wakeOff" -> { brain.consumeActed(); setWake(false); return }
             "restore" -> { brain.consumeActed(); startRestore(); return }
             "focus", "focusOff", "focusApps" -> {                                          // 5.4
@@ -225,6 +228,7 @@ class MainActivity : ComponentActivity() {
             SetupItem.AUTO_LAUNCH -> openSetting(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
             SetupItem.RECENTS_LOCK -> Unit                                     // only her instructions
             SetupItem.VOICE -> startVoice(fromSetup = true)                    // 6.1: a download, not a permission
+            SetupItem.BRAIN -> startBrain(fromSetup = true)                    // 7.1
         }
     }
 
@@ -343,18 +347,51 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** DOWNLOAD on the panel's mobile data question. */
-    private fun voiceConfirm() = say(brain.voice(VoiceModel.request(this, dataOk = true), VoiceModel.percent))
+    /** DOWNLOAD on the panel's mobile data question (the panel shows the voice model or, 7.1, the brain). */
+    private fun voiceConfirm() =
+        if (VoiceUi.kind == ModelKind.BRAIN) say(brain.brainDl(BrainModel.request(this, dataOk = true), BrainModel.percent))
+        else say(brain.voice(VoiceModel.request(this, dataOk = true), VoiceModel.percent))
 
     private fun voiceCancelAsk() {
-        VoiceModel.cancelAsk()
+        if (VoiceUi.kind == ModelKind.BRAIN) BrainModel.cancelAsk() else VoiceModel.cancelAsk()
         say(brain.voiceLater())
     }
 
     private fun voiceTapOutside() {
-        val busy = VoiceModel.state == VoiceModel.State.DOWNLOADING || VoiceModel.state == VoiceModel.State.UNPACKING
-        if (busy) say(brain.voiceKeepGoing())
+        val forBrain = VoiceUi.kind == ModelKind.BRAIN
+        val s = if (forBrain) BrainModel.state else VoiceModel.state
+        val busy = s == VoiceModel.State.DOWNLOADING || s == VoiceModel.State.UNPACKING
+        if (busy) say(if (forBrain) brain.brainKeepGoing() else brain.voiceKeepGoing())
         VoiceUi.leave()
+    }
+
+    // ---- 7.1 brain model ----
+
+    private var brainNews: Boolean? = null                  // finished while you were in another app: tell on return
+    private val brainDoneRef: (Boolean) -> Unit = { ok -> brainDone(ok) }
+
+    /** Chat "brain" (the same panel under the clock) or the setup row (her line in the setup box). */
+    private fun startBrain(fromSetup: Boolean) {
+        val r = BrainModel.request(this, dataOk = fromSetup && BrainModel.state == VoiceModel.State.ASKING)
+        val line = brain.brainDl(r, BrainModel.percent)
+        if (fromSetup) Setup.line = line
+        else {
+            say(line)
+            if (r != VoiceModel.Ask.UNSUPPORTED) VoiceUi.show(ModelKind.BRAIN)
+        }
+    }
+
+    /** The brain download finished or failed: red hit + her line on home, the setup box if that's open, else later. */
+    private fun brainDone(ok: Boolean) {
+        when {
+            setupOpen -> Setup.line = if (ok) SetupItem.BRAIN.yes else brain.brainFailed(BrainModel.fail)
+            onHome() -> {
+                if (ok) commandId++
+                say(if (ok) brain.brainReady() else brain.brainFailed(BrainModel.fail))
+                if (!ok) VoiceUi.show(ModelKind.BRAIN)
+            }
+            else -> brainNews = ok
+        }
     }
 
     /** The download finished or failed: red hit + her line on home, the setup box if that's open, else later. */
@@ -571,6 +608,8 @@ class MainActivity : ComponentActivity() {
         Focus.init(this)                           // 5.4
         VoiceModel.init(this)                      // 6.1
         VoiceModel.onDone = voiceDoneRef
+        BrainModel.init(this)                      // 7.1
+        BrainModel.onDone = brainDoneRef
         Talk.onText = { text, cancelled, handsFree -> talkDone(text, cancelled, handsFree) }   // 6.2
         Talk.onWake = { wakeHeard() }              // 6.3
         Widgets.init(this)                         // 5.5
@@ -765,6 +804,7 @@ class MainActivity : ComponentActivity() {
         if (unlocked) openVaultNow()             // 5.3: unlocked with the PIN screen
         if (Gestures.talk || Gestures.wake) Talk.warm(this)   // 6.2 / 6.3: load the voice model while home is showing
         voiceNews?.let { ok -> voiceNews = null; say(if (ok) brain.voiceReady() else brain.voiceFailed(VoiceModel.fail)) }   // 6.1
+        brainNews?.let { ok -> brainNews = null; say(if (ok) brain.brainReady() else brain.brainFailed(BrainModel.fail)) }   // 7.1
         val backupLine = backupJustNow.also { backupJustNow = false }     // 5.7: keep her backup line
         refreshNow(name = !unlocked && !caught && !backupLine)             // 5.1: NOW row, and maybe she names the top pick
     }
@@ -803,6 +843,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         if (VoiceModel.onDone == voiceDoneRef) VoiceModel.onDone = null
+        if (BrainModel.onDone == brainDoneRef) BrainModel.onDone = null
         Focus.listeners -= focusChanged
         focusHandler.removeCallbacks(focusEnd)
         getSystemService(LauncherApps::class.java).unregisterCallback(packageCallback)

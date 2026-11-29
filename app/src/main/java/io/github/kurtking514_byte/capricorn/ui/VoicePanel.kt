@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.kurtking514_byte.capricorn.capri.BrainModel
 import io.github.kurtking514_byte.capricorn.capri.VoiceModel
 import io.github.kurtking514_byte.capricorn.capri.VoiceModel.State
 import io.github.kurtking514_byte.capricorn.ui.theme.CapriColors
@@ -37,8 +38,13 @@ import io.github.kurtking514_byte.capricorn.ui.theme.CapriColors
  * as the status scan / backup panels. Shows the model, then the download (% + 10 blocks + MB), live.
  * On mobile data it asks first with DOWNLOAD / CANCEL. READY holds 3 s, a failure 3.5 s, then bars.
  * While it's up it takes every tap: outside = it goes (the download keeps going).
+ * 7.1: the same panel shows the brain download (chat "brain"): [VoiceUi.kind].
  */
+enum class ModelKind { VOICE, BRAIN }
+
 object VoiceUi {
+    var kind by mutableStateOf(ModelKind.VOICE)
+        private set
     var visible by mutableStateOf(false)
         private set
     var shownAt by mutableLongStateOf(0L)
@@ -46,8 +52,9 @@ object VoiceUi {
     var leavingAt by mutableLongStateOf(0L)
         private set
 
-    fun show() {
-        if (visible && leavingAt == 0L) return
+    fun show(k: ModelKind = ModelKind.VOICE) {
+        if (visible && leavingAt == 0L && kind == k) return
+        kind = k
         visible = true
         shownAt = SystemClock.uptimeMillis()
         leavingAt = 0L
@@ -78,21 +85,35 @@ private class VoiceButtons { var ok = Rect.Zero; var no = Rect.Zero }
 
 private class VRow(val label: String, val value: String, val sub: String?, val color: Color, val blocks: Int = -1)
 
-private fun rows(): List<VRow> {
-    val model = VRow("MODEL", "SMALL US ENGLISH", "OFFLINE · ~${VoiceModel.SIZE_MB} MB · ONCE", CapriColors.Text)
-    val second = when (VoiceModel.state) {
-        State.ASKING -> VRow("CONNECTION", "MOBILE DATA", "${VoiceModel.SIZE_MB} MB OF YOUR DATA", GLITCH_CRIMSON)
-        State.DOWNLOADING -> VRow("DOWNLOAD", "${VoiceModel.percent}%", "${VoiceModel.gotMb} OF ${VoiceModel.totalMb} MB", CapriColors.Text, VoiceModel.percent / 10)
-        State.UNPACKING -> VRow("DOWNLOAD", "UNPACKING", "CHECKING IT WORKS", CapriColors.Text, 10)
-        State.READY -> VRow("STATUS", "READY", "HOLD ME AND TALK", GLITCH_GREEN)
+/** What the readout shows for the download it's about: 6.1 voice model or 7.1 brain. */
+private class DView(
+    val state: State, val fail: VoiceModel.Fail?, val percent: Int, val gotMb: Int, val totalMb: Int, val changedAt: Long,
+    val title: String, val model: String, val sizeMb: Int, val checking: String, val checkingSub: String, val readySub: String, val retry: String,
+)
+
+private fun view(): DView = if (VoiceUi.kind == ModelKind.BRAIN) DView(
+    BrainModel.state, BrainModel.fail, BrainModel.percent, BrainModel.gotMb, BrainModel.totalMb, BrainModel.changedAt,
+    "BRAIN //", "QWEN 2.5 · 0.5B", BrainModel.SIZE_MB, "CHECKING", "MAKING SURE IT'S WHOLE", "JUST TALK TO ME", "SAY \"BRAIN\" · PICKS UP FROM HERE",
+) else DView(
+    VoiceModel.state, VoiceModel.fail, VoiceModel.percent, VoiceModel.gotMb, VoiceModel.totalMb, VoiceModel.changedAt,
+    "VOICE //", "SMALL US ENGLISH", VoiceModel.SIZE_MB, "UNPACKING", "CHECKING IT WORKS", "HOLD ME AND TALK", "SAY \"VOICE\" TO RETRY",
+)
+
+private fun rows(d: DView): List<VRow> {
+    val model = VRow("MODEL", d.model, "OFFLINE · ~${d.sizeMb} MB · ONCE", CapriColors.Text)
+    val second = when (d.state) {
+        State.ASKING -> VRow("CONNECTION", "MOBILE DATA", "${d.sizeMb} MB OF YOUR DATA", GLITCH_CRIMSON)
+        State.DOWNLOADING -> VRow("DOWNLOAD", "${d.percent}%", "${d.gotMb} OF ${d.totalMb} MB", CapriColors.Text, d.percent / 10)
+        State.UNPACKING -> VRow("DOWNLOAD", d.checking, d.checkingSub, CapriColors.Text, 10)
+        State.READY -> VRow("STATUS", "READY", d.readySub, GLITCH_GREEN)
         State.ERROR -> VRow(
             "DOWNLOAD",
-            when (VoiceModel.fail) {
+            when (d.fail) {
                 VoiceModel.Fail.NO_INTERNET -> "NO INTERNET"
                 VoiceModel.Fail.NO_SPACE -> "NO SPACE"
-                else -> "BROKE AT ${VoiceModel.percent}%"
+                else -> "BROKE AT ${d.percent}%"
             },
-            "SAY \"VOICE\" TO RETRY", GLITCH_CRIMSON,
+            d.retry, GLITCH_CRIMSON,
         )
         State.NONE -> VRow("DOWNLOAD", "NOT YET", null, CapriColors.Dim)
     }
@@ -112,8 +133,9 @@ fun VoicePanel(onConfirm: () -> Unit, onCancelAsk: () -> Unit, onTapOutside: () 
             withFrameMillis { }
             now = SystemClock.uptimeMillis()
             // READY / failure hold a few seconds; a cancelled question goes at once
-            val since = now - maxOf(shownAt, VoiceModel.changedAt)
-            when (VoiceModel.state) {
+            val d = view()
+            val since = now - maxOf(shownAt, d.changedAt)
+            when (d.state) {
                 State.READY -> if (since > READY_HOLD_MS) VoiceUi.leave()
                 State.ERROR -> if (since > FAIL_HOLD_MS) VoiceUi.leave()
                 State.NONE -> VoiceUi.leave()
@@ -133,7 +155,7 @@ fun VoicePanel(onConfirm: () -> Unit, onCancelAsk: () -> Unit, onTapOutside: () 
         Modifier.fillMaxSize().then(
             if (leaving) Modifier else Modifier.pointerInput(shownAt) {
                 detectTapGestures { p ->
-                    if (VoiceModel.state == State.ASKING) {
+                    if (view().state == State.ASKING) {
                         if (buttons.ok.contains(p)) confirm() else cancelAsk()
                     } else outside()
                 }
@@ -142,8 +164,9 @@ fun VoicePanel(onConfirm: () -> Unit, onCancelAsk: () -> Unit, onTapOutside: () 
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val k = now - shownAt
-            val list = rows()
-            val asking = VoiceModel.state == State.ASKING
+            val d = view()
+            val list = rows(d)
+            val asking = d.state == State.ASKING
             val W = size.width
             val px = W * 0.06f
             val pw = W * 0.88f
@@ -179,14 +202,14 @@ fun VoicePanel(onConfirm: () -> Unit, onCancelAsk: () -> Unit, onTapOutside: () 
             drawRect(Color.Black, Offset(px, py), Size(pw, ph))
             drawRect(GLITCH_CRIMSON, Offset(px, py), Size(pw, ph), style = Stroke(2.dp.toPx()))
             drawRect(GLITCH_CRIMSON, Offset(px, py + head), Size(pw, 2.dp.toPx()))
-            readoutText(measurer, "VOICE //", x0, py + 8.dp.toPx(), 14.sp, CapriColors.Pink)
-            val tag = when (VoiceModel.state) { State.READY -> "ON"; State.ERROR -> "FAILED"; else -> "OFFLINE" }
-            val tagColor = when (VoiceModel.state) { State.READY -> GLITCH_GREEN; State.ERROR -> GLITCH_CRIMSON; else -> CapriColors.Dim }
+            readoutText(measurer, d.title, x0, py + 8.dp.toPx(), 14.sp, CapriColors.Pink)
+            val tag = when (d.state) { State.READY -> "ON"; State.ERROR -> "FAILED"; else -> "OFFLINE" }
+            val tagColor = when (d.state) { State.READY -> GLITCH_GREEN; State.ERROR -> GLITCH_CRIMSON; else -> CapriColors.Dim }
             val tw = readoutMeasure(measurer, tag, 11.sp, tagColor, FontFamily.Monospace, textW / 2).size.width
             readoutText(measurer, tag, px + pw - 12.dp.toPx() - tw, py + 10.dp.toPx(), 11.sp, tagColor, FontFamily.Monospace, textW / 2)
 
             // the status line glitches for one step whenever it changes (downloading → ready, …)
-            val changedK = now - VoiceModel.changedAt
+            val changedK = now - d.changedAt
             list.forEachIndexed { i, row ->
                 val at = i * ROW_GAP
                 if (k < at) return@forEachIndexed
@@ -195,7 +218,7 @@ fun VoicePanel(onConfirm: () -> Unit, onCancelAsk: () -> Unit, onTapOutside: () 
                 val valueY = top + 14.dp.toPx()
                 if (ki < BOLT_MS) readoutBolt(i * 31 + shownAt.toInt(), x0 + 40.dp.toPx(), valueY + 10.dp.toPx(), W, ki < BOLT_THICK_MS)
                 readoutText(measurer, row.label, x0, top, 11.sp, CapriColors.Dim, FontFamily.Monospace, textW)
-                val split = ki < STEP_MS || (i == 1 && VoiceModel.changedAt > shownAt && changedK < STEP_MS)
+                val split = ki < STEP_MS || (i == 1 && d.changedAt > shownAt && changedK < STEP_MS)
                 if (split) {
                     readoutText(measurer, row.value, x0 - 4.dp.toPx(), valueY, 22.sp, GLITCH_GREEN, maxW = textW)
                     readoutText(measurer, row.value, x0 + 4.dp.toPx(), valueY, 22.sp, GLITCH_CRIMSON, maxW = textW)

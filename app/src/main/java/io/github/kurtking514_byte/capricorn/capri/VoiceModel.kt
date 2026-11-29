@@ -35,7 +35,7 @@ object VoiceModel {
     enum class Net { UNMETERED, METERED, NONE }
 
     /** What a "voice" request did, so she can say the right line. */
-    enum class Ask { ALREADY, BUSY, NO_INTERNET, ASK_DATA, STARTED }
+    enum class Ask { ALREADY, BUSY, NO_INTERNET, ASK_DATA, STARTED, UNSUPPORTED }   // UNSUPPORTED: 7.1 brain only
 
     const val NAME = "vosk-model-small-en-us-0.15"
     const val SIZE_MB = 40

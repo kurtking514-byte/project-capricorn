@@ -51,6 +51,7 @@ import io.github.kurtking514_byte.capricorn.capri.Contacts
 import io.github.kurtking514_byte.capricorn.capri.FaceDown
 import io.github.kurtking514_byte.capricorn.capri.ScreenTime
 import io.github.kurtking514_byte.capricorn.capri.Weather
+import io.github.kurtking514_byte.capricorn.capri.BrainModel
 import io.github.kurtking514_byte.capricorn.capri.VoiceModel
 import io.github.kurtking514_byte.capricorn.overlay.CapriNotifListener
 import io.github.kurtking514_byte.capricorn.overlay.CapriOverlayService
@@ -87,6 +88,10 @@ enum class SetupItem(
     VOICE("Voice model", "So I can hear you. ${VoiceModel.SIZE_MB} MB once, then it works offline.",
         "Downloading my ears. Stay close.", "Ears on. Hold me and talk.", group = "VOICE"),
 
+    // 7.1: her offline brain (a download, not a permission)
+    BRAIN("Brain", "So I can actually think. ${BrainModel.SIZE_MB} MB once, then it works offline.",
+        "Downloading my brain. Big one, get comfy.", "Brain on. Now I can actually talk back.", group = "BRAIN"),
+
     // 4.5: so Realme's battery cleaner leaves her background part alone (overlay, face down, notifs)
     BATTERY_SAVER("Battery saver", "Tell Android to stop putting me to sleep.",
         "Tap allow. I sip battery, promise.", "Unkillable. Mostly.", group = "BATTERY"),
@@ -106,6 +111,7 @@ enum class SetupItem(
         LOCATION -> Weather.allowed(context)
         CONTACTS -> Contacts.allowed(context)
         VOICE -> VoiceModel.isReady(context)
+        BRAIN -> BrainModel.isReady(context)
         BATTERY_SAVER -> context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == true
         AUTO_LAUNCH, RECENTS_LOCK -> Setup.ticked(context, this)
     }
@@ -253,22 +259,30 @@ private fun SetupRow(item: SetupItem, on: Boolean, ask: Boolean, glitchId: Int, 
         if (glitchId == 0) return@LaunchedEffect
         step = 0; delay(83); step = 1; delay(83); step = -1
     }
-    val vs = if (item == SetupItem.VOICE && !on) VoiceModel.state else null
+    val brainRow = item == SetupItem.BRAIN                  // 7.1: same chip as the voice model
+    val vs = when {
+        on -> null
+        item == SetupItem.VOICE -> VoiceModel.state
+        brainRow -> BrainModel.state
+        else -> null
+    }
+    val pct = if (brainRow) BrainModel.percent else VoiceModel.percent
     val busy = vs == VoiceModel.State.DOWNLOADING || vs == VoiceModel.State.UNPACKING
     val sure = vs == VoiceModel.State.ASKING
     val chip = when {
         on -> "ON"
         vs == VoiceModel.State.ASKING -> "SURE?"
-        vs == VoiceModel.State.DOWNLOADING -> "${VoiceModel.percent}%"
-        vs == VoiceModel.State.UNPACKING -> "UNPACKING"
+        vs == VoiceModel.State.DOWNLOADING -> "$pct%"
+        vs == VoiceModel.State.UNPACKING -> if (brainRow) "CHECKING" else "UNPACKING"
         vs == VoiceModel.State.ERROR -> "RETRY"
         vs != null -> "DOWNLOAD"
         ask -> "DONE?"
         else -> "ALLOW"
     }
     val line = when (vs) {
-        VoiceModel.State.DOWNLOADING -> "${VoiceModel.gotMb} OF ${VoiceModel.totalMb} MB"
-        VoiceModel.State.UNPACKING -> "Unpacking. Checking it works."
+        VoiceModel.State.DOWNLOADING ->
+            if (brainRow) "${BrainModel.gotMb} OF ${BrainModel.totalMb} MB" else "${VoiceModel.gotMb} OF ${VoiceModel.totalMb} MB"
+        VoiceModel.State.UNPACKING -> if (brainRow) "Checking it's all there." else "Unpacking. Checking it works."
         else -> item.line
     }
     Column {
@@ -308,7 +322,7 @@ private fun SetupRow(item: SetupItem, on: Boolean, ask: Boolean, glitchId: Int, 
             }
         }
         if (busy) {                                   // 6.1: 10 green blocks fill while the voice model downloads
-            val n = if (vs == VoiceModel.State.UNPACKING) 10 else VoiceModel.percent / 10
+            val n = if (vs == VoiceModel.State.UNPACKING) 10 else pct / 10
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 repeat(10) { j -> Box(Modifier.weight(1f).height(5.dp).background(if (j < n) GLITCH_GREEN else SEG_OFF)) }
             }

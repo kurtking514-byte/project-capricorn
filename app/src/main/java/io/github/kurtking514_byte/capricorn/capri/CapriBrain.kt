@@ -34,7 +34,7 @@ class CapriBrain(private val context: Context) {
      * 3.9d/e, 3.12: a job for MainActivity hidden in the last reply ("gestures" = settings screen) ("classes" = week grid, "askLocation" =
      * ask for rough location, "fetchWeather" = fetch and report). Returned once; she then wears a smirk.
      */
-    fun consumeRequest(): String? = mood.takeIf { it in setOf("classes", "askLocation", "fetchWeather", "gestures", "askContacts", "pickContact", "setup", "focus", "focusOff", "focusApps", "widgets", "backup", "restore", "voice", "wakeOn", "wakeOff") }?.also { mood = "smirk" }
+    fun consumeRequest(): String? = mood.takeIf { it in setOf("classes", "askLocation", "fetchWeather", "gestures", "askContacts", "pickContact", "setup", "focus", "focusOff", "focusApps", "widgets", "backup", "restore", "voice", "wakeOn", "wakeOff", "brain") }?.also { mood = "smirk" }
 
     /** 3.9e: what she says about the weather. */
     fun weatherLine(w: Weather.Info): String {
@@ -259,7 +259,27 @@ class CapriBrain(private val context: Context) {
         VoiceModel.Ask.NO_INTERNET -> pick("No internet. I can't download air.", "Offline. Find some Wi-Fi.").also { mood = "annoyed" }
         VoiceModel.Ask.ASK_DATA -> "${VoiceModel.SIZE_MB} MB on your mobile data. Sure?".also { mood = "smirk" }
         VoiceModel.Ask.STARTED -> pick("Downloading my ears. ${VoiceModel.SIZE_MB} MB. Hold still.", "Fetching my voice brain. Don't go anywhere.").also { mood = "smirk" }
+        VoiceModel.Ask.UNSUPPORTED -> "My ears don't fit this phone.".also { mood = "shrug" }
     }
+
+    // 7.1: her offline brain
+    fun brainDl(r: VoiceModel.Ask, pct: Int): String = when (r) {
+        VoiceModel.Ask.ALREADY -> pick("Already got my brain. Just talk to me.", "Brain's in. Ask me something.").also { mood = "smug" }
+        VoiceModel.Ask.BUSY -> "Still downloading my brain. $pct%. Patience.".also { mood = "shrug" }
+        VoiceModel.Ask.NO_INTERNET -> pick("No internet. Brains don't download from air.", "Offline. Find some Wi-Fi.").also { mood = "annoyed" }
+        VoiceModel.Ask.ASK_DATA -> "${BrainModel.SIZE_MB} MB on your mobile data. Sure?".also { mood = "smirk" }
+        VoiceModel.Ask.STARTED ->
+            (if (pct > 0) "Picking up where it broke. $pct%."
+            else pick("Downloading my brain. ${BrainModel.SIZE_MB} MB. Get comfy.", "Fetching a brain. Big one. Don't go anywhere.")).also { mood = "smirk" }
+        VoiceModel.Ask.UNSUPPORTED -> "My brain doesn't fit this phone. Needs 64-bit and 3 GB of memory.".also { mood = "shrug" }
+    }
+    fun brainReady(): String = pick("Brain on. Now I can actually talk back.", "Brain in. Offline, all mine.").also { mood = "smug" }
+    fun brainFailed(f: VoiceModel.Fail?): String = when (f) {
+        VoiceModel.Fail.NO_SPACE -> "No room for my brain. Free up ${BrainModel.SIZE_MB} MB."
+        VoiceModel.Fail.NO_INTERNET -> "Lost the internet. Say \"brain\" and I pick up where it stopped."
+        else -> pick("Download broke. Say \"brain\" and I pick up where it stopped.", "Something snapped. Say \"brain\" again.")
+    }.also { mood = "annoyed" }
+    fun brainKeepGoing(): String = "I'll keep going. I'll tell you when I'm smart.".also { mood = "smirk" }
     fun voiceReady(): String = pick("Ears on. Hold me and talk.", "Voice model in. Hold me and say something.").also { mood = "smug" }
 
     // 6.2: push-to-talk
@@ -502,6 +522,13 @@ class CapriBrain(private val context: Context) {
         // 6.3: "Hey Capri" on / off (handled by MainActivity.say: needs the model and the mic)
         if (t in setOf("wake on", "wake word on", "wakeword on", "hey capri on", "ears on", "listen for me", "listen for my name")) return done("", "wakeOn")
         if (t in setOf("wake off", "wake word off", "wakeword off", "hey capri off", "ears off", "stop listening")) return done("", "wakeOff")
+
+        // 7.1: her offline brain: download (handled by MainActivity.say: same panel as the voice model) or delete
+        if (t in setOf("brain delete", "delete brain", "remove brain", "delete ai", "remove ai", "delete my brain")) {
+            return if (BrainModel.delete(context)) done(pick("Brain gone. ${BrainModel.SIZE_MB} MB back. Dumber now.", "Deleted my brain. Hope you're happy."), "shrug")
+            else "Still downloading it. Let it finish first.".also { mood = "annoyed" }
+        }
+        if (t in setOf("brain", "ai", "download brain", "get brain", "get smart", "offline ai", "download ai", "brain model")) return done("", "brain")
 
         // 6.1: download her voice model (handled by MainActivity.say)
         if (t in setOf("voice", "voice model", "download voice", "get voice", "ears")) return done("", "voice")
@@ -757,7 +784,7 @@ class CapriBrain(private val context: Context) {
             ), "sass")
         }
         if (Regex("\\b(help|what can you do)\\b").containsMatchIn(t)) {
-            return done("Say an app's name and I open it. Also: alarm 7:30, timer 10 min, photo, flashlight, screenshot, lock, apps, notifs, call mom, pause / next, wifi, bluetooth, silent / vibrate / sound on, classes, focus 25, weather, gestures, backup / restore, voice, talk on / off (then hold me and speak), wake on / off (then say \"Hey Capri\"). Drag an app onto me and I'll handle it. Say \"overlay\" and I follow you into other apps.", "neutral")
+            return done("Say an app's name and I open it. Also: alarm 7:30, timer 10 min, photo, flashlight, screenshot, lock, apps, notifs, call mom, pause / next, wifi, bluetooth, silent / vibrate / sound on, classes, focus 25, weather, gestures, backup / restore, voice, brain, talk on / off (then hold me and speak), wake on / off (then say \"Hey Capri\"). Drag an app onto me and I'll handle it. Say \"overlay\" and I follow you into other apps.", "neutral")
         }
 
         // apps
