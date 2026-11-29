@@ -296,7 +296,7 @@ class MainActivity : ComponentActivity() {
                 micAskedAt = android.os.SystemClock.uptimeMillis()
                 askMic.launch(Manifest.permission.RECORD_AUDIO)
             }
-            else -> Talk.start(this)
+            else -> { Talk.start(this); Brain.prewarm(this) }      // 7.3: load her brain ahead if you've talked lately
         }
     }
 
@@ -331,6 +331,7 @@ class MainActivity : ComponentActivity() {
         letterPick = null
         contactPick = null
         say(brain.wakeHeard())
+        Brain.prewarm(this)                       // 7.3
     }
 
     // ---- 6.1 voice model ----
@@ -732,6 +733,7 @@ class MainActivity : ComponentActivity() {
                         onRestore = ::restoreNow,
                         onRestoreCancel = ::restoreCancel,
                         onTalk = ::talkStart,
+                        onChatFocus = { Brain.prewarm(this@MainActivity) },   // 7.3
                         onVoiceConfirm = ::voiceConfirm,
                         onVoiceCancel = ::voiceCancelAsk,
                         onVoiceOutside = ::voiceTapOutside,
@@ -852,9 +854,16 @@ class MainActivity : ComponentActivity() {
         runCatching { widgetHost.stopListening() }
         Vault.lockNow()                           // 5.3: every visit to the vault needs the unlock again
         Talk.sleep()                              // 6.2: stop listening, free the voice model
+        Brain.sleep()                             // 7.3: free her brain too (it loads again when needed)
         BackupUi.clear()                          // 5.7: a RESTORE question doesn't wait while you're away
         pendingRestore = null
         super.onStop()
+    }
+
+    /** 7.3: memory getting low: her brain goes first. */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) Brain.lowMemory()
     }
 
     override fun onPause() {

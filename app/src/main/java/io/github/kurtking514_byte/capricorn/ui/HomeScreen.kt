@@ -68,6 +68,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -150,6 +151,7 @@ fun HomeScreen(
     onFocusTick: () -> Unit = {},                   // 5.4: the countdown reached zero
     onWidgets: () -> Unit = {},                     // 5.5: straight swipe right = widget page
     onTalk: () -> Unit = {},                        // 6.2: held her with TALK on
+    onChatFocus: () -> Unit = {},                   // 7.3: the chatbox got focus (her brain may load ahead)
 ) {
     val openDrawer by rememberUpdatedState(onOpenDrawer)
     val keyboard = LocalSoftwareKeyboardController.current
@@ -410,6 +412,7 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRequester(chatFocus)
+                    .onFocusChanged { if (it.isFocused) onChatFocus() }
                     .bootSlot(BootDock.CHAT)                // boot lightning reveals the chatbox
                     .graphicsLayer {
                         // struck in the boot: already in place; otherwise it slides in

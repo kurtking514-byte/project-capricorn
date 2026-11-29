@@ -22,12 +22,15 @@ import java.util.concurrent.atomic.AtomicBoolean
  * CPU (designed in preview/brain-lab.html). [ask] = chat she didn't understand: her personality prompt
  * + the last 3 exchanges + what you said; the reply streams in (onPart) and is cut to 2 short sentences.
  * Everything stays on the phone. One reply at a time: a new question (or any new line of hers) cancels it.
+ * 7.3: loaded only when needed (the first question, or [prewarm] when you're about to talk and have talked
+ * lately), unloaded after 2 min with no questions, when you leave home ([sleep]) or when memory runs low.
  */
 object Brain {
     private const val HISTORY = 3                       // exchanges she remembers
     private const val FORGET_MS = 15 * 60_000L          // ...for this long after the last one
     private const val TIMEOUT_S = 25L                   // loading + answering, at most
     private const val MAX_CHARS = 180
+    private const val IDLE_MS = 2 * 60_000L            // 7.3: unloaded after this long with no questions
     private val STOPS = listOf("<|im_end|>", "<|im_start|>", "<|endoftext|>", "\n\n", "\nUser", "\nuser", "\nYou:")
     private val SENTENCE_END = Regex("[.!?]+[\"')]?(\\s|$)")
     private val NAME_TAG = Regex("^\\s*(capri|assistant)\\s*:\\s*", RegexOption.IGNORE_CASE)
@@ -49,6 +52,35 @@ object Brain {
     @Volatile private var askId = 0
     private val history = ArrayDeque<Pair<String, String>>()   // (you, her); main thread
     private var lastAt = 0L
+    private val idleUnload = Runnable { if (thinking) touch() else unload() }
+
+    /** 7.3: restarts the idle clock. Main thread. */
+    private fun touch() {
+        main.removeCallbacks(idleUnload)
+        main.postDelayed(idleUnload, IDLE_MS)
+    }
+
+    /**
+     * 7.3: you're about to say something (chatbox focused, holding her, her name). If you've talked with
+     * her brain lately, it starts loading now so the reply comes quicker; otherwise the first question loads it.
+     */
+    fun prewarm(context: Context) {
+        if (System.currentTimeMillis() - lastAt > FORGET_MS || !BrainModel.isReady(context)) return
+        val app = context.applicationContext
+        worker.execute { try { load(app) } catch (_: Throwable) { } }
+        touch()
+    }
+
+    /** 7.3: leaving home: drop a reply still being thought up and free the memory. */
+    fun sleep() {
+        cancel()
+        unload()
+    }
+
+    /** 7.3: Android says memory is getting low: free it unless she's answering right now. */
+    fun lowMemory() {
+        if (!thinking) unload()
+    }
 
     private fun options(path: String) = LlmInference.LlmInferenceOptions.builder()
         .setModelPath(path)
@@ -84,6 +116,7 @@ object Brain {
 
     /** Frees it once the reply being worked on (if any) is finished. */
     fun unload() {
+        main.removeCallbacks(idleUnload)
         worker.execute {
             synchronized(lock) {
                 try { llm?.close() } catch (_: Throwable) { }
@@ -115,6 +148,7 @@ object Brain {
         if (now - lastAt > FORGET_MS) history.clear()
         val prompt = prompt(text)
         val app = context.applicationContext
+        touch()
         worker.execute {
             if (id != askId) return@execute
             val reply = try { generate(app, id, prompt, onPart) } catch (e: Throwable) { null }
@@ -122,6 +156,7 @@ object Brain {
                 if (id != askId) return@post
                 thinking = false
                 streaming = false
+                touch()                                         // 2 min from the last reply
                 if (!reply.isNullOrBlank()) {
                     history.addLast(text.take(200) to reply)
                     while (history.size > HISTORY) history.removeFirst()
