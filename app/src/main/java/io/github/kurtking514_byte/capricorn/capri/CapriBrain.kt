@@ -470,8 +470,17 @@ class CapriBrain(private val context: Context) {
         showApps: () -> Unit,
     ): String {
         mood = "skeptical"
+        unknown = false
         return understand(raw, apps, launch, showApps).also { if (acted) lastCommand = raw }
     }
+
+    /** 7.2: true if the last chat wasn't a command she knows (her brain may answer it instead). Reading it resets it. */
+    private var unknown = false
+    fun consumeUnknown(): Boolean = unknown.also { unknown = false }
+
+    /** 7.2: while her brain works on a reply (the bubble shows THINKING; thinking pose). */
+    fun thinking(): String = "…".also { mood = "skeptical" }
+    fun brainBlank(): String = pick("Lost my train of thought. Ask again.", "Brain froze. Again?").also { mood = "shrug" }
 
     /** 3.1: the last chat command that actually did something, for "do that again". */
     private var lastCommand: String? = null
@@ -802,6 +811,7 @@ class CapriBrain(private val context: Context) {
             return "\"${openPrefix.groupValues[2]}\"? Never heard of it. You sure that's on this thing?"
         }
 
+        unknown = true                                      // 7.2: her brain gets a go at it
         return done(
             psy(
                 normal = listOf("No clue what that means. Use smaller words.", "That one's beyond me. For now.", "Cute. Try \"help\" if you're lost."),

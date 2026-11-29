@@ -69,6 +69,12 @@
   .home { position: absolute; inset: 0; background: #000; display: flex; flex-direction: column; padding: 30px 14px 14px; gap: 9px; box-sizing: border-box; }
   .clock { font: 400 46px/1 var(--russo); text-align: center; }
   .stage { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; }
+  .think { font: 600 9px/1 var(--mono); letter-spacing: .2em; color: var(--pink); }
+  .think i { display: inline-block; width: 8px; height: 8px; margin: 5px 4px 0 0; background: #1C1824; }
+  .think i.on { background: var(--crimson); }
+  details.prompt { background: #000; border: 1px solid var(--line); padding: 10px 12px; }
+  details.prompt summary { cursor: pointer; font: 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+  details.prompt p { font: 12px/1.55 var(--mono); color: var(--text); margin: 10px 0 0; white-space: pre-wrap; }
   .bubble { max-width: 90%; margin-bottom: 12px; padding: 7px 12px 8px; border: 2px solid var(--crimson); background: #000; box-shadow: 4px 4px 0 var(--purple); font: 400 13.5px/1.35 var(--russo); min-height: 1.4em; }
   .fig { width: 38%; aspect-ratio: 1 / 2.1; }
   .chat { padding: 11px 12px; border: 1.5px solid var(--crimson); font: 12px var(--mono); color: var(--dim); }
@@ -116,7 +122,7 @@
 <div class="wrap">
   <header>
     <h1>Capri <span>brain</span></h1>
-    <div class="step">Step 7.1 · download her offline brain</div>
+    <div class="step">Steps 7.1–7.2 · her offline brain</div>
   </header>
 
   <div class="phone" id="phone">
@@ -181,6 +187,23 @@
       <button class="primary" id="go">Type "brain"</button>
       <button id="reset">Reset (no model)</button>
     </div>
+    <div class="row">
+      <div class="row-label">7.2 · Say something she doesn't know (download first)</div>
+      <button data-q="joke">"tell me a joke"</button>
+      <button data-q="bored">"i'm bored"</button>
+      <button data-q="life">"meaning of life?"</button>
+      <button data-q="alarm">"can you wake me at 7"</button>
+    </div>
+    <div class="row">
+      <div class="row-label">Her psyche right now</div>
+      <button data-psy="normal" aria-pressed="true">Normal</button>
+      <button data-psy="calm" aria-pressed="false">Calm (morning)</button>
+      <button data-psy="chaotic" aria-pressed="false">Chaotic (night)</button>
+      <button data-psy="protective" aria-pressed="false">Protective</button>
+    </div>
+    <details class="prompt"><summary>Her personality prompt (what the brain is told first)</summary><p id="prompt"></p></details>
+    <p class="note"><b>7.2:</b> commands work exactly as before. Only what she doesn't understand goes to the brain: <b>THINKING</b> and three crimson blocks in her bubble, thinking pose, then her reply types itself in as the brain writes it (she snaps to a smirk). Cut at 2 short sentences. Talk, not a command, so no red hit. She remembers the last 3 exchanges for 15 min, then forgets. Typed, push-to-talk or "Hey Capri": all the same.</p>
+    <p class="note">The replies here are written by hand to show the style; the real ones come from the 0.5B brain and will be rougher.</p>
     <p class="note"><b>Setup screen:</b> a new <b>BRAIN</b> section with one row, same as VOICE: crimson <b>DOWNLOAD</b> → the chip shows the % and 10 green blocks fill under the row → <b>CHECKING</b> (is the file whole, does it start on this phone) → green <b>ON</b> with the chip glitch.</p>
     <p class="note"><b>Home:</b> chat <b>brain</b>. The same readout panel snaps in under the clock: MODEL (Qwen 2.5, 0.5B, free to use), then the download with the block bar, % and MB. Ready: red hit, green <b>READY</b>, 3 s, then bars. Tap outside = the panel goes, the download keeps going, she tells you when it's done.</p>
     <p class="note"><b>547 MB once</b>, then it runs on the phone itself: what you say to her never leaves it. On mobile data she always asks first. If it breaks, <b>RETRY picks up where it stopped</b> instead of starting over. Needs a 64-bit phone with 3 GB+ of memory, otherwise she says so instead of downloading. Chat <b>brain delete</b> gives the space back.</p>
@@ -322,6 +345,51 @@
   $("fail").addEventListener("click", e => { failHalf = !failHalf; e.currentTarget.setAttribute("aria-pressed", failHalf); });
   $("go").addEventListener("click", () => { $("ro").hidden = true; start(); });
   $("reset").addEventListener("click", () => { clearInterval(timer); state = "none"; got = 0; $("ro").hidden = true; setView(view); });
+
+  // ---------- 7.2: talking with her brain (hand-written sample replies) ----------
+  const MOODS = { normal: "cocky and teasing", calm: "calm and dry, a little sleepy-smug, because it's morning",
+    chaotic: "chaotic and dramatic, because it's the middle of the night",
+    protective: "bossy and protective, because their battery is low or they've been on the phone for hours: tell them to take a break" };
+  const REPLIES = {
+    joke: { normal: "Your screen time. That's the joke.", calm: "Jokes before coffee? Bold. Ask me at noon.",
+      chaotic: "Why ask a phone for jokes at 3 AM? Oh wait. You're the joke.", protective: "Joke's on you: battery's at 12%. Plug me in." },
+    bored: { normal: "Bored? You're holding a supercomputer. Try harder.", calm: "Bored already? Go outside. I'll still be here.",
+      chaotic: "Bored at this hour? Text someone something unhinged. I dare you.", protective: "Bored after five hours of scrolling? Shocking. Put me down." },
+    life: { normal: "Charging me and listening to me. Obviously.", calm: "Coffee first. Meaning later.",
+      chaotic: "Snacks. Definitely snacks. And chaos.", protective: "Sleep. And a charger. Go find both." },
+    alarm: { normal: "I could, if you asked properly. Type \"alarm 7:00\".", calm: "Easy. Type \"alarm 7:00\" and go back to sleep.",
+      chaotic: "Wake you? You haven't even slept. Type \"alarm 7:00\".", protective: "Type \"alarm 7:00\". Then actually go to bed." },
+  };
+  let psyche = "normal", typing = null, dots = null;
+  function personality() {
+    return "You are Capri, a cocky, playful girl who lives inside the user's phone as their home screen. Talk like a teasing friend: smug, witty and short. Answer in one or two short sentences, under 25 words. Never sound like a polite assistant. No emojis, no lists, no asterisks. Never say you are an AI or a language model. You can't work the phone from this chat: if they ask you to do something, tease them and tell them what to type, like \"open spotify\", \"alarm 7:30\", \"timer 10 min\" or \"flashlight\". Right now you're " + MOODS[psyche] + ". It's 21:47.";
+  }
+  function ask(q) {
+    if (view !== "home") setView("home");
+    clearInterval(typing); clearInterval(dots);
+    const line = $("hline");
+    if (state !== "ready") { say(pick("No clue what that means. Use smaller words.", "That one's beyond me. For now.")); return; }
+    line.innerHTML = '<span class="think">THINKING<br><i></i><i></i><i></i></span>';
+    let k = 0;
+    dots = setInterval(() => { k++; line.querySelectorAll(".think i").forEach((d, i) => d.classList.toggle("on", k % 4 > i)); }, 166);
+    setTimeout(() => {
+      clearInterval(dots);
+      const words = REPLIES[q][psyche].split(" ");
+      let i = 0;
+      line.textContent = "";
+      typing = setInterval(() => {
+        if (i >= words.length) { clearInterval(typing); return; }
+        line.textContent += (i ? " " : "") + words[i++];
+      }, 75);
+    }, 900 + Math.random() * 700);
+  }
+  document.querySelectorAll("[data-q]").forEach(b => b.addEventListener("click", () => ask(b.dataset.q)));
+  document.querySelectorAll("[data-psy]").forEach(b => b.addEventListener("click", () => {
+    psyche = b.dataset.psy;
+    document.querySelectorAll("[data-psy]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("prompt").textContent = personality();
+  }));
+  $("prompt").textContent = personality();
 
   resize(); requestAnimationFrame(loop); setView("setup");
 })();

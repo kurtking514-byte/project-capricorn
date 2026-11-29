@@ -179,10 +179,13 @@ fun HomeScreen(
 
     // Her line types itself out; she "talks" while it does.
     var shown by remember { mutableIntStateOf(0) }
+    val lineNow by rememberUpdatedState(capriLine)               // 7.2: a brain reply keeps growing while it streams
     LaunchedEffect(lineId) {
         shown = 0
-        while (shown < capriLine.length) {
-            shown++
+        var idle = 0                                              // a few quiet ticks first: the last words may still be landing
+        while (true) {
+            if (shown < lineNow.length) { shown++; idle = 0 }
+            else if (!io.github.kurtking514_byte.capricorn.capri.Brain.streaming && ++idle > 3) break
             delay(22)
         }
     }
@@ -786,9 +789,10 @@ private fun SpeechBubble(text: String, modifier: Modifier = Modifier, tap: Boole
             letterSpacing = 2.sp,
         )
         Box {
+            val thinking = io.github.kurtking514_byte.capricorn.capri.Brain.thinking && !io.github.kurtking514_byte.capricorn.capri.Brain.streaming
             Text(
                 text = text.ifEmpty { " " },
-                color = if (io.github.kurtking514_byte.capricorn.capri.Talk.listening) Color.Transparent else CapriColors.Text,   // 6.2: same height while listening
+                color = if (io.github.kurtking514_byte.capricorn.capri.Talk.listening || thinking) Color.Transparent else CapriColors.Text,   // 6.2: same height while listening
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
                 minLines = 2,
@@ -796,7 +800,7 @@ private fun SpeechBubble(text: String, modifier: Modifier = Modifier, tap: Boole
             if (io.github.kurtking514_byte.capricorn.capri.Talk.listening) ListeningLevels(
                 if (io.github.kurtking514_byte.capricorn.capri.Talk.handsFree) text.uppercase() else "LISTENING",   // 6.3: "YEAH?" after her name
                 Modifier.align(Alignment.BottomStart),
-            )
+            ) else if (thinking) ThinkingBlocks(Modifier.align(Alignment.BottomStart))   // 7.2
         }
         if (tap) Text(
             "TAP TO OPEN", color = CapriColors.Acid, fontSize = 9.sp, letterSpacing = 1.5.sp,
@@ -822,6 +826,23 @@ private fun ListeningLevels(label: String, modifier: Modifier = Modifier) {
         Spacer(Modifier.height(4.dp))
         Row(Modifier.height(22.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
             for (h in heights) Box(Modifier.width(7.dp).fillMaxHeight(h).background(GLITCH_CRIMSON))
+        }
+    }
+}
+
+/** 7.2: THINKING + three crimson blocks lighting up one by one (snapping every 166 ms) while her brain works. */
+@Composable
+private fun ThinkingBlocks(modifier: Modifier = Modifier) {
+    var step by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) { delay(166); step++ }
+    }
+    Column(modifier) {
+        Text("THINKING", color = CapriColors.Pink, fontSize = 10.sp, letterSpacing = 2.sp,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+        Spacer(Modifier.height(4.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (i in 0 until 3) Box(Modifier.size(9.dp).background(if (step % 4 > i) GLITCH_CRIMSON else Color(0xFF1C1824)))
         }
     }
 }

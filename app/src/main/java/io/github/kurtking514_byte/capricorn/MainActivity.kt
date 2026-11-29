@@ -87,6 +87,7 @@ import io.github.kurtking514_byte.capricorn.ui.NowPlaying
 import io.github.kurtking514_byte.capricorn.ui.Widgets
 import io.github.kurtking514_byte.capricorn.ui.ModelKind
 import io.github.kurtking514_byte.capricorn.capri.BrainModel
+import io.github.kurtking514_byte.capricorn.capri.Brain
 import androidx.compose.runtime.LaunchedEffect
 import io.github.kurtking514_byte.capricorn.ui.WidgetPage
 import io.github.kurtking514_byte.capricorn.ui.WidgetAction
@@ -173,6 +174,7 @@ class MainActivity : ComponentActivity() {
             "fetchWeather" -> fetchWeather()
         }
         bubbleApp = null                          // 5.1: any new line ends a tap-to-open suggestion
+        Brain.cancel()                            // 7.2: a new line of hers drops a reply still being thought up
         capriLine = line
         mood = brain.mood
         lineId++
@@ -303,7 +305,7 @@ class MainActivity : ComponentActivity() {
         when {
             cancelled -> if (!handsFree) say(brain.talkCancelled())     // hands-free is only cancelled by leaving / covering home
             text.isBlank() -> say(if (handsFree) brain.wakeNothing() else brain.talkNothing())
-            else -> say(brain.respond(text, apps, ::launchSoon) { drawerOpen = true })
+            else -> chat(text)
         }
     }
 
@@ -363,6 +365,38 @@ class MainActivity : ComponentActivity() {
         val busy = s == VoiceModel.State.DOWNLOADING || s == VoiceModel.State.UNPACKING
         if (busy) say(if (forBrain) brain.brainKeepGoing() else brain.voiceKeepGoing())
         VoiceUi.leave()
+    }
+
+    // ---- 7.2 her brain answers what she doesn't know ----
+
+    /** Typed or spoken chat: a command, or (7.2) her brain answers what she didn't understand. */
+    private fun chat(text: String) {
+        val line = brain.respond(text, apps, ::launchSoon) { drawerOpen = true }
+        if (brain.consumeUnknown() && BrainModel.isReady(this)) think(text) else say(line)
+    }
+
+    /** THINKING in her bubble (thinking pose), then the reply types itself in as it streams. No red hit: it's talk. */
+    private fun think(text: String) {
+        brain.consumeActed()
+        say(brain.thinking())
+        var started = false
+        Brain.ask(this, text,
+            onPart = { part ->
+                capriLine = part
+                if (!started) {                       // first words: a new line (pop) and she snaps to a smirk
+                    started = true
+                    mood = "smug"
+                    lineId++
+                }
+            },
+            onDone = { reply ->
+                when {
+                    reply == null -> say(brain.brainBlank())
+                    started -> capriLine = reply
+                    else -> { capriLine = reply; mood = "smug"; lineId++ }
+                }
+            },
+        )
     }
 
     // ---- 7.1 brain model ----
@@ -660,7 +694,7 @@ class MainActivity : ComponentActivity() {
                         mood = mood,
                         resumeTick = resumeTick,
                         commandId = commandId,
-                        onSubmit = { say(brain.respond(it, apps, ::launchSoon) { drawerOpen = true }) },
+                        onSubmit = ::chat,
                         onPoke = { held ->
                             say(when {
                                 CapriTime.wake() -> brain.wakeUp()      // C4: she was dozing
@@ -733,7 +767,7 @@ class MainActivity : ComponentActivity() {
                             host = widgetHost,
                             skin = skin,
                             line = capriLine,
-                            onSubmit = { say(brain.respond(it, apps, ::launchSoon) { drawerOpen = true }) },
+                            onSubmit = ::chat,
                             onClose = ::closeWidgets,
                             onHover = { say(brain.grabHover()) },
                             onDrop = { w -> say(brain.widgetDropped(widgetLabel(w.id))) },
