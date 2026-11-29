@@ -80,16 +80,10 @@ import kotlin.random.Random
  * frames in `app/src/debug/assets/skin/` (git-ignored) to use them on your own phone.
  *
  * All frames share one square canvas with the ground line 93% of the way down.
- * Only `neutral` is required. Others, all optional:
- *  - expressions: idle_happy, idle_smirk, idle_skeptical, idle_shrug, idle_excited,
- *    idle_laughing, arms_crossed_annoyed, hand_on_hip_smirk
- *  - blink / talk / wave: idle_blink_half, idle_blink_closed, idle_mouth_small,
- *    idle_mouth_round, idle_mouth_wide, idle_wave_a, idle_wave_b
- *  - idle activities: recline_neutral, recline_sleepy,
- *    crouch_neutral, chin_rest_neutral, hand_on_hip_smirk, arms_crossed_annoyed, idle_shrug,
- *    lean_in_attentive, idle_look_left, idle_look_right, idle_thinking
- *  - `meta.json`: {"top": {"neutral": 0.09, ...}} = where the top of her head/hair is in
- *    each frame (0..1 down the frame), so the speech bubble can sit right above her.
+ * Only `neutral` is required; the only frames ever loaded are [CapriSkin.ALLOWED].
+ * `meta.json`: {"top": {"neutral": 0.09, ...}} = where the top of her head/hair is in
+ * each frame (0..1 down the frame), so the speech bubble can sit right above her.
+ * Full guide (what each frame is for, drawing rules): SKINS.md in the repo root.
  */
 class CapriSkin private constructor(private val context: Context, private val names: Set<String>) {
 

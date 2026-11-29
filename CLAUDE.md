@@ -43,6 +43,8 @@ JAVA_HOME="$HOME/.jdks/jbr-21.0.11" ./gradlew assembleDebug --console=plain
 
 APK: `app/build/outputs/apk/debug/app-debug.apk`
 
+README screenshots: add `-Pstandin` (no skin frames, adds x86_64 for the emulator). Rebuild without it afterwards.
+
 ## Key files
 
 | File | What it does |
@@ -173,7 +175,7 @@ Then:
 - [x] 7.3 (2026-11-29, batch run; builds; not seen on phone; no preview: behind the scenes only; `Brain.prewarm` / `sleep` / `lowMemory` / `touch` in `capri/Brain.kt`, `onChatFocus` on the HomeScreen chatbox, `MainActivity.onTrimMemory`) Load on demand, unload when idle. Picks (Recommended): nothing is loaded until the first question; **prewarm** (load in the background) when the chatbox gets focus, you hold her to talk or say "Hey Capri", but only if you talked with her brain in the last 15 min (so typing commands never loads 547 MB); **unloaded** 2 min after the last reply, at once when you leave home (onStop, a reply still being thought up is dropped), and when Android says memory is low (unless she is answering right now)
 
 ### Phase 8 — GitHub release
-- [ ] 8.1 README screenshots with the stand-in skin, skin guide
+- [x] 8.1 (2026-11-29, builds) README screenshots with the stand-in skin, skin guide. User picks: **emulator** screenshots (Medium_Phone_API_37.0 run `-read-only`, nothing saved to it) of a **`-Pstandin`** build (new switch in `app/build.gradle.kts`: drops the debug skin assets + adds x86_64 libs; never ship it), 4 shots in `docs/screenshots/` (home + chat reply, hair-fan app list, status scan, setup), 540x1200; **own `SKINS.md`** (allowed frames + what each is for, 627 px square / 93% ground line, meta.json, `poses` check, art rules: debug APKs contain the skin); **full README refresh** (features now, permissions table, "what goes online" = weather / voice + brain downloads only, credits for Vosk / MediaPipe / Qwen / Open-Meteo / Russo One). The vault's V gesture is NOT in the README (secret, like the help line). Stale frame list in `CapriSprite.kt` comment replaced. Emulator tricks: two-finger hold via `adb emu event send` (needs ABS_MT_PRESSURE); with the stand-in, her long-press covers the whole stage, so turn off the emulator keyboard (`ime disable`) first
 - [ ] 8.2 Release APK on GitHub
 
 ## Ideas backlog (not scheduled yet; the user picks what becomes a step)
