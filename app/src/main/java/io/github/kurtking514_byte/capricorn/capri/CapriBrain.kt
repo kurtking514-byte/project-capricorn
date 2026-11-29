@@ -34,7 +34,7 @@ class CapriBrain(private val context: Context) {
      * 3.9d/e, 3.12: a job for MainActivity hidden in the last reply ("gestures" = settings screen) ("classes" = week grid, "askLocation" =
      * ask for rough location, "fetchWeather" = fetch and report). Returned once; she then wears a smirk.
      */
-    fun consumeRequest(): String? = mood.takeIf { it in setOf("classes", "askLocation", "fetchWeather", "gestures", "askContacts", "pickContact", "setup") }?.also { mood = "smirk" }
+    fun consumeRequest(): String? = mood.takeIf { it in setOf("classes", "askLocation", "fetchWeather", "gestures", "askContacts", "pickContact", "setup", "focus", "focusOff", "focusApps") }?.also { mood = "smirk" }
 
     /** 3.9e: what she says about the weather. */
     fun weatherLine(w: Weather.Info): String {
@@ -147,6 +147,11 @@ class CapriBrain(private val context: Context) {
         pokeStreak = if (now - lastPoke < POKE_WINDOW_MS) pokeStreak + 1 else 1
         lastPoke = now
         if (double) return again()
+        if (Focus.active) {                                             // 5.4: on guard duty
+            val left = (Focus.leftMs() + 59_999) / 60_000
+            return pick("Eyes on your work.", "I'm on duty. Shoo.", "$left minutes left. Back to it.", "Poking me isn't working. Work is.")
+                .also { mood = "annoyed" }
+        }
         return when {
             pokeStreak >= 3 -> psy(                                     // arms crossed, annoyed
                 normal = listOf(
@@ -193,6 +198,28 @@ class CapriBrain(private val context: Context) {
     fun grabUninstall(): String = pick("Android will ask if you're sure. I'm already sure.", "Say goodbye. Android wants a yes first.").also { mood = "smug" }
     fun grabHidden(): String = done(pick("Gone. Our little secret. Draw a V to find it.", "Hidden. Nobody saw nothing. V gets it back."), "smirk")
     fun grabCancel(): String = pick("Fine, keep it.", "Never mind? Typical.").also { mood = "shrug" }
+
+    /** 5.4: minutes for the focus that chat just asked for. */
+    var focusMin = 25
+        private set
+
+    // 5.4: focus mode
+    fun focusStart(min: Int, guard: Boolean): String = when {
+        !guard -> "$min minutes. Fair warning: without \"overlay\" on, I can't stop you opening stuff."
+        else -> pick("$min minutes. I'm watching.", "$min minutes. Phone down, brain on.", "Clock's running. Don't make me come over there.")
+    }.let { done(it, "annoyed") }
+    fun focusAlready(leftMin: Long): String = pick("Already on. $leftMin minutes to go.", "We're mid-focus. $leftMin left. Nice try.").also { mood = "annoyed" }
+    fun focusNotOn(): String = pick("Focus isn't even on. Relax.", "Off already. You're free. Sadly.").also { mood = "shrug" }
+    fun focusPickFirst(): String = pick("First time? Here's what eats your day. Tick the guilty ones.", "Pick your poison. I pre-ticked the obvious ones.").also { mood = "smug" }
+    fun focusListSaved(n: Int): String = done(if (n == 0) "Nothing ticked. Brave. Or naive." else "Saved. $n on the naughty list.", "smirk")
+    fun focusEditList(): String = pick("Edit the naughty list.", "Who's been bad? Tick them.").also { mood = "smug" }
+    fun focusLengths(): String = pick("How long can you last?", "Pick a number. Be honest.").also { mood = "smug" }
+    fun focusCaught(): String = pick("Told you.", "Home. Stay.", "Back to work. I'm not asking twice.").also { mood = "annoyed" }
+    fun focusVerdict(v: Focus.Verdict): String = when {
+        v.early -> pick("Quitting at ${v.doneMin} minutes? Fine. I'll remember.", "${v.doneMin} out of ${v.len}. Weak, but okay.").let { done(it, "shrug") }
+        v.tries == 0 -> pick("Done. ${v.len} minutes, zero slips. Who are you?", "${v.len} minutes clean. I'm almost impressed.").let { done(it, "smug") }
+        else -> done("Done. You tried to sneak out ${v.tries} time${if (v.tries > 1) "s" else ""}. I counted.", "smirk")
+    }
 
     // 5.3: the vault (draw a V, unlock with the phone's own lock)
     fun vaultAsk(): String = pick("Ooh. The secret stash. Prove it's you.", "V for vault. Thumb, please.").also { mood = "smug" }
@@ -372,6 +399,15 @@ class CapriBrain(private val context: Context) {
 
         // replay the boot animation (handled by MainActivity.say)
         if (t == "boot" || t == "reboot") return done("", "reboot")
+
+        // 5.4: focus mode (handled by MainActivity.say)
+        if (t in setOf("focus off", "focus stop", "focus end", "stop focus", "end focus", "unfocus")) return done("", "focusOff")
+        if (t in setOf("focus apps", "focus list", "focus edit")) return done("", "focusApps")
+        Focus.parseStart(t)?.let { min ->
+            if (min !in 1..240) return pick("1 minute to 4 hours. Pick a real number.", "Focus for how long? Be serious.").also { mood = "skeptical" }
+            focusMin = min
+            return done("", "focus")
+        }
 
         // show every pose once, 2 s each (handled by CapriSpriteFigure)
         if (t == "poses" || t == "pose" || t == "show poses") {
@@ -608,7 +644,7 @@ class CapriBrain(private val context: Context) {
             ), "sass")
         }
         if (Regex("\\b(help|what can you do)\\b").containsMatchIn(t)) {
-            return done("Say an app's name and I open it. Also: alarm 7:30, timer 10 min, photo, flashlight, screenshot, lock, apps, notifs, call mom, pause / next, wifi, bluetooth, silent / vibrate / sound on, classes, weather, gestures. Drag an app onto me and I'll handle it. Say \"overlay\" and I follow you into other apps.", "neutral")
+            return done("Say an app's name and I open it. Also: alarm 7:30, timer 10 min, photo, flashlight, screenshot, lock, apps, notifs, call mom, pause / next, wifi, bluetooth, silent / vibrate / sound on, classes, focus 25, weather, gestures. Drag an app onto me and I'll handle it. Say \"overlay\" and I follow you into other apps.", "neutral")
         }
 
         // apps

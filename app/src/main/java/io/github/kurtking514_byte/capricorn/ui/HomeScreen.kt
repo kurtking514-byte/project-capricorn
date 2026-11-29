@@ -46,6 +46,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.text.font.FontFamily
+import io.github.kurtking514_byte.capricorn.capri.Focus
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -125,11 +128,19 @@ fun HomeScreen(
     onVaultOpen: (AppEntry) -> Unit = {},
     onVaultUnhide: (AppEntry) -> Unit = {},
     onVaultClosed: () -> Unit = {},
+    onFocusStart: (Int) -> Unit = {},               // 5.4: a length from the clock's row
+    onFocusQuit: () -> Unit = {},                   // 5.4: clock held while focus is on
+    onFocusApps: () -> Unit = {},
+    onFocusAsk: () -> Unit = {},                    // 5.4: the length row just opened (her line)
+    onFocusTick: () -> Unit = {},                   // 5.4: the countdown reached zero
 ) {
     val openDrawer by rememberUpdatedState(onOpenDrawer)
     val keyboard = LocalSoftwareKeyboardController.current
     val typing = WindowInsets.isImeVisible
     var query by remember { mutableStateOf("") }
+    // 5.4: the focus length row under the clock (hides by itself after 8 s)
+    var focusLengths by remember { mutableStateOf(false) }
+    LaunchedEffect(focusLengths) { if (focusLengths) { delay(8_000); focusLengths = false } }
     // 3.2: long-press on her puts the cursor in the chatbox and brings up the keyboard
     val chatFocus = remember { FocusRequester() }
     val pokeOrListen: (Boolean) -> Unit = { held ->
@@ -224,11 +235,17 @@ fun HomeScreen(
                 Spacer(Modifier.height(14.dp))
                 Clock(
                     resumeTick,
-                    Modifier
+                    onHold = { if (Focus.active) onFocusQuit() else { focusLengths = true; onFocusAsk() } },
+                    onFocusTick = onFocusTick,
+                    modifier = Modifier
                         .bootSlot(BootDock.CLOCK)                   // 4.6d: struck with the chatbox and apps
                         .graphicsLayer {
                             alpha = if (BootDock.active || BootDock.CLOCK in BootDock.struck) 1f else enter.value.coerceIn(0f, 1f)
                         },
+                )
+                if (focusLengths) FocusLengths(
+                    onPick = { focusLengths = false; onFocusStart(it) },
+                    onApps = { focusLengths = false; onFocusApps() },
                 )
             }
 
@@ -424,14 +441,40 @@ fun HomeScreen(
     }
 }
 
+/** 5.4: focus time left as mm:ss (h:mm:ss from an hour up). */
+private fun focusLeft(ms: Long): String {
+    val s = (ms + 999) / 1_000
+    return if (s >= 3_600) "%d:%02d:%02d".format(s / 3_600, s / 60 % 60, s % 60) else "%02d:%02d".format(s / 60, s % 60)
+}
+
 /**
  * Cyberpunk clock: a heavy slanted time with a crimson/cyan split, the date on an
  * acid-yellow tag, and a bar of 24 segments showing how far through the day it is.
  */
 @Composable
-private fun Clock(resumeTick: Int, modifier: Modifier = Modifier) {
+private fun Clock(resumeTick: Int, onHold: () -> Unit, onFocusTick: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var now by remember { mutableStateOf(LocalDateTime.now()) }
+
+    // 5.4: focus = the time left in crimson, a draining bar, ENDS / NOW under it
+    val focusOn = Focus.active
+    var leftMs by remember { mutableLongStateOf(Focus.leftMs()) }
+    val tick by rememberUpdatedState(onFocusTick)
+    LaunchedEffect(Focus.endAt, resumeTick) {
+        while (Focus.active) {
+            leftMs = Focus.leftMs()
+            if (leftMs <= 0L) { tick(); break }
+            delay((leftMs - 1) % 1_000 + 1)
+        }
+    }
+    // the clock glitches (2 steps of 83 ms) every time focus starts or stops
+    var glitch by remember { mutableIntStateOf(0) }
+    var seenFocus by remember { mutableStateOf(focusOn) }
+    LaunchedEffect(focusOn) {
+        if (focusOn == seenFocus) return@LaunchedEffect
+        seenFocus = focusOn
+        glitch = 1; delay(83); glitch = 2; delay(83); glitch = 0
+    }
 
     // Re-sync on every resume (the phone may have slept), then tick on each minute.
     LaunchedEffect(resumeTick) {
@@ -442,26 +485,33 @@ private fun Clock(resumeTick: Int, modifier: Modifier = Modifier) {
     }
 
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm"
-    val time = now.format(DateTimeFormatter.ofPattern(pattern))
+    val time = if (focusOn) focusLeft(leftMs) else now.format(DateTimeFormatter.ofPattern(pattern))
     val day = now.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault())).uppercase()
     val date = now.format(DateTimeFormatter.ofPattern("dd.MM.yy"))
     val timeStyle = TextStyle(
         fontFamily = Exo2,
         fontWeight = FontWeight.Black,
         fontStyle = FontStyle.Italic,
-        fontSize = 64.sp,
+        fontSize = if (time.length > 5) 50.sp else 64.sp,
         letterSpacing = (-1).sp,
     )
 
     Column(
         modifier.fillMaxWidth()
+            .graphicsLayer {
+                when (glitch) {
+                    1 -> translationX = 3.dp.toPx()
+                    2 -> { translationX = -4.dp.toPx(); alpha = 0.6f }
+                }
+            }
+            .pointerInput(Unit) { detectTapGestures(onLongPress = { onHold() }) }
             .background(CapriColors.Panel.copy(alpha = Panels.alpha), CutCornerShape(topEnd = 12.dp, bottomStart = 12.dp))   // 4.6b
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "// LOCAL TIME",
-                color = CapriColors.Acid,
+                if (focusOn) "// FOCUS" else "// LOCAL TIME",
+                color = if (focusOn) CapriColors.Pink else CapriColors.Acid,
                 style = MaterialTheme.typography.labelSmall,
                 letterSpacing = 3.sp,
                 fontWeight = FontWeight.Bold,
@@ -474,14 +524,17 @@ private fun Clock(resumeTick: Int, modifier: Modifier = Modifier) {
                     .background(Psyche.accent.copy(alpha = 0.4f))
             )
             Spacer(Modifier.width(8.dp))
-            Text("NC-SYS", color = CapriColors.Dim, style = MaterialTheme.typography.labelSmall, letterSpacing = 2.sp)
+            if (focusOn && Focus.dnd) Text(
+                "DND", color = CapriColors.Black, style = MaterialTheme.typography.labelSmall, letterSpacing = 2.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.background(GLITCH_CRIMSON).padding(horizontal = 4.dp),
+            ) else Text("NC-SYS", color = CapriColors.Dim, style = MaterialTheme.typography.labelSmall, letterSpacing = 2.sp)
         }
         Row(verticalAlignment = Alignment.Bottom) {
             // the time, drawn three times: crimson and cyan copies pushed apart behind the white one
             Box {
-                Text(time, style = timeStyle, color = CapriColors.Pink, modifier = Modifier.offset(x = (-3).dp, y = 1.dp))
+                Text(time, style = timeStyle, color = if (focusOn) GLITCH_CRIMSON else CapriColors.Pink, modifier = Modifier.offset(x = (-3).dp, y = 1.dp))
                 Text(time, style = timeStyle, color = Psyche.accent, modifier = Modifier.offset(x = 3.dp, y = (-1).dp))
-                Text(time, style = timeStyle, color = CapriColors.Text)
+                Text(time, style = timeStyle, color = if (focusOn) CapriColors.Pink else CapriColors.Text)
             }
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(bottom = 12.dp)) {
@@ -505,6 +558,21 @@ private fun Clock(resumeTick: Int, modifier: Modifier = Modifier) {
                 )
             }
         }
+        if (focusOn) {
+            // 5.4: thin crimson bar draining as focus runs out, ENDS / NOW under it
+            val frac = (leftMs.toFloat() / (Focus.lenMin * 60_000f)).coerceIn(0f, 1f)
+            Box(Modifier.fillMaxWidth().height(4.dp).background(Color.White.copy(alpha = 0.12f))) {
+                Box(Modifier.fillMaxWidth(frac).height(4.dp).background(GLITCH_CRIMSON))
+            }
+            Spacer(Modifier.height(5.dp))
+            val fmt = DateTimeFormatter.ofPattern(pattern)
+            val ends = java.time.Instant.ofEpochMilli(Focus.endAt).atZone(java.time.ZoneId.systemDefault()).toLocalTime().format(fmt)
+            Row(Modifier.fillMaxWidth()) {
+                Text("ENDS $ends", color = CapriColors.Dim, fontFamily = FontFamily.Monospace, fontSize = 10.sp, letterSpacing = 1.4.sp)
+                Spacer(Modifier.weight(1f))
+                Text("NOW ${now.format(fmt)}", color = CapriColors.Dim, fontFamily = FontFamily.Monospace, fontSize = 10.sp, letterSpacing = 1.4.sp)
+            }
+        } else
         // how far through the day: 24 slanted segments, one per hour
         Canvas(
             Modifier

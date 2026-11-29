@@ -76,6 +76,8 @@ import kotlinx.coroutines.withContext
 import io.github.kurtking514_byte.capricorn.capri.Suggest
 import io.github.kurtking514_byte.capricorn.ui.NotifCards
 import io.github.kurtking514_byte.capricorn.ui.Vault
+import io.github.kurtking514_byte.capricorn.capri.Focus
+import io.github.kurtking514_byte.capricorn.ui.FocusPick
 import android.app.KeyguardManager
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
@@ -101,6 +103,7 @@ class MainActivity : ComponentActivity() {
     private var bubbleApp by mutableStateOf<AppEntry?>(null)             // 5.1 her bubble opens this app
     private var lastNamed = 0L
     private var classesOpen by mutableStateOf(false)               // 3.9d week grid
+    private var focusPickFor by mutableStateOf<Int?>(null)          // 5.4: the BLOCK THESE list (minutes to start, 0 = only save)
     private var showBoot by mutableStateOf(true)
     private var resumeTick by mutableIntStateOf(0)
     private var commandId by mutableIntStateOf(0)
@@ -121,7 +124,16 @@ class MainActivity : ComponentActivity() {
             brain.consumeActed()
             return
         }
-        when (brain.consumeRequest()) {
+        when (val req = brain.consumeRequest()) {
+            "focus", "focusOff", "focusApps" -> {                                          // 5.4
+                brain.consumeActed()
+                when (req) {
+                    "focus" -> startFocus(brain.focusMin)
+                    "focusOff" -> quitFocus()
+                    else -> openFocusPick(0)
+                }
+                return
+            }
             "askContacts" -> askContacts.launch(Manifest.permission.READ_CONTACTS)         // 3.13
             "pickContact" -> {
                 val shown = brain.contactChoices
@@ -264,6 +276,7 @@ class MainActivity : ComponentActivity() {
             }
             GestureJob.APPS -> drawerOpen = true
             GestureJob.WEEK -> classesOpen = true
+            GestureJob.FOCUS -> startFocus(Focus.lastLen)                       // 5.4
             null -> {}
         }
     }
@@ -332,6 +345,8 @@ class MainActivity : ComponentActivity() {
         skin = CapriSkin.load(this)
         dockKeys = prefs.dock()
         hidden = prefs.hidden()
+        Focus.init(this)                           // 5.4
+        Focus.listeners += focusChanged
         AppGrab.onHover = { over -> if (over) say(brain.grabHover()) }
         AppGrab.onDrop = { say(brain.grab(it.label)) }
         CapriAway.onChange = { away -> if (!away) say(brain.back()) }
@@ -348,7 +363,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CapriTheme {
                 // A launcher never "goes back" past home; back just closes the drawer.
-                BackHandler { if (Vault.isOpen) Vault.close() else if (setupOpen) closeSetup(true) else if (gesturesOpen) gesturesOpen = false else if (classesOpen) classesOpen = false else drawerOpen = false }
+                BackHandler { if (Vault.isOpen) Vault.close() else if (focusPickFor != null) focusPickFor = null else if (setupOpen) closeSetup(true) else if (gesturesOpen) gesturesOpen = false else if (classesOpen) classesOpen = false else drawerOpen = false }
 
                 val byKey = remember(apps) { apps.associateBy { it.key } }
                 val dockApps = remember(byKey, dockKeys) { dockKeys.mapNotNull { byKey[it] } }
@@ -415,6 +430,11 @@ class MainActivity : ComponentActivity() {
                             say(brain.vaultUnhid(app.label, hidden.size))
                         },
                         onVaultClosed = { say(brain.vaultClosed()) },
+                        onFocusStart = ::startFocus,
+                        onFocusQuit = ::quitFocus,
+                        onFocusApps = { openFocusPick(0) },
+                        onFocusAsk = { say(brain.focusLengths()) },
+                        onFocusTick = ::focusTimeUp,
                         bubbleTap = bubbleApp != null,
                         onBubbleTap = {
                             bubbleApp?.let { app ->
@@ -444,6 +464,13 @@ class MainActivity : ComponentActivity() {
                     if (classesOpen) ClassGrid(onClose = { classesOpen = false })
                     if (gesturesOpen) GestureScreen(onClose = { gesturesOpen = false })
                     if (setupOpen) SetupScreen(onAllow = ::setupAllow, onClose = ::closeSetup)
+                    focusPickFor?.let { min ->
+                        FocusPick(apps = apps, minutes = min, onCancel = { focusPickFor = null }, onDone = { set ->
+                            focusPickFor = null
+                            Focus.saveBlocked(set)
+                            if (min > 0) beginFocus(min) else say(brain.focusListSaved(set.size))
+                        })
+                    }
                     AnimatedVisibility(visible = showBoot, enter = EnterTransition.None, exit = ExitTransition.None) {   // 4.6d: snaps off
                         BootOverlay(skin = skin, onDone = {
                             if (showBoot) {
@@ -467,9 +494,15 @@ class MainActivity : ComponentActivity() {
         FaceDown.watch(this, "home", true)
         Weather.refresh(this)                     // 3.9e: keep the weather fresh (skips if not allowed / still fresh)
         CapriNotifListener.onNew = { pkg -> runOnUiThread { onNotification(pkg) } }
+        // 5.4: focus may have ended while you were away; or the guard just sent you home
+        Focus.checkEnd(this)
+        scheduleFocusEnd()
+        val caught = android.os.SystemClock.uptimeMillis() - Focus.bouncedAt < 5_000
+        if (Focus.verdict != null) speakVerdict()
+        else if (caught) { Focus.bouncedAt = 0L; say(brain.focusCaught()) }
         val unlocked = vaultPending.also { vaultPending = false }
         if (unlocked) openVaultNow()             // 5.3: unlocked with the PIN screen
-        refreshNow(name = !unlocked)             // 5.1: NOW row, and maybe she names the top pick
+        refreshNow(name = !unlocked && !caught)             // 5.1: NOW row, and maybe she names the top pick
     }
 
     override fun onStop() {
@@ -493,6 +526,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        Focus.listeners -= focusChanged
+        focusHandler.removeCallbacks(focusEnd)
         getSystemService(LauncherApps::class.java).unregisterCallback(packageCallback)
         unregisterReceiver(batteryReceiver)
         super.onDestroy()
@@ -617,6 +652,55 @@ class MainActivity : ComponentActivity() {
      * Capri never sees any of it. With no screen lock at all it opens anyway and she nags you.
      * On success: red command hit, the vault snaps in 110 ms later (during the hit's gap).
      */
+    // ---- 5.4 focus mode ----
+
+    private val focusHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val focusEnd = Runnable { focusTimeUp() }
+    private val focusChanged: () -> Unit = { focusHandler.post { scheduleFocusEnd() } }
+
+    private fun scheduleFocusEnd() {
+        focusHandler.removeCallbacks(focusEnd)
+        if (Focus.active) focusHandler.postDelayed(focusEnd, Focus.leftMs() + 150)
+    }
+
+    /** The countdown ran out (clock tick or timer): end it and, if home is showing, say the verdict. */
+    private fun focusTimeUp() {
+        Focus.checkEnd(this)
+        if (onHome()) speakVerdict()
+    }
+
+    private fun speakVerdict() {
+        val v = Focus.verdict ?: return
+        Focus.verdict = null
+        say(brain.focusVerdict(v))
+    }
+
+    /** Chat "focus 25", a clock length, or the gesture: the first time shows the BLOCK THESE list. */
+    private fun startFocus(min: Int) {
+        when {
+            Focus.active -> say(brain.focusAlready((Focus.leftMs() + 59_999) / 60_000))
+            !Focus.picked -> openFocusPick(min)
+            else -> beginFocus(min)
+        }
+    }
+
+    private fun openFocusPick(min: Int) {
+        focusPickFor = min
+        say(if (min > 0) brain.focusPickFirst() else brain.focusEditList())
+    }
+
+    private fun beginFocus(min: Int) {
+        Focus.start(this, min)
+        say(brain.focusStart(min, guard = CapriOverlayService.instance != null))
+    }
+
+    /** "focus off" or holding the clock while it runs: quit early. */
+    private fun quitFocus() {
+        if (!Focus.active) { say(brain.focusNotOn()); return }
+        Focus.stop(this, early = true)
+        speakVerdict()
+    }
+
     private var vaultPending = false
 
     private fun openVaultNow() {

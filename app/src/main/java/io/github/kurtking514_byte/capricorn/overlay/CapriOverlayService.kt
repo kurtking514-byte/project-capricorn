@@ -23,6 +23,7 @@ import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
 import io.github.kurtking514_byte.capricorn.R
 import io.github.kurtking514_byte.capricorn.capri.FaceDown
+import io.github.kurtking514_byte.capricorn.capri.Focus
 import io.github.kurtking514_byte.capricorn.ui.CapriSkin
 import kotlin.math.abs
 
@@ -72,6 +73,51 @@ class CapriOverlayService : AccessibilityService() {
             addAction(android.content.Intent.ACTION_SCREEN_OFF)
         })
         FaceDown.watch(this, "overlay", getSystemService(android.os.PowerManager::class.java)?.isInteractive != false)
+        Focus.init(this)                                  // 5.4: guard + end-of-focus timer
+        Focus.listeners += focusChanged
+        scheduleFocusEnd()
+    }
+
+    // ---- 5.4 focus guard ----
+
+    private var guard: View? = null
+    private var lastGuard = 0L
+    private val focusChanged: () -> Unit = { handler.post { scheduleFocusEnd() } }
+    private val focusEnd = Runnable { Focus.checkEnd(this) }
+
+    /** Focus must end on time even while you're in another app (Do Not Disturb goes back off). */
+    private fun scheduleFocusEnd() {
+        handler.removeCallbacks(focusEnd)
+        if (Focus.active) handler.postDelayed(focusEnd, Focus.leftMs() + 200)
+    }
+
+    /** A blocked app came to the front during focus: she appears over it, then sends you home. */
+    private fun guardAgainst(pkg: String) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (guard != null || now - lastGuard < 1_500) return
+        lastGuard = now
+        Focus.caught()
+        closePanel()
+        val label = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrNull()
+        val left = (Focus.leftMs() + 59_999) / 60_000
+        val line = listOfNotNull(
+            "Nope. $left min left. Put it down.",
+            label?.let { "$it? During focus? Cute." },
+            "Caught you. Back to work.",
+        ).random()
+        lateinit var view: FocusGuardView
+        view = FocusGuardView(this, CapriSkin.load(this), line,
+            onHome = { performGlobalAction(GLOBAL_ACTION_HOME) },
+            onDone = { runCatching { wm.removeView(view) }; guard = null; refresh() })
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT,
+        )
+        mini?.visibility = View.GONE
+        if (runCatching { wm.addView(view, params) }.isSuccess) guard = view
+        else performGlobalAction(GLOBAL_ACTION_HOME)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -90,6 +136,7 @@ class CapriOverlayService : AccessibilityService() {
         } else {
             atHome = false
             refresh()
+            if (Focus.isBlocked(pkg)) guardAgainst(pkg)          // 5.4
         }
     }
 
@@ -97,6 +144,10 @@ class CapriOverlayService : AccessibilityService() {
 
     override fun onDestroy() {
         runCatching { unregisterReceiver(screenReceiver) }
+        Focus.listeners -= focusChanged
+        handler.removeCallbacks(focusEnd)
+        guard?.let { runCatching { wm.removeView(it) } }
+        guard = null
         FaceDown.watch(this, "overlay", false)
         closePanel()
         mini?.let { runCatching { wm.removeView(it) } }
@@ -219,7 +270,7 @@ class CapriOverlayService : AccessibilityService() {
     }
 
     private fun refresh() {
-        val show = !atHome && !hiddenByUser
+        val show = !atHome && !hiddenByUser && guard == null
         mini?.visibility = if (show) View.VISIBLE else View.GONE
         if (!show) closePanel()
     }

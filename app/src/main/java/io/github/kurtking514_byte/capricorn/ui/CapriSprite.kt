@@ -373,6 +373,7 @@ fun CapriSpriteFigure(
             }
             delay(Random.nextLong(ps.gap.first, ps.gap.last + 1))
             if (CapriTime.dozing) { activity = null; continue }   // asleep on her feet: no activities
+            if (io.github.kurtking514_byte.capricorn.capri.Focus.active) { activity = null; continue }   // 5.4: on guard, no idle moves
             if (Psyche.current != ps) continue
             val pick = (acts - lastActivity).randomOrNull() ?: acts.random()
             activity = pick
@@ -475,6 +476,7 @@ fun CapriSpriteFigure(
             else -> "neutral"
         }
         current == "wave" -> if ((step / 2) % 2 == 0) "idle_wave_a" else "idle_wave_b"
+        current == "neutral" && io.github.kurtking514_byte.capricorn.capri.Focus.active -> "arms_crossed_annoyed"   // 5.4: standing guard
         current == "neutral" && doing != null -> doing
         current == "neutral" && blink == 2 -> "idle_blink_closed"
         current == "neutral" && blink == 1 -> "idle_blink_half"

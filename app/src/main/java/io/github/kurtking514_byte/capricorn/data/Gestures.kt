@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateMapOf
 
 /** What a remappable gesture does (3.12). */
 enum class GestureJob(val label: String) {
-    LOCK("LOCK"), FLASHLIGHT("FLASHLIGHT"), SCAN("STATUS SCAN"), APPS("APP LIST"), WEEK("WEEK GRID"),
+    LOCK("LOCK"), FLASHLIGHT("FLASHLIGHT"), SCAN("STATUS SCAN"), APPS("APP LIST"), WEEK("WEEK GRID"), FOCUS("FOCUS"),
 }
 
 /**
