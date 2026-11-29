@@ -77,6 +77,8 @@ import kotlinx.coroutines.withContext
 import io.github.kurtking514_byte.capricorn.capri.Suggest
 import io.github.kurtking514_byte.capricorn.ui.NotifCards
 import io.github.kurtking514_byte.capricorn.ui.Vault
+import io.github.kurtking514_byte.capricorn.ui.MusicTap
+import io.github.kurtking514_byte.capricorn.ui.NowPlaying
 import io.github.kurtking514_byte.capricorn.ui.Widgets
 import io.github.kurtking514_byte.capricorn.ui.WidgetPage
 import io.github.kurtking514_byte.capricorn.ui.WidgetAction
@@ -247,6 +249,29 @@ class MainActivity : ComponentActivity() {
                 lastNamed = now
             }
         }
+    }
+
+    // ---- 5.6 music card ----
+
+    private var lastMusicLine = 0L
+
+    /** A new song started (or music started from nothing): her comment, at most once every 5 minutes. */
+    private fun musicTrack(t: NowPlaying.Track, first: Boolean) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (lastMusicLine != 0L && now - lastMusicLine < MUSIC_LINE_GAP_MS) return
+        if (react { brain.musicTrack(t.title, t.artist, first) }) lastMusicLine = now
+    }
+
+    /** A button or swipe on the card: it acts on the player, and she answers right away. */
+    private fun musicTap(tap: MusicTap) {
+        val was = NowPlaying.playing
+        when (tap) {
+            MusicTap.PLAY_PAUSE -> NowPlaying.playPause()
+            MusicTap.NEXT -> NowPlaying.next()
+            MusicTap.PREVIOUS -> NowPlaying.previous()
+        }
+        say(brain.musicTap(tap, was))
+        if (tap != MusicTap.PLAY_PAUSE) lastMusicLine = android.os.SystemClock.uptimeMillis()   // no second line for the same skip
     }
 
     /** 5.2: tap a notification card: red hit, then it opens (its own action, else the app itself). */
@@ -433,6 +458,7 @@ class MainActivity : ComponentActivity() {
                         },
                         nowApps = nowApps.filter { it.key !in dockSet },
                         onOpenNotif = ::openNotif,
+                        onMusic = ::musicTap,
                         vaultApps = hiddenApps,
                         onVaultOpen = { app ->                      // 5.3: red hit, opens; leaving Home locks the vault
                             commandId++
@@ -524,6 +550,7 @@ class MainActivity : ComponentActivity() {
         FaceDown.watch(this, "home", true)
         Weather.refresh(this)                     // 3.9e: keep the weather fresh (skips if not allowed / still fresh)
         CapriNotifListener.onNew = { pkg -> runOnUiThread { onNotification(pkg) } }
+        NowPlaying.onTrack = ::musicTrack                    // 5.6
         // 5.4: focus may have ended while you were away; or the guard just sent you home
         Focus.checkEnd(this)
         scheduleFocusEnd()
@@ -549,6 +576,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         FaceDown.watch(this, "home", false)
         CapriNotifListener.onNew = null
+        NowPlaying.onTrack = null
         super.onPause()
     }
 
@@ -907,3 +935,4 @@ private const val LOW_BATTERY = 15
 /** C5: at most one notification reaction this often. */
 private const val NAME_GAP_MS = 30 * 60_000L   // 5.1: she names a suggested app at most every 30 min
 private const val NOTIF_GAP_MS = 10_000L
+private const val MUSIC_LINE_GAP_MS = 5 * 60_000L   // 5.6: her song comments at most every 5 min

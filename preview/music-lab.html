@@ -1,0 +1,259 @@
+<title>Capri Music Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,400;0,600;0,800;1,900&family=JetBrains+Mono:wght@400;600&family=Russo+One&display=swap">
+<style>
+  /* Same single dark look as the other labs. Phone on the left (stand-in wallpaper), controls on the right. */
+  :root {
+    color-scheme: dark;
+    --ink: #080E15; --crimson: #BC002B; --pink: #FF3C68; --green: #00B144; --cyan: #8EF5ED;
+    --acid: #F4ED75; --text: #E6F4F4; --dim: #7E949C; --line: #1B2E38; --purple: #3B1E5A; --void: #05080C;
+    --pane: rgba(12, 26, 34, .65);
+    --display: "Exo 2", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --russo: "Russo One", "Exo 2", system-ui, sans-serif;
+  }
+  html, body { height: 100%; }
+  body {
+    background: var(--ink); color: var(--text); font-family: var(--display);
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 20px 28px; box-sizing: border-box;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  @media (max-width: 760px) { .wrap { grid-template-columns: minmax(0, 1fr); } }
+  header { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-weight: 800; font-size: 20px; letter-spacing: .02em; text-transform: uppercase; }
+  h1 span { color: var(--pink); }
+  .step { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--acid); }
+
+  /* ---------- phone ---------- */
+  .phone {
+    position: relative; width: 100%; max-width: 100%; aspect-ratio: 9 / 19.5; border: 2px solid var(--line); overflow: hidden;
+    clip-path: polygon(0 14px, 14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px));
+    display: flex; flex-direction: column; padding: 30px 14px 14px; box-sizing: border-box; gap: 9px;
+    background: linear-gradient(180deg, #5DB7F2 0 30%, #8ACDF7 30% 52%, #C7E8FB 52% 70%, #3E8E4F 70% 82%, #2B6B3A 82%);
+    user-select: none; -webkit-user-select: none;
+  }
+  .cut { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
+  .cut2 { clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
+  .pane { background: var(--pane); }
+  .clock { padding: 8px 12px 6px; }
+  .clock .top { display: flex; align-items: center; gap: 8px; font: 700 9px/1 var(--mono); letter-spacing: .3em; color: var(--acid); }
+  .clock .top i { flex: 1; height: 1px; background: var(--cyan); opacity: .4; }
+  .split3 { position: relative; display: inline-block; }
+  .split3 span { position: absolute; inset: 0; }
+  .split3 .r { color: var(--pink); transform: translate(-3px, 1px); }
+  .split3 .c { color: var(--cyan); transform: translate(3px, -1px); }
+  .split3 .w { position: relative; color: var(--text); }
+  .time { font: italic 900 52px/1 var(--display); letter-spacing: -1px; }
+  .stage { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; }
+  .bubble { position: relative; max-width: 90%; margin-bottom: 12px; }
+  .bbody { padding: 7px 14px 8px; border: 1px solid var(--cyan); }
+  .bubble b { display: block; font: 900 9px/1.2 var(--display); letter-spacing: .2em; color: var(--pink); }
+  .bubble p { margin: 2px 0 0; font: 600 14px/1.3 var(--display); min-height: 2.6em; }
+  .tail { position: absolute; left: 50%; bottom: -10px; width: 18px; height: 10px; transform: translateX(-50%); }
+  .fig { width: 40%; aspect-ratio: 1 / 2.1; }
+  .chat { padding: 11px 12px; border: 1.5px solid var(--cyan); font: 14px var(--display); color: var(--dim); }
+  .dock { display: flex; justify-content: space-around; padding: 9px 8px; border: 1px solid rgba(142, 245, 237, .5); }
+  .icon { width: 36px; height: 36px; display: grid; place-items: center; font: 400 14px/1 var(--russo); color: #0B0F14; font-style: normal; flex: none;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
+
+  /* ---------- the player she holds (her left hand = the left of the screen) ---------- */
+  .player { position: absolute; left: 0; bottom: 34%; width: 150px; z-index: 5; touch-action: none; cursor: grab;
+    background: var(--void); border: 1px solid var(--crimson); box-shadow: 4px 4px 0 var(--purple); padding: 8px; box-sizing: border-box;
+    display: flex; flex-direction: column; gap: 6px; }
+  .player .top { display: flex; gap: 8px; align-items: center; min-width: 0; }
+  .art { width: 40px; height: 40px; flex: none; }
+  .meta { min-width: 0; }
+  .meta b { display: block; font: 700 12px/1.25 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta span { display: block; font: 10px/1.3 var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .04em; }
+  .prog { height: 3px; background: rgba(255, 255, 255, .12); }
+  .prog i { display: block; height: 100%; background: var(--crimson); }
+  .btns { display: flex; justify-content: space-between; }
+  .btns button { background: none; border: 0; color: var(--text); font: 15px/1 var(--display); padding: 6px 10px; cursor: pointer; }
+  .btns button.pp { color: var(--pink); }
+  .btns button:focus-visible { outline: 2px solid var(--acid); outline-offset: 1px; }
+  .player.paused .meta b, .player.paused .art { opacity: .55; }
+  .player.g1 { transform: translateX(4px); filter: drop-shadow(-4px 0 0 var(--green)) drop-shadow(4px 0 0 var(--crimson)); }
+  .player.g2 { transform: translateX(-4px); opacity: .55; }
+  .hint { position: absolute; left: 4px; bottom: calc(34% - 18px); z-index: 5; font: 600 9px/1 var(--mono); letter-spacing: .14em; color: var(--text); text-shadow: 0 1px 0 #000; }
+
+  canvas#fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
+
+  /* ---------- side ---------- */
+  .side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row-label { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); width: 100%; }
+  .side button {
+    font: 600 13px/1 var(--display); letter-spacing: .06em; text-transform: uppercase;
+    color: var(--text); background: #0C1A22; border: 1px solid var(--line); padding: 11px 14px; cursor: pointer;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  }
+  .side button[aria-pressed="true"] { background: var(--pink); color: #000; border-color: var(--pink); }
+  .side button:focus-visible { outline: 2px solid var(--acid); outline-offset: 2px; }
+  .note { font-size: 13px; color: var(--dim); line-height: 1.5; margin: 0; }
+  .note b { color: var(--text); font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Capri <span>music</span></h1>
+    <div class="step">Step 5.6 · the player she holds</div>
+  </header>
+
+  <div class="phone" id="phone">
+    <div class="clock pane cut">
+      <div class="top">// LOCAL TIME <i></i></div>
+      <div class="time split3"><span class="r">21:47</span><span class="c">21:47</span><span class="w">21:47</span></div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="bubble"><div class="bbody pane cut"><b>CAPRI //</b><p id="line">Press "Music starts" on the right.</p></div>
+        <svg class="tail" viewBox="0 0 18 10" aria-hidden="true"><path d="M0 0 L18 0 L9 10 Z" fill="rgb(12,26,34)" fill-opacity=".65"/><path d="M0 0 L9 10 L18 0" fill="none" stroke="var(--cyan)" stroke-width="1"/></svg>
+      </div>
+      <!-- original stand-in figure; her left arm reaches out to the player -->
+      <svg class="fig" viewBox="0 0 100 210" aria-hidden="true">
+        <path d="M22 40 Q50 -6 78 40 L84 98 L68 80 L64 112 L36 112 L32 80 L16 98 Z" fill="#BC002B"/>
+        <rect x="34" y="30" width="32" height="36" fill="#F1D3C4"/>
+        <rect x="40" y="44" width="6" height="4" fill="#0B0F14"/><rect x="54" y="44" width="6" height="4" fill="#0B0F14"/>
+        <path d="M30 70 L70 70 L76 140 L24 140 Z" fill="#14202A"/><path d="M38 72 L62 72 L60 96 L40 96 Z" fill="#00B144"/>
+        <path id="arm" d="M24 72 L30 72 L28 128 L20 128 Z" fill="#0E151C"/>
+        <path d="M70 72 L76 72 L80 128 L72 128 Z" fill="#0E151C"/>
+        <path d="M30 140 L48 140 L46 206 L34 206 Z M52 140 L70 140 L66 206 L54 206 Z" fill="#0E151C"/>
+      </svg>
+      <div class="player" id="player" hidden>
+        <div class="top"><svg class="art" id="art" viewBox="0 0 40 40" aria-hidden="true"></svg>
+          <div class="meta"><b id="title"></b><span id="artist"></span></div></div>
+        <div class="prog"><i id="prog"></i></div>
+        <div class="btns"><button id="prev" aria-label="Previous">⏮</button><button id="pp" class="pp" aria-label="Play or pause">⏸</button><button id="next" aria-label="Next">⏭</button></div>
+      </div>
+    </div>
+    <div class="chat pane cut2">Talk to Capri…</div>
+    <div class="dock pane cut2" id="dock"></div>
+    <canvas id="fx"></canvas>
+  </div>
+
+  <div class="side">
+    <div class="row">
+      <div class="row-label">Pretend your music app…</div>
+      <button id="start">Music starts</button>
+      <button id="ext">Skips on its own</button>
+      <button id="stop">Stops</button>
+    </div>
+    <div class="row">
+      <div class="row-label">Effects</div>
+      <button id="slow" aria-pressed="false">Slow ×4</button>
+    </div>
+
+    <p class="note"><b>When it shows:</b> as soon as any app plays music (Spotify, YouTube Music, the radio…) the card glitches into her left hand. Paused, it stays (dimmed, ⏵). Stopped, or paused for 10 minutes, it glitches away. Her left hand, because the notification cards sit on her right.</p>
+    <p class="note"><b>On it:</b> cover art, song and artist, a thin crimson progress bar, and ⏮ ⏯ ⏭. Swipe the card left = next song, right = previous.</p>
+    <p class="note"><b>Track changes:</b> every new song makes the card glitch (green / crimson bars, two quick steps). She comments now and then, at most once every 5 minutes in the app (every time here, so you can see it).</p>
+    <p class="note"><b>Needs:</b> Notification access, which Capri already asks for in setup (chat <b>notifs</b>). Chat <b>pause / play / next / previous</b> still work as before.</p>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const phone = $("phone"), cv = $("fx"), g = cv.getContext("2d");
+  const PINK = "#FF3C68", CRIMSON = "#BC002B", GREEN = "#00B144", STEP = 83;
+  // made-up songs; art is flat shapes in two colors
+  const SONGS = [
+    { t: "Night Drive", a: "Neon Static", len: 214, c: ["#3B1E5A", "#FF3C68"] },
+    { t: "Glass Rain", a: "Low Orbit", len: 187, c: ["#0E3B4A", "#8EF5ED"] },
+    { t: "Afterimage", a: "Vera Cruz", len: 241, c: ["#4A3A0E", "#F4ED75"] },
+    { t: "Hard Reset", a: "The Static Kids", len: 166, c: ["#0E4A22", "#00B144"] },
+  ];
+  let song = -1, pos = 0, playing = false, shown = false;
+
+  let vt = 0, last = performance.now(), speed = 1, queue = [], fxList = [];
+  const later = (ms, fn) => queue.push({ at: vt + ms, fn });
+  const effect = (dur, draw) => fxList.push({ at: vt, dur, draw });
+  const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const pick = (...a) => a[Math.floor(Math.random() * a.length)];
+  let W = 0, H = 0;
+  function resize() {
+    const r = phone.getBoundingClientRect(), D = Math.min(devicePixelRatio || 1, 2);
+    W = r.width; H = r.height; cv.width = Math.round(W * D); cv.height = Math.round(H * D); g.setTransform(D, 0, 0, D, 0, 0);
+  }
+  addEventListener("resize", resize);
+  const rel = el => { const p = phone.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - p.left, y: r.top - p.top, w: r.width, h: r.height }; };
+  function bars(step, I, seed, box) {
+    if (I <= 0) return;
+    const r = rng(step * 7919 + seed * 104729), n = Math.round(3 + 9 * I * r());
+    for (let i = 0; i < n; i++) {
+      const y = box.y + r() * box.h, h = H * (.003 + .018 * r() * r()), x0 = box.x + r() * box.w, l = W * (.05 + .25 * r());
+      g.fillStyle = r() < .55 ? GREEN : CRIMSON; g.fillRect(r() < .5 ? x0 - l : x0, y, l, h);
+    }
+  }
+  function glitch(el, then) {               // 2 steps of 83 ms: split, then half see-through, with bars
+    const s = Math.floor(Math.random() * 1e6), box = rel(el);
+    effect(2 * STEP, k => { const i = Math.floor(k / STEP); bars(i, [1, .5][i] || 0, s, box); });
+    el.classList.add("g1");
+    later(STEP, () => { el.classList.replace("g1", "g2"); then && then(); });
+    later(2 * STEP, () => el.classList.remove("g2"));
+  }
+  const say = t => { $("line").textContent = t; };
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+  function paint() {
+    const s = SONGS[song];
+    $("title").textContent = s.t; $("artist").textContent = s.a.toUpperCase() + " · " + fmt(s.len);
+    $("art").innerHTML = `<rect width="40" height="40" fill="${s.c[0]}"/><path d="M0 40 L40 8 L40 40 Z" fill="${s.c[1]}"/><rect x="6" y="6" width="10" height="10" fill="${s.c[1]}"/>`;
+    $("pp").textContent = playing ? "⏸" : "⏵";
+    $("player").classList.toggle("paused", !playing);
+    $("prog").style.width = (pos / s.len * 100) + "%";
+  }
+  function show() {
+    if (shown) return; shown = true;
+    const p = $("player"); p.hidden = false; paint(); glitch(p);
+    $("arm").setAttribute("d", "M24 72 L30 74 L14 112 L6 106 Z");     // her arm reaches out to hold it
+  }
+  function hide() {
+    if (!shown) return; shown = false;
+    glitch($("player"), () => { $("player").hidden = true; $("arm").setAttribute("d", "M24 72 L30 72 L28 128 L20 128 Z"); });
+  }
+  const LINES = [
+    s => `${s.t}? Bold choice.`, s => `New track. ${s.a}, huh.`, () => "Next. I'll allow it.",
+    s => `${s.t}. Turn it up.`, () => "Skipped already? Picky.",
+  ];
+  function change(to, why) {
+    song = (to + SONGS.length) % SONGS.length; pos = 0; playing = true;
+    if (!shown) { show(); say(`${SONGS[song].t}. Good, something to do.`); return; }
+    glitch($("player"), paint);
+    say(pick(...LINES)(SONGS[song]));
+  }
+
+  $("start").addEventListener("click", () => { if (song < 0) change(0); else { playing = true; show(); paint(); say("Back on. Finally."); } });
+  $("ext").addEventListener("click", () => { if (song < 0) change(0); else change(song + 1); });
+  $("stop").addEventListener("click", () => { playing = false; hide(); say(pick("Silence. I liked it better with music.", "Show's over.")); });
+  $("prev").addEventListener("click", () => change(song - 1));
+  $("next").addEventListener("click", () => change(song + 1));
+  $("pp").addEventListener("click", () => { playing = !playing; paint(); say(playing ? "And we're back." : pick("Paused. Dramatic.", "Pause. Fine.")); });
+  $("slow").addEventListener("click", () => { speed = speed === 1 ? .25 : 1; $("slow").setAttribute("aria-pressed", speed !== 1); });
+
+  // swipe the card: left = next, right = previous
+  let sw = null;
+  $("player").addEventListener("pointerdown", e => { if (!e.target.closest("button")) { sw = e.clientX; $("player").setPointerCapture(e.pointerId); } });
+  $("player").addEventListener("pointerup", e => {
+    if (sw === null) return; const dx = e.clientX - sw; sw = null;
+    if (dx < -40) change(song + 1); else if (dx > 40) change(song - 1);
+  });
+
+  function frame(now) {
+    const dt = Math.min(200, now - last); last = now; vt += dt * speed;
+    const due = queue.filter(q => q.at <= vt); queue = queue.filter(q => q.at > vt); due.forEach(q => q.fn());
+    if (playing && song >= 0) {
+      pos += dt / 1000;
+      if (pos >= SONGS[song].len) change(song + 1);
+      else if (shown) $("prog").style.width = (pos / SONGS[song].len * 100) + "%";
+    }
+    g.clearRect(0, 0, W, H);
+    fxList = fxList.filter(f => vt - f.at < f.dur);
+    for (const f of fxList) f.draw(vt - f.at);
+    requestAnimationFrame(frame);
+  }
+  $("dock").innerHTML = ["Phone", "Chat", "Camera", "Browser"].map(n => `<i class="icon" style="background:#5F7480">${n[0]}</i>`).join("");
+  resize(); requestAnimationFrame(frame);
+</script>

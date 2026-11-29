@@ -6,6 +6,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
 import io.github.kurtking514_byte.capricorn.ui.NotifCards
+import io.github.kurtking514_byte.capricorn.ui.NowPlaying
 
 /**
  * C5: tells home Capri when a new notification arrives, so she can react to it.
@@ -30,12 +31,14 @@ class CapriNotifListener : NotificationListenerService() {
         instance = this
         NotifCards.cancel = { key -> try { cancelNotification(key) } catch (e: Exception) { } }
         NotifCards.load(this, try { activeNotifications } catch (e: Exception) { null })
+        NowPlaying.start(this)                    // 5.6: the music card follows what's playing
     }
 
     override fun onListenerDisconnected() {
         if (instance === this) instance = null
         NotifCards.cancel = null
         NotifCards.clear()
+        NowPlaying.stop()
     }
 
     companion object {

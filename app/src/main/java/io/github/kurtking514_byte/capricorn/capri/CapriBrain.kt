@@ -233,6 +233,25 @@ class CapriBrain(private val context: Context) {
     fun widgetRemoved(): String = done(pick("Gone. One less thing on the wall.", "Ripped down. Don't miss it."), "smirk")
     fun widgetBigger(): String = done("Bigger. Subtle.", "smirk")
     fun widgetSmaller(): String = done("Smaller. Tidy.", "smirk")
+    // 5.6: the music card she holds
+    fun musicTrack(title: String, artist: String?, first: Boolean): String {
+        val t = title.take(28)
+        return (if (first) pick("$t. Good, something to do.", "Music. Finally, some taste. Maybe.", "Oh, $t. Go on then.")
+        else pick(
+            "$t? Bold choice.",
+            if (artist != null) "New track. ${artist.take(24)}, huh." else "New track. Let's hear it.",
+            "Next one. I'll allow it.",
+            "$t. Turn it up.",
+        )).also { mood = "smirk" }
+    }
+
+    fun musicTap(tap: io.github.kurtking514_byte.capricorn.ui.MusicTap, wasPlaying: Boolean): String = when (tap) {
+        io.github.kurtking514_byte.capricorn.ui.MusicTap.PLAY_PAUSE ->
+            if (wasPlaying) pick("Paused. Dramatic.", "Pause. Fine.") else pick("And we're back.", "Play. Vibe responsibly.")
+        io.github.kurtking514_byte.capricorn.ui.MusicTap.NEXT -> pick("Skipped already? Picky.", "Next. That one was mid.")
+        io.github.kurtking514_byte.capricorn.ui.MusicTap.PREVIOUS -> pick("Running it back.", "Again? Fine.")
+    }.also { mood = "smirk" }
+
     fun widgetKeep(): String = pick("Fine, keep it.", "Never mind? Typical.").also { mood = "shrug" }
 
     // 5.3: the vault (draw a V, unlock with the phone's own lock)

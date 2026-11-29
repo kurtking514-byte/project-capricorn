@@ -124,6 +124,7 @@ fun HomeScreen(
     bubbleTap: Boolean = false,                     // 5.1: her line names an app; tap the bubble to open it
     onBubbleTap: () -> Unit = {},
     onOpenNotif: (NotifCards.Card) -> Unit = {},    // 5.2: tap a notification card beside her
+    onMusic: (MusicTap) -> Unit = {},               // 5.6: the music card's buttons / swipes
     vaultApps: List<AppEntry> = emptyList(),         // 5.3: the hidden apps, shown while the vault is open
     onVaultOpen: (AppEntry) -> Unit = {},
     onVaultUnhide: (AppEntry) -> Unit = {},
@@ -263,6 +264,7 @@ fun HomeScreen(
                 bubbleTap = bubbleTap,
                 onBubbleTap = onBubbleTap,
                 onOpenNotif = onOpenNotif,
+                onMusic = onMusic,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
@@ -616,6 +618,7 @@ private fun CapriStage(
     bubbleTap: Boolean = false,
     onBubbleTap: () -> Unit = {},
     onOpenNotif: (NotifCards.Card) -> Unit = {},
+    onMusic: (MusicTap) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val poke by rememberUpdatedState(onPoke)
@@ -680,6 +683,17 @@ private fun CapriStage(
             onOpen = onOpenNotif,
             modifier = Modifier
                 .align(Alignment.CenterEnd)
+                .fillMaxWidth(0.42f)
+                .graphicsLayer { alpha = enter() },
+        )
+
+        // 5.6: the music card in her left hand (left side of the screen); gone while she's away
+        if (!CapriAway.away) MusicCard(
+            onPlayPause = { onMusic(MusicTap.PLAY_PAUSE) },
+            onNext = { onMusic(MusicTap.NEXT) },
+            onPrevious = { onMusic(MusicTap.PREVIOUS) },
+            modifier = Modifier
+                .align(androidx.compose.ui.BiasAlignment(-1f, 0.25f))
                 .fillMaxWidth(0.42f)
                 .graphicsLayer { alpha = enter() },
         )
