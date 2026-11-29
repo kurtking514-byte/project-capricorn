@@ -1,0 +1,416 @@
+<title>Capri Focus Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,400;0,600;0,800;1,900&family=JetBrains+Mono:wght@400;600&family=Russo+One&display=swap">
+<style>
+  /* Same single dark look as the other labs. Phone on the left (home screen over a stand-in wallpaper), controls on the right. */
+  :root {
+    color-scheme: dark;
+    --ink: #080E15; --crimson: #BC002B; --pink: #FF3C68; --green: #00B144; --cyan: #8EF5ED;
+    --acid: #F4ED75; --text: #E6F4F4; --dim: #7E949C; --line: #1B2E38; --purple: #3B1E5A; --void: #05080C;
+    --pane: rgba(12, 26, 34, .65);
+    --display: "Exo 2", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --russo: "Russo One", "Exo 2", system-ui, sans-serif;
+  }
+  html, body { height: 100%; }
+  body {
+    background: var(--ink); color: var(--text); font-family: var(--display);
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 20px 28px; box-sizing: border-box;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  @media (max-width: 760px) { .wrap { grid-template-columns: minmax(0, 1fr); } }
+  header { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-weight: 800; font-size: 20px; letter-spacing: .02em; text-transform: uppercase; }
+  h1 span { color: var(--pink); }
+  .step { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--acid); }
+
+  /* ---------- phone ---------- */
+  .phone {
+    position: relative; width: 100%; max-width: 100%; aspect-ratio: 9 / 19.5; border: 2px solid var(--line); overflow: hidden;
+    clip-path: polygon(0 14px, 14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px));
+    display: flex; flex-direction: column; padding: 30px 14px 14px; box-sizing: border-box; gap: 9px;
+    background: linear-gradient(180deg, #5DB7F2 0 30%, #8ACDF7 30% 52%, #C7E8FB 52% 70%, #3E8E4F 70% 82%, #2B6B3A 82%);
+    user-select: none; -webkit-user-select: none;
+  }
+  .cut { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
+  .cut2 { clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
+  .pane { background: var(--pane); }
+
+  .clock { padding: 8px 12px 8px; cursor: pointer; touch-action: none; }
+  .clock .top { display: flex; align-items: center; gap: 8px; font: 700 9px/1 var(--mono); letter-spacing: .3em; color: var(--acid); }
+  .clock .top i { flex: 1; height: 1px; background: var(--cyan); opacity: .4; }
+  .clock .top .dnd { color: var(--ink); background: var(--crimson); padding: 2px 4px; letter-spacing: .14em; }
+  .split3 { position: relative; display: inline-block; }
+  .split3 span { position: absolute; inset: 0; }
+  .split3 .r { color: var(--pink); transform: translate(-3px, 1px); }
+  .split3 .c { color: var(--cyan); transform: translate(3px, -1px); }
+  .split3 .w { position: relative; color: var(--text); }
+  .time { font: italic 900 52px/1 var(--display); letter-spacing: -1px; }
+  .clock.focus .top { color: var(--pink); }
+  .clock.focus .time .w { color: var(--pink); }
+  .clock.focus .time .r { color: var(--crimson); }
+  .drain { height: 4px; background: rgba(255, 255, 255, .12); margin-top: 6px; }
+  .drain b { display: block; height: 100%; background: var(--crimson); }
+  .sub { display: flex; justify-content: space-between; font: 600 9px/1 var(--mono); letter-spacing: .14em; color: var(--dim); margin-top: 5px; }
+  .clock.g1 { transform: translateX(3px); filter: drop-shadow(-3px 0 0 var(--green)) drop-shadow(3px 0 0 var(--crimson)); }
+  .clock.g2 { transform: translateX(-4px); opacity: .6; }
+
+  .lengths { display: flex; gap: 6px; }
+  .lengths button { flex: 1; font: 600 12px/1 var(--mono); letter-spacing: .1em; color: var(--text); background: var(--void); border: 1px solid var(--crimson); padding: 10px 0; cursor: pointer; }
+  .lengths button.apps { color: var(--acid); }
+  .lengths button:focus-visible { outline: 2px solid var(--acid); outline-offset: 2px; }
+
+  .stage { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; }
+  .bubble { position: relative; max-width: 90%; margin-bottom: 12px; }
+  .bbody { padding: 7px 14px 8px; border: 1px solid var(--cyan); }
+  .bubble b { display: block; font: 900 9px/1.2 var(--display); letter-spacing: .2em; color: var(--pink); }
+  .bubble p { margin: 2px 0 0; font: 600 14px/1.3 var(--display); min-height: 2.6em; }
+  .tail { position: absolute; left: 50%; bottom: -10px; width: 18px; height: 10px; transform: translateX(-50%); }
+  .fig { width: 40%; aspect-ratio: 1 / 2.1; cursor: pointer; }
+  .fig .crossed { display: none; }
+  .fig.guard .crossed { display: inline; }
+  .fig.guard .loose { display: none; }
+
+  .chat { display: flex; border: 1.5px solid var(--cyan); }
+  .chat input { flex: 1; min-width: 0; font: 14px var(--display); color: var(--text); background: none; border: 0; padding: 11px 12px; }
+  .chat input::placeholder { color: var(--dim); }
+  .chat input:focus-visible { outline: 2px solid var(--acid); outline-offset: -2px; }
+  .dock { display: flex; justify-content: space-around; padding: 9px 8px; border: 1px solid rgba(142, 245, 237, .5); }
+  .icon { width: 36px; height: 36px; display: grid; place-items: center; font: 400 14px/1 var(--russo); color: #0B0F14; font-style: normal; flex: none;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
+
+  /* pick sheet: which apps get blocked */
+  .sheet { position: absolute; left: 12px; right: 12px; top: 120px; bottom: 90px; z-index: 7; background: var(--void); border: 1.5px solid var(--crimson);
+    box-shadow: 5px 5px 0 var(--purple); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .shead { display: flex; justify-content: space-between; font: 600 10px/1 var(--mono); letter-spacing: .16em; }
+  .shead b { color: var(--pink); font-weight: 600; }
+  .shead span { color: var(--dim); }
+  .snote { font: 600 12px/1.4 var(--display); color: var(--text); margin: 0; padding-bottom: 8px; border-bottom: 2px solid var(--crimson); }
+  .snote::before { content: "CAPRI // "; color: var(--pink); font: 900 9px/1 var(--display); letter-spacing: .2em; }
+  .list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+  .list label { display: flex; align-items: center; gap: 10px; padding: 7px 2px; cursor: pointer; border-bottom: 1px solid var(--line); }
+  .list label .nm { flex: 1; font: 600 13px var(--display); }
+  .list label .tm { font: 600 10px var(--mono); letter-spacing: .08em; color: var(--dim); }
+  .list input { appearance: none; width: 18px; height: 18px; border: 1.5px solid var(--dim); margin: 0; flex: none; display: grid; place-items: center; }
+  .list input:checked { background: var(--crimson); border-color: var(--crimson); }
+  .list input:checked::after { content: ""; width: 8px; height: 4px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg) translate(1px, -1px); }
+  .list input:focus-visible { outline: 2px solid var(--acid); outline-offset: 2px; }
+  .go { font: 400 15px/1 var(--russo); letter-spacing: .08em; color: #000; background: var(--pink); border: 0; padding: 12px; cursor: pointer; }
+  .go:focus-visible { outline: 2px solid var(--acid); outline-offset: 2px; }
+
+  /* a blocked app on screen (stand-in) */
+  .appscr { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #0B0F14; font: 400 22px/1 var(--russo); }
+  .appscr small { font: 600 11px var(--mono); letter-spacing: .12em; color: rgba(0, 0, 0, .55); }
+  .appscr.g1 { transform: translateX(4px); filter: drop-shadow(-4px 0 0 var(--green)) drop-shadow(4px 0 0 var(--crimson)); }
+  .appscr.g2 { transform: translateX(-5px); opacity: .5; }
+  .mini { position: absolute; right: 14px; bottom: 90px; z-index: 10; display: flex; align-items: flex-end; gap: 6px; }
+  .mini .say { background: var(--void); border: 1px solid var(--crimson); color: var(--text); font: 600 13px/1.3 var(--display); padding: 7px 10px; max-width: 150px; }
+  .mini svg { width: 64px; height: 134px; }
+  .mini.g1 { transform: translateX(3px); filter: drop-shadow(-3px 0 0 var(--green)) drop-shadow(3px 0 0 var(--crimson)); }
+
+  canvas#fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
+
+  /* ---------- side ---------- */
+  .side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row-label { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); width: 100%; }
+  .side button {
+    font: 600 13px/1 var(--display); letter-spacing: .06em; text-transform: uppercase;
+    color: var(--text); background: #0C1A22; border: 1px solid var(--line); padding: 11px 14px; cursor: pointer;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  }
+  .side button[aria-pressed="true"] { background: var(--pink); color: #000; border-color: var(--pink); }
+  .side button:focus-visible { outline: 2px solid var(--acid); outline-offset: 2px; }
+  .why { font: 12px/1.6 var(--mono); color: var(--dim); margin: 0; padding: 10px 12px; background: #0C1A22; border: 1px solid var(--line); }
+  .why b { color: var(--text); font-weight: 600; }
+  .note { font-size: 13px; color: var(--dim); line-height: 1.5; margin: 0; }
+  .note b { color: var(--text); font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Capri <span>focus</span></h1>
+    <div class="step">Step 5.4 · she stands guard</div>
+  </header>
+
+  <div class="phone" id="phone">
+    <div class="clock pane cut" id="clock" role="button" tabindex="0" aria-label="Clock: hold to pick a focus length">
+      <div class="top"><span id="ctop">// LOCAL TIME</span><i></i><span class="dnd" id="dnd" hidden>DND</span></div>
+      <div class="time split3"><span class="r" id="t1">21:47</span><span class="c" id="t2">21:47</span><span class="w" id="t3">21:47</span></div>
+      <div id="fx2" hidden>
+        <div class="drain"><b id="bar" style="width:100%"></b></div>
+        <div class="sub"><span id="ends">ENDS 22:12</span><span>NOW 21:47</span></div>
+      </div>
+    </div>
+    <div class="lengths" id="lengths" hidden>
+      <button data-m="15">15</button><button data-m="25">25</button><button data-m="45">45</button><button data-m="60">60</button><button class="apps" id="editApps">APPS</button>
+    </div>
+
+    <div class="stage">
+      <div class="bubble" id="bubble"><div class="bbody pane cut"><b>CAPRI //</b><p id="line">Hold the clock. Or type "focus 25". Let's see if you last.</p></div>
+        <svg class="tail" viewBox="0 0 18 10" aria-hidden="true"><path d="M0 0 L18 0 L9 10 Z" fill="rgb(12,26,34)" fill-opacity=".65"/><path d="M0 0 L9 10 L18 0" fill="none" stroke="var(--cyan)" stroke-width="1"/></svg>
+      </div>
+      <!-- original stand-in figure, flat shapes; "guard" = arms folded across the chest -->
+      <svg class="fig" id="fig" viewBox="0 0 100 210" aria-hidden="true">
+        <path d="M22 40 Q50 -6 78 40 L84 98 L68 80 L64 112 L36 112 L32 80 L16 98 Z" fill="#BC002B"/>
+        <rect x="34" y="30" width="32" height="36" fill="#F1D3C4"/>
+        <rect x="40" y="44" width="6" height="4" fill="#0B0F14"/><rect x="54" y="44" width="6" height="4" fill="#0B0F14"/>
+        <path d="M30 70 L70 70 L76 140 L24 140 Z" fill="#14202A"/>
+        <path d="M38 72 L62 72 L60 96 L40 96 Z" fill="#00B144"/>
+        <g class="loose"><path d="M24 72 L30 72 L28 128 L20 128 Z M70 72 L76 72 L80 128 L72 128 Z" fill="#0E151C"/></g>
+        <g class="crossed"><path d="M22 74 L30 72 L64 100 L58 108 Z M78 74 L70 72 L36 100 L42 108 Z" fill="#0E151C"/><rect x="34" y="98" width="32" height="8" fill="#0E151C"/></g>
+        <path d="M30 140 L48 140 L46 206 L34 206 Z M52 140 L70 140 L66 206 L54 206 Z" fill="#0E151C"/>
+      </svg>
+    </div>
+
+    <form class="chat pane cut2" id="chatForm"><input id="chat" type="text" placeholder="Talk to Capri…" autocomplete="off" aria-label="Chat with Capri"></form>
+    <div class="dock pane cut2" id="dock"></div>
+
+    <div class="sheet" id="sheet" hidden>
+      <div class="shead"><b>BLOCK THESE //</b><span id="scount"></span></div>
+      <p class="snote">Pre-ticked: whatever eats your day. Untick what you actually need.</p>
+      <div class="list" id="list"></div>
+      <button class="go" id="go">START 25 MIN</button>
+    </div>
+    <div class="appscr" id="appscr" hidden></div>
+    <div class="mini" id="mini" hidden><div class="say" id="miniSay">Nope.</div>
+      <svg viewBox="0 0 100 210" aria-hidden="true">
+        <path d="M22 40 Q50 -6 78 40 L84 98 L68 80 L64 112 L36 112 L32 80 L16 98 Z" fill="#BC002B"/>
+        <rect x="34" y="30" width="32" height="36" fill="#F1D3C4"/>
+        <rect x="40" y="44" width="6" height="4" fill="#0B0F14"/><rect x="54" y="44" width="6" height="4" fill="#0B0F14"/>
+        <path d="M30 70 L70 70 L76 140 L24 140 Z" fill="#14202A"/><path d="M38 72 L62 72 L60 96 L40 96 Z" fill="#00B144"/>
+        <path d="M22 74 L30 72 L64 100 L58 108 Z M78 74 L70 72 L36 100 L42 108 Z" fill="#0E151C"/>
+        <path d="M30 140 L48 140 L46 206 L34 206 Z M52 140 L70 140 L66 206 L54 206 Z" fill="#0E151C"/>
+      </svg>
+    </div>
+    <canvas id="fx"></canvas>
+  </div>
+
+  <div class="side">
+    <div class="row" id="bounces">
+      <div class="row-label">When you open a blocked app</div>
+      <button data-b="hit" aria-pressed="true">A · Red hit, home</button>
+      <button data-b="mini" aria-pressed="false">B · She appears over it</button>
+    </div>
+    <div class="row">
+      <div class="row-label">Try to cheat (while focus is on)</div>
+      <button data-open="Video">Open Video from recents</button>
+      <button data-open="Social">Tap a Social notification</button>
+      <button data-open="Maps">Open Maps (not blocked)</button>
+    </div>
+    <div class="row">
+      <div class="row-label">Time</div>
+      <button id="fast" aria-pressed="false">Speed ×60</button>
+      <button id="skip">Skip to the end</button>
+      <button id="slow" aria-pressed="false">Effects slow ×4</button>
+    </div>
+    <p class="why" id="state"></p>
+
+    <p class="note"><b>Starting:</b> hold the clock for the lengths (15 / 25 / 45 / 60, APPS edits the list), type <b>focus 25</b>, <b>focus 1h</b> or just <b>focus</b> (25 min) in chat, or give "focus" to one of the empty-screen gestures on the Gestures screen. The first time, she shows the list of apps to block.</p>
+    <p class="note"><b>The list:</b> she pre-ticks the apps you spend 30+ minutes a day on (from Usage access, last 7 days). She never pre-ticks Phone, Messages, Clock, Music, Maps or Calendar. Your ticks are saved; chat <b>focus apps</b> or APPS changes them.</p>
+    <p class="note"><b>While it's on:</b> the clock counts down in crimson with a draining bar, Do Not Disturb is on (if you allowed DND access), and she stands guard with arms crossed: no idle moves, her own lines when you poke her.</p>
+    <p class="note"><b>Guard:</b> open a blocked app any way at all (recents, a notification, a link) and her overlay service catches it and sends you home. Needs her overlay (accessibility) service, which you already turned on for the mini Capri.</p>
+    <p class="note"><b>Stopping:</b> it ends by itself with a red hit and her verdict (she counts every time you tried). To quit early: chat <b>focus off</b> or hold the clock again. She'll have something to say about it.</p>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const phone = $("phone"), cv = $("fx"), g = cv.getContext("2d");
+  const PINK = "#FF3C68", CRIMSON = "#BC002B", GREEN = "#00B144", STEP = 83;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // made-up week of screen time (average minutes a day)
+  const APPS = [
+    { n: "Video", c: "#B98CFF", m: 130 }, { n: "Social", c: "#FF9AB0", m: 85 }, { n: "Chat", c: "#8EF5ED", m: 50, safe: 1 },
+    { n: "Games", c: "#FFD25A", m: 48 }, { n: "Shorts", c: "#FF6B4A", m: 41 }, { n: "Music", c: "#3DDC84", m: 35, safe: 1 },
+    { n: "News", c: "#E6F4F4", m: 22 }, { n: "Mail", c: "#4FC3FF", m: 18 }, { n: "Maps", c: "#F4ED75", m: 12, safe: 1 },
+    { n: "Camera", c: "#7EE0C3", m: 6 },
+  ];
+  const DOCK = ["Phone", "Chat", "Camera", "Browser"];
+  let blocked = null;                  // null = never picked yet
+  let bounce = "hit", lastLen = 25;
+  let focus = null;                    // { len, left (ms), tries }
+  let timeScale = 1;
+
+  // ---------- clocks ----------
+  let vt = 0, last = performance.now(), speed = 1, queue = [], fxList = [];
+  const later = (ms, fn) => queue.push({ at: vt + ms, fn });
+  const effect = (dur, draw) => fxList.push({ at: vt, dur, draw });
+  const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const pick = (...a) => a[Math.floor(Math.random() * a.length)];
+  const seedNow = () => Math.floor(Math.random() * 1e6);
+  let W = 0, H = 0;
+  function resize() {
+    const r = phone.getBoundingClientRect(), D = Math.min(devicePixelRatio || 1, 2);
+    W = r.width; H = r.height; cv.width = Math.round(W * D); cv.height = Math.round(H * D); g.setTransform(D, 0, 0, D, 0, 0);
+  }
+  addEventListener("resize", resize);
+  const rel = el => { const p = phone.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - p.left, y: r.top - p.top, w: r.width, h: r.height }; };
+
+  function bars(step, I, seed, box) {
+    if (I <= 0) return;
+    const r = rng(step * 7919 + seed * 104729), n = Math.round(3 + 9 * I * r());
+    for (let i = 0; i < n; i++) {
+      const y = box.y + r() * box.h, h = H * (.003 + .018 * r() * r()), x0 = box.x + r() * box.w, l = W * (.05 + .25 * r());
+      g.fillStyle = r() < .55 ? GREEN : CRIMSON; g.fillRect(r() < .5 ? x0 - l : x0, y, l, h);
+    }
+  }
+  const barSteps = (box, levels) => { const s = seedNow(); effect(levels.length * STEP, k => { const i = Math.floor(k / STEP); bars(i, levels[i] || 0, s, box); }); };
+  function commandHit() {           // C3: full crimson 70 ms, gap 40 ms, slash 60 ms
+    const s = seedNow();
+    effect(170, k => {
+      g.globalAlpha = reduced ? .35 : 1; g.fillStyle = PINK;
+      if (k < 70) g.fillRect(0, 0, W, H);
+      else if (k >= 110) {
+        const r = rng(s), y = H * (.3 + .4 * r()), bw = H * (.08 + .1 * r()), ang = (r() - .5) * 1.2;
+        g.save(); g.translate(W / 2, y); g.rotate(ang);
+        g.beginPath(); g.moveTo(-W, -bw / 2); g.lineTo(W, -bw / 2 + bw * .25); g.lineTo(W, bw / 2 - bw * .35); g.lineTo(-W, bw / 2); g.fill(); g.restore();
+      }
+      g.globalAlpha = 1;
+    });
+  }
+  function glitch(el, cls = ["g1", "g2"]) {          // 2 steps of 83 ms + bars over it
+    barSteps(rel(el), [1, .5]);
+    el.classList.add(cls[0]);
+    later(STEP, () => el.classList.replace(cls[0], cls[1]));
+    later(STEP * 2, () => el.classList.remove(cls[1]));
+  }
+
+  const say = t => { $("line").textContent = t; };
+  const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+  const clockAt = addMin => { const m = 21 * 60 + 47 + addMin; return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+
+  function renderClock() {
+    const on = !!focus;
+    $("clock").classList.toggle("focus", on);
+    $("fx2").hidden = !on; $("dnd").hidden = !on;
+    $("ctop").textContent = on ? "// FOCUS" : "// LOCAL TIME";
+    const txt = on ? fmt(focus.left) : "21:47";
+    for (const id of ["t1", "t2", "t3"]) $(id).textContent = txt;
+    if (on) {
+      $("bar").style.width = (focus.left / (focus.len * 60000) * 100) + "%";
+      $("ends").textContent = "ENDS " + clockAt(focus.len);
+    }
+    $("state").innerHTML = on
+      ? `<b>Focus on:</b> ${fmt(focus.left)} left of ${focus.len} min · tries: ${focus.tries}<br>Blocked: ${blocked.join(", ") || "nothing"}`
+      : `<b>Focus off.</b> Blocked list: ${blocked ? blocked.join(", ") || "nothing ticked" : "not picked yet (she'll ask)"}`;
+  }
+
+  // ---------- starting ----------
+  function askOrStart(len) {
+    $("lengths").hidden = true; lastLen = len;
+    if (!blocked) { openSheet(len); say("First time? Here's what eats your day. Tick the guilty ones."); return; }
+    start(len);
+  }
+  function openSheet(len) {
+    const pre = blocked || APPS.filter(a => a.m >= 30 && !a.safe).map(a => a.n);
+    $("list").innerHTML = APPS.map(a => `<label><input type="checkbox" value="${a.n}" ${pre.includes(a.n) ? "checked" : ""}>
+      <i class="icon" style="background:${a.c}">${a.n[0]}</i><span class="nm">${a.n}</span><span class="tm">${a.m >= 60 ? Math.floor(a.m / 60) + " H " + a.m % 60 + " M" : a.m + " M"} / DAY</span></label>`).join("");
+    const count = () => $("scount").textContent = $("list").querySelectorAll("input:checked").length + " BLOCKED";
+    $("list").querySelectorAll("input").forEach(i => i.addEventListener("change", count)); count();
+    $("go").textContent = len ? `START ${len} MIN` : "SAVE";
+    $("go").onclick = () => {
+      blocked = [...$("list").querySelectorAll("input:checked")].map(i => i.value);
+      $("sheet").hidden = true;
+      if (len) start(len); else { say(`Saved. ${blocked.length} on the naughty list.`); renderClock(); }
+    };
+    $("sheet").hidden = false;
+  }
+  function start(len) {
+    if (focus) { say(`Already on. ${fmt(focus.left)} to go.`); return; }
+    focus = { len, left: len * 60000, tries: 0 };
+    commandHit();
+    later(110, () => { glitch($("clock")); renderClock(); $("fig").classList.add("guard"); });
+    say(pick(`${len} minutes. I'm watching.`, `${len} minutes. Phone down, brain on.`, `Clock's running. Don't make me come over there.`));
+  }
+  function stop(early) {
+    if (!focus) { say("Focus isn't even on. Relax."); return; }
+    const f = focus; focus = null;
+    commandHit();
+    later(110, () => { glitch($("clock")); renderClock(); $("fig").classList.remove("guard"); });
+    const doneMin = Math.floor((f.len * 60000 - f.left) / 60000);
+    if (early) say(pick(`Quitting at ${doneMin} minutes? Fine. I'll remember.`, `${doneMin} out of ${f.len}. Weak, but okay.`));
+    else if (f.tries === 0) say(pick(`Done. ${f.len} minutes, zero slips. Who are you?`, `${f.len} minutes clean. I'm almost impressed.`));
+    else say(`Done. You tried to sneak out ${f.tries} time${f.tries > 1 ? "s" : ""}. I counted.`);
+  }
+
+  // hold the clock = lengths (or quit early while focus is on)
+  let holdT = null;
+  $("clock").addEventListener("pointerdown", () => { holdT = setTimeout(() => { holdT = null; if (focus) stop(true); else { $("lengths").hidden = false; say("How long can you last?"); } }, 500); });
+  const cancelHold = () => { if (holdT) { clearTimeout(holdT); holdT = null; } };
+  $("clock").addEventListener("pointerup", cancelHold); $("clock").addEventListener("pointerleave", cancelHold);
+  $("clock").addEventListener("keydown", e => { if (e.key === "Enter") { if (focus) stop(true); else $("lengths").hidden = !$("lengths").hidden; } });
+  $("clock").addEventListener("contextmenu", e => e.preventDefault());
+  $("lengths").querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => askOrStart(+b.dataset.m)));
+  $("editApps").addEventListener("click", () => { $("lengths").hidden = true; openSheet(0); say("Edit the naughty list."); });
+
+  // chat
+  $("chatForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const t = $("chat").value.trim().toLowerCase(); $("chat").value = "";
+    let m;
+    if (/^focus\s+(off|stop|end)$/.test(t)) stop(true);
+    else if (t === "focus apps") { openSheet(0); say("Edit the naughty list."); }
+    else if ((m = t.match(/^focus(?:\s+(\d+)\s*(m|min|mins|minutes|h|hr|hour|hours)?)?$/))) {
+      const n = m[1] ? +m[1] * (/^h/.test(m[2] || "") ? 60 : 1) : 25;
+      if (n < 1 || n > 240) say("1 minute to 4 hours. Pick a real number."); else askOrStart(n);
+    } else if (t) say("This lab only knows focus. Try \"focus 25\".");
+  });
+
+  // poke her
+  $("fig").addEventListener("click", () => say(focus ? pick("Eyes on your work.", "I'm on duty. Shoo.", `${fmt(focus.left)} left. Back to it.`) : pick("Poke. Wow. Productive.", "Bored? Try focus.")));
+
+  // ---------- cheating ----------
+  document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => {
+    const a = APPS.find(x => x.n === b.dataset.open) || { n: b.dataset.open, c: "#ccc" };
+    const s = $("appscr");
+    s.style.background = a.c; s.innerHTML = `${a.n.toUpperCase()}<small>(stand-in for the real app)</small>`; s.hidden = false;
+    const isBlocked = focus && blocked.includes(a.n);
+    if (!isBlocked) {
+      say(focus ? `${a.n}? Fine, that one's allowed.` : "Focus is off. Go wild.");
+      later(1200, () => { s.hidden = true; }); return;
+    }
+    focus.tries++; renderClock();
+    const line = pick(`Nope. ${fmt(focus.left)} left. Put it down.`, `${a.n}? During focus? Cute.`, `Caught you. Back to work.`);
+    if (bounce === "hit") {
+      later(250, () => { commandHit(); s.classList.add("g1"); barSteps(rel(s), [1, .6]); });
+      later(250 + STEP, () => s.classList.replace("g1", "g2"));
+      later(250 + STEP * 2, () => { s.classList.remove("g2"); s.hidden = true; say(line); });
+    } else {
+      later(250, () => { $("miniSay").textContent = line; const mi = $("mini"); mi.hidden = false; mi.classList.add("g1"); barSteps(rel(mi), [1]); later(STEP, () => mi.classList.remove("g1")); });
+      later(1400, () => { commandHit(); $("mini").hidden = true; s.classList.add("g1"); barSteps(rel(s), [1, .6]); });
+      later(1400 + STEP, () => s.classList.replace("g1", "g2"));
+      later(1400 + STEP * 2, () => { s.classList.remove("g2"); s.hidden = true; say(pick("Told you.", "Home. Stay.")); });
+    }
+  }));
+  document.querySelectorAll("[data-b]").forEach(b => b.addEventListener("click", () => {
+    bounce = b.dataset.b; document.querySelectorAll("[data-b]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  }));
+  $("fast").addEventListener("click", () => { timeScale = timeScale === 1 ? 60 : 1; $("fast").setAttribute("aria-pressed", timeScale !== 1); });
+  $("skip").addEventListener("click", () => { if (focus) focus.left = 1500; else say("Nothing to skip. Start focus first."); });
+  $("slow").addEventListener("click", () => { speed = speed === 1 ? .25 : 1; $("slow").setAttribute("aria-pressed", speed !== 1); });
+
+  // ---------- frame ----------
+  let lastShown = "";
+  function frame(now) {
+    const dt = Math.min(200, now - last); last = now;
+    vt += dt * speed;
+    const due = queue.filter(q => q.at <= vt); queue = queue.filter(q => q.at > vt); due.forEach(q => q.fn());
+    if (focus) {
+      focus.left -= dt * timeScale;
+      if (focus.left <= 0) { focus.left = 0; stop(false); }
+      else { const s = fmt(focus.left); if (s !== lastShown) { lastShown = s; renderClock(); } }
+    }
+    g.clearRect(0, 0, W, H);
+    fxList = fxList.filter(f => vt - f.at < f.dur);
+    for (const f of fxList) f.draw(vt - f.at);
+    requestAnimationFrame(frame);
+  }
+  $("dock").innerHTML = DOCK.map(n => `<i class="icon" style="background:#5F7480">${n[0]}</i>`).join("");
+  resize(); renderClock(); requestAnimationFrame(frame);
+</script>
