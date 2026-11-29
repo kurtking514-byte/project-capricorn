@@ -133,6 +133,7 @@ fun HomeScreen(
     onFocusApps: () -> Unit = {},
     onFocusAsk: () -> Unit = {},                    // 5.4: the length row just opened (her line)
     onFocusTick: () -> Unit = {},                   // 5.4: the countdown reached zero
+    onWidgets: () -> Unit = {},                     // 5.5: straight swipe right = widget page
 ) {
     val openDrawer by rememberUpdatedState(onOpenDrawer)
     val keyboard = LocalSoftwareKeyboardController.current
@@ -220,7 +221,8 @@ fun HomeScreen(
             .trackGaze()                                 // she looks toward wherever you touch
             // straight swipe up = app list; any other one-finger stroke on the empty screen = a letter (3.5)
             .homeStrokes(onDrawer = { if (!Vault.isOpen) openDrawer() }, onLetter = onLetter, onDoubleTap = onDoubleTapEmpty,
-                onTwoFingerDown = onTwoFingerDown, onTwoFingerHold = onTwoFingerHold)
+                onTwoFingerDown = onTwoFingerDown, onTwoFingerHold = onTwoFingerHold,
+                onSwipeRight = { if (!Vault.isOpen) onWidgets() })
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

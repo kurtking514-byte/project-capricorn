@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -76,6 +77,13 @@ import kotlinx.coroutines.withContext
 import io.github.kurtking514_byte.capricorn.capri.Suggest
 import io.github.kurtking514_byte.capricorn.ui.NotifCards
 import io.github.kurtking514_byte.capricorn.ui.Vault
+import io.github.kurtking514_byte.capricorn.ui.Widgets
+import io.github.kurtking514_byte.capricorn.ui.WidgetPage
+import io.github.kurtking514_byte.capricorn.ui.WidgetAction
+import io.github.kurtking514_byte.capricorn.ui.PageSwitchBars
+import io.github.kurtking514_byte.capricorn.ui.pageLayer
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
 import io.github.kurtking514_byte.capricorn.capri.Focus
 import io.github.kurtking514_byte.capricorn.ui.FocusPick
 import android.app.KeyguardManager
@@ -125,6 +133,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         when (val req = brain.consumeRequest()) {
+            "widgets" -> { brain.consumeActed(); addWidget(); return }                   // 5.5
             "focus", "focusOff", "focusApps" -> {                                          // 5.4
                 brain.consumeActed()
                 when (req) {
@@ -346,6 +355,8 @@ class MainActivity : ComponentActivity() {
         dockKeys = prefs.dock()
         hidden = prefs.hidden()
         Focus.init(this)                           // 5.4
+        Widgets.init(this)                         // 5.5
+        widgetHost = AppWidgetHost(this, WIDGET_HOST_ID)
         Focus.listeners += focusChanged
         AppGrab.onHover = { over -> if (over) say(brain.grabHover()) }
         AppGrab.onDrop = { say(brain.grab(it.label)) }
@@ -363,7 +374,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CapriTheme {
                 // A launcher never "goes back" past home; back just closes the drawer.
-                BackHandler { if (Vault.isOpen) Vault.close() else if (focusPickFor != null) focusPickFor = null else if (setupOpen) closeSetup(true) else if (gesturesOpen) gesturesOpen = false else if (classesOpen) classesOpen = false else drawerOpen = false }
+                BackHandler { if (Vault.isOpen) Vault.close() else if (Widgets.open) closeWidgets() else if (focusPickFor != null) focusPickFor = null else if (setupOpen) closeSetup(true) else if (gesturesOpen) gesturesOpen = false else if (classesOpen) classesOpen = false else drawerOpen = false }
 
                 val byKey = remember(apps) { apps.associateBy { it.key } }
                 val dockApps = remember(byKey, dockKeys) { dockKeys.mapNotNull { byKey[it] } }
@@ -375,6 +386,9 @@ class MainActivity : ComponentActivity() {
                 }
 
                 Box(Modifier.fillMaxSize()) {
+                    // 5.5: home and the widget page swap with a glitch; home stays composed (hidden) while the page shows
+                    val homeLayer = pageLayer(isPage = false)
+                    Box(homeLayer ?: Modifier.graphicsLayer { alpha = 0f }) {
                     HomeScreen(
                         apps = apps,
                         dockApps = dockApps,
@@ -435,6 +449,7 @@ class MainActivity : ComponentActivity() {
                         onFocusApps = { openFocusPick(0) },
                         onFocusAsk = { say(brain.focusLengths()) },
                         onFocusTick = ::focusTimeUp,
+                        onWidgets = ::openWidgets,
                         bubbleTap = bubbleApp != null,
                         onBubbleTap = {
                             bubbleApp?.let { app ->
@@ -444,6 +459,21 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                     )
+                    }
+                    pageLayer(isPage = true)?.let { layer ->
+                        WidgetPage(
+                            host = widgetHost,
+                            skin = skin,
+                            line = capriLine,
+                            onSubmit = { say(brain.respond(it, apps, ::launchSoon) { drawerOpen = true }) },
+                            onClose = ::closeWidgets,
+                            onHover = { say(brain.grabHover()) },
+                            onDrop = { w -> say(brain.widgetDropped(widgetLabel(w.id))) },
+                            onAction = ::widgetAction,
+                            modifier = layer,
+                        )
+                    }
+                    PageSwitchBars()
                     AnimatedVisibility(
                         visible = drawerOpen,
                         enter = EnterTransition.None,                              // 3.8: snaps in, rows get struck
@@ -505,7 +535,13 @@ class MainActivity : ComponentActivity() {
         refreshNow(name = !unlocked && !caught)             // 5.1: NOW row, and maybe she names the top pick
     }
 
+    override fun onStart() {
+        super.onStart()
+        runCatching { widgetHost.startListening() }   // 5.5: widgets update while Capri is on screen
+    }
+
     override fun onStop() {
+        runCatching { widgetHost.stopListening() }
         Vault.lockNow()                           // 5.3: every visit to the vault needs the unlock again
         super.onStop()
     }
@@ -520,6 +556,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         Vault.lockNow()
+        if (Widgets.open) Widgets.show(false)     // 5.5: Home = back to the home screen
         drawerOpen = false
         classesOpen = false
         gesturesOpen = false
@@ -652,6 +689,120 @@ class MainActivity : ComponentActivity() {
      * Capri never sees any of it. With no screen lock at all it opens anyway and she nags you.
      * On success: red command hit, the vault snaps in 110 ms later (during the hit's gap).
      */
+    // ---- 5.5 widgets ----
+
+    private lateinit var widgetHost: AppWidgetHost
+    private val widgetManager by lazy { AppWidgetManager.getInstance(this) }
+    private var pendingWidget = -1
+
+    private fun openWidgets() {
+        if (Widgets.open) return
+        Widgets.show(true)
+        drawerOpen = false
+        window.decorView.postDelayed({ say(brain.widgetsPage(Widgets.list.size)) }, 83)
+    }
+
+    private fun closeWidgets() {
+        if (!Widgets.open) return
+        Widgets.show(false)
+        window.decorView.postDelayed({ say(brain.widgetsBack()) }, 83)
+    }
+
+    private fun widgetLabel(id: Int): String? = widgetManager.getAppWidgetInfo(id)?.loadLabel(packageManager)
+
+    // Android's own widget list. It binds the widget itself; if it hands back a provider instead,
+    // Capri asks to bind it (Android's "allow Capri to create widgets" the first time).
+    private val pickWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val id = r.data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidget) ?: pendingWidget
+        if (r.resultCode != RESULT_OK || id == -1) { dropPendingWidget(); return@registerForActivityResult }
+        pendingWidget = id
+        if (widgetManager.getAppWidgetInfo(id) == null) {
+            @Suppress("DEPRECATION")
+            val provider = r.data?.getParcelableExtra<android.content.ComponentName>(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER)
+            if (provider == null) { dropPendingWidget(); return@registerForActivityResult }
+            if (!widgetManager.bindAppWidgetIdIfAllowed(id, provider)) {
+                bindWidget.launch(Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, provider))
+                return@registerForActivityResult
+            }
+        }
+        configureOrPlace(id)
+    }
+
+    private val bindWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        if (r.resultCode == RESULT_OK) configureOrPlace(pendingWidget) else dropPendingWidget()
+    }
+
+    /** Chat "widgets": the page comes in, then Android's widget list. */
+    private fun addWidget() {
+        openWidgets()
+        if (pendingWidget != -1) dropPendingWidget(quiet = true)
+        val id = widgetHost.allocateAppWidgetId()
+        pendingWidget = id
+        try {
+            pickWidget.launch(Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+            window.decorView.postDelayed({ say(brain.widgetPick()) }, 120)
+        } catch (e: Exception) {
+            dropPendingWidget(quiet = true)
+            say(brain.widgetNoPicker())
+        }
+    }
+
+    private fun configureOrPlace(id: Int) {
+        val info = widgetManager.getAppWidgetInfo(id) ?: run { dropPendingWidget(); return }
+        if (info.configure != null) {
+            try {
+                widgetHost.startAppWidgetConfigureActivityForResult(this, id, 0, REQ_WIDGET_CONFIGURE, null)
+                return
+            } catch (e: Exception) { /* no setup screen after all: just place it */ }
+        }
+        placeWidget(id)
+    }
+
+    @Deprecated("Needed for AppWidgetHost.startAppWidgetConfigureActivityForResult")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_WIDGET_CONFIGURE) return
+        if (resultCode == RESULT_OK && pendingWidget != -1) placeWidget(pendingWidget) else dropPendingWidget()
+    }
+
+    private fun placeWidget(id: Int) {
+        pendingWidget = -1
+        val info = widgetManager.getAppWidgetInfo(id)
+        val minDp = (info?.minHeight ?: 0) / resources.displayMetrics.density
+        val rows = kotlin.math.ceil((minDp + 12f) / 72f).toInt()
+        if (!Widgets.open) Widgets.show(true)
+        Widgets.add(id, rows)
+        Widgets.hit()                                   // the page's own red hit
+        say(brain.widgetAdded(widgetLabel(id)))
+        brain.consumeActed()
+    }
+
+    private fun dropPendingWidget(quiet: Boolean = false) {
+        if (pendingWidget != -1) runCatching { widgetHost.deleteAppWidgetId(pendingWidget) }
+        pendingWidget = -1
+        if (!quiet) say(brain.widgetCancel())
+    }
+
+    /** What you picked after dropping a widget onto her. */
+    private fun widgetAction(w: io.github.kurtking514_byte.capricorn.ui.PlacedWidget, a: WidgetAction) {
+        when (a) {
+            WidgetAction.BIGGER -> if (Widgets.resize(w.id, 1)) say(brain.widgetBigger().also { brain.consumeActed() })
+            WidgetAction.SMALLER -> if (Widgets.resize(w.id, -1)) say(brain.widgetSmaller().also { brain.consumeActed() })
+            WidgetAction.REMOVE -> {
+                Widgets.startLeaving(w.id)
+                window.decorView.postDelayed({
+                    Widgets.remove(w.id)
+                    runCatching { widgetHost.deleteAppWidgetId(w.id) }
+                    say(brain.widgetRemoved().also { brain.consumeActed() })
+                }, 166)
+            }
+            WidgetAction.CANCEL -> say(brain.widgetKeep())
+        }
+    }
+
     // ---- 5.4 focus mode ----
 
     private val focusHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -742,6 +893,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+/** 5.5: Capri's widget host id, and the request code for a widget's own setup screen. */
+private const val WIDGET_HOST_ID = 0x0CA9
+private const val REQ_WIDGET_CONFIGURE = 0x0C51
 
 /** 3.6: the screen locks this long after the double-tap, so the red hit and her glitch-out show. */
 private const val LOCK_AFTER_MS = 320L

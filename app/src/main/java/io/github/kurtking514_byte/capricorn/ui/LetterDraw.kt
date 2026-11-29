@@ -85,7 +85,7 @@ private val BREAK_BARS = floatArrayOf(0.9f, 0.55f, 0.25f)
  */
 fun Modifier.homeStrokes(
     onDrawer: () -> Unit, onLetter: (Char?) -> Unit, onDoubleTap: () -> Unit, onTwoFingerDown: () -> Unit,
-    onTwoFingerHold: () -> Unit,
+    onTwoFingerHold: () -> Unit, onSwipeRight: () -> Unit = {},
 ): Modifier = pointerInput(Unit) {
     // 3.6: two taps on the empty screen, close in time and place = double-tap
     var lastTapAt = 0L
@@ -167,6 +167,12 @@ fun Modifier.homeStrokes(
         if (Gestures.on(Gesture.SWIPE_UP) && dy < -100.dp.toPx() && abs(dx) < abs(dy) * 0.4f && length < abs(dy) * 1.25f) {
             LetterDraw.cancel()
             onDrawer()
+            return@awaitEachGesture
+        }
+        // 5.5: a straight swipe right on the empty screen = the widget page
+        if (canDraw && Gestures.on(Gesture.SWIPE_RIGHT) && dx > 100.dp.toPx() && abs(dy) < dx * 0.4f && length < dx * 1.25f) {
+            LetterDraw.cancel()
+            onSwipeRight()
             return@awaitEachGesture
         }
         if (!canDraw || !Gestures.on(Gesture.LETTER)) { LetterDraw.cancel(); return@awaitEachGesture }

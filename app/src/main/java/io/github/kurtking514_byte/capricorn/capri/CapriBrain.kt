@@ -34,7 +34,7 @@ class CapriBrain(private val context: Context) {
      * 3.9d/e, 3.12: a job for MainActivity hidden in the last reply ("gestures" = settings screen) ("classes" = week grid, "askLocation" =
      * ask for rough location, "fetchWeather" = fetch and report). Returned once; she then wears a smirk.
      */
-    fun consumeRequest(): String? = mood.takeIf { it in setOf("classes", "askLocation", "fetchWeather", "gestures", "askContacts", "pickContact", "setup", "focus", "focusOff", "focusApps") }?.also { mood = "smirk" }
+    fun consumeRequest(): String? = mood.takeIf { it in setOf("classes", "askLocation", "fetchWeather", "gestures", "askContacts", "pickContact", "setup", "focus", "focusOff", "focusApps", "widgets") }?.also { mood = "smirk" }
 
     /** 3.9e: what she says about the weather. */
     fun weatherLine(w: Weather.Info): String {
@@ -221,6 +221,20 @@ class CapriBrain(private val context: Context) {
         else -> done("Done. You tried to sneak out ${v.tries} time${if (v.tries > 1) "s" else ""}. I counted.", "smirk")
     }
 
+    // 5.5: widget page
+    fun widgetsPage(n: Int): String = if (n == 0) pick("Empty. Say \"widgets\" and I'll hang something up.", "Bare walls. Say \"widgets\".").also { mood = "shrug" }
+        else pick("My little gallery. Drag one onto me if it bugs you.", "Widgets. Shiny. Touch what you like.").also { mood = "smug" }
+    fun widgetsBack(): String = pick("Back so soon?", "Missed me already.").also { mood = "smirk" }
+    fun widgetPick(): String = pick("Pick one. Android's list, my wall.", "Go on, choose. I'll find a nail.").also { mood = "smug" }
+    fun widgetAdded(label: String?): String = done(pick("${label ?: "That"}, hung up. Happy?", "Up on the wall. Don't make it a habit."), "smirk")
+    fun widgetCancel(): String = pick("Nothing? Okay, window shopper.", "Changed your mind. Typical.").also { mood = "shrug" }
+    fun widgetNoPicker(): String = pick("Your phone won't show me its widget list. Rude.", "No widget list on this phone. Blame the maker.").also { mood = "annoyed" }
+    fun widgetDropped(label: String?): String = pick("${label ?: "That"}, huh? Your call.", "Got it. What's the plan?").also { mood = "smirk" }
+    fun widgetRemoved(): String = done(pick("Gone. One less thing on the wall.", "Ripped down. Don't miss it."), "smirk")
+    fun widgetBigger(): String = done("Bigger. Subtle.", "smirk")
+    fun widgetSmaller(): String = done("Smaller. Tidy.", "smirk")
+    fun widgetKeep(): String = pick("Fine, keep it.", "Never mind? Typical.").also { mood = "shrug" }
+
     // 5.3: the vault (draw a V, unlock with the phone's own lock)
     fun vaultAsk(): String = pick("Ooh. The secret stash. Prove it's you.", "V for vault. Thumb, please.").also { mood = "smug" }
     fun vaultOpen(n: Int): String = if (n == 0) pick("Empty. Nothing to hide? Boring.").also { mood = "shrug" }
@@ -399,6 +413,9 @@ class CapriBrain(private val context: Context) {
 
         // replay the boot animation (handled by MainActivity.say)
         if (t == "boot" || t == "reboot") return done("", "reboot")
+
+        // 5.5: add a widget (handled by MainActivity.say: Android's widget list)
+        if (t in setOf("widgets", "widget", "add widget", "add a widget", "add widgets", "new widget")) return done("", "widgets")
 
         // 5.4: focus mode (handled by MainActivity.say)
         if (t in setOf("focus off", "focus stop", "focus end", "stop focus", "end focus", "unfocus")) return done("", "focusOff")

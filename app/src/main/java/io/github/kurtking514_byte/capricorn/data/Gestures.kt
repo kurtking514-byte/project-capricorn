@@ -19,6 +19,7 @@ enum class Gesture(val group: String, val title: String, val what: String, val j
     HER_SWIPE("ON HER", "Swipe her sideways", "Sends her away (swipe again = back)"),
     LETTER("EMPTY SCREEN", "Draw a letter", "Opens an app starting with it"),
     SWIPE_UP("EMPTY SCREEN", "Swipe up", "App list"),
+    SWIPE_RIGHT("EMPTY SCREEN", "Swipe right", "Widget page"),
     DOUBLE_TAP("EMPTY SCREEN", "Double-tap", "", GestureJob.LOCK),
     TWO_DOWN("EMPTY SCREEN", "Two fingers down", "", GestureJob.FLASHLIGHT),
     TWO_HOLD("EMPTY SCREEN", "Two-finger hold", "", GestureJob.SCAN),
