@@ -1,0 +1,622 @@
+<title>Capri Vault Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,400;0,600;0,800;1,900&family=JetBrains+Mono:wght@400;600&family=Russo+One&display=swap">
+<style>
+  /* Same single dark look as the other labs. Phone on the left (home screen over a stand-in wallpaper), controls on the right. */
+  :root {
+    color-scheme: dark;
+    --ink: #080E15; --crimson: #BC002B; --pink: #FF3C68; --green: #00B144; --cyan: #8EF5ED;
+    --acid: #F4ED75; --text: #E6F4F4; --dim: #7E949C; --line: #1B2E38; --purple: #3B1E5A; --void: #05080C;
+    --pane: rgba(12, 26, 34, .65);
+    --display: "Exo 2", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --russo: "Russo One", "Exo 2", system-ui, sans-serif;
+  }
+  html, body { height: 100%; }
+  body {
+    background: var(--ink); color: var(--text); font-family: var(--display);
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 20px 28px; box-sizing: border-box;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  @media (max-width: 760px) { .wrap { grid-template-columns: minmax(0, 1fr); } }
+  header { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-weight: 800; font-size: 20px; letter-spacing: .02em; text-transform: uppercase; }
+  h1 span { color: var(--pink); }
+  .step { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--acid); }
+
+  /* ---------- phone ---------- */
+  .phone {
+    position: relative; width: 100%; max-width: 100%; aspect-ratio: 9 / 19.5; border: 2px solid var(--line); overflow: hidden;
+    clip-path: polygon(0 14px, 14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px));
+    display: flex; flex-direction: column; padding: 30px 14px 14px; box-sizing: border-box; gap: 9px;
+    background: linear-gradient(180deg, #5DB7F2 0 30%, #8ACDF7 30% 52%, #C7E8FB 52% 70%, #3E8E4F 70% 82%, #2B6B3A 82%);
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  .cut { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
+  .cut2 { clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
+  .pane { background: var(--pane); }
+
+  .clock { padding: 8px 12px 6px; }
+  .clock .top { display: flex; align-items: center; gap: 8px; font: 700 9px/1 var(--mono); letter-spacing: .3em; color: var(--acid); }
+  .clock .top i { flex: 1; height: 1px; background: var(--cyan); opacity: .4; }
+  .split3 { position: relative; display: inline-block; }
+  .split3 span { position: absolute; inset: 0; }
+  .split3 .r { color: var(--pink); transform: translate(-3px, 1px); }
+  .split3 .c { color: var(--cyan); transform: translate(3px, -1px); }
+  .split3 .w { position: relative; color: var(--text); }
+  .time { font: italic 900 52px/1 var(--display); letter-spacing: -1px; }
+
+  .stage { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; }
+  .bubble { position: relative; max-width: 90%; margin-bottom: 12px; }
+  .bbody { padding: 7px 14px 8px; border: 1px solid var(--cyan); }
+  .bubble b { display: block; font: 900 9px/1.2 var(--display); letter-spacing: .2em; color: var(--pink); }
+  .bubble p { margin: 2px 0 0; font: 600 14px/1.3 var(--display); min-height: 2.6em; }
+  .tail { position: absolute; left: 50%; bottom: -10px; width: 18px; height: 10px; transform: translateX(-50%); }
+  .fig { width: 40%; aspect-ratio: 1 / 2.1; }
+  /* her glitch out / in: 3 steps of 83 ms (with bars drawn over her on the canvas) */
+  .fig.g1 { transform: translateX(5px); filter: drop-shadow(-4px 0 0 var(--green)) drop-shadow(4px 0 0 var(--crimson)); }
+  .fig.g2 { transform: translateX(-4px); opacity: .6; filter: drop-shadow(3px 0 0 var(--green)); }
+  .fig.g3 { transform: translateX(2px); opacity: .3; }
+  .fig.gone { visibility: hidden; }
+
+  .chat { padding: 11px 12px; border: 1.5px solid var(--cyan); font: 14px var(--display); color: var(--dim); }
+  .dock { display: flex; justify-content: space-around; padding: 9px 8px; border: 1px solid rgba(142, 245, 237, .5); }
+  .icon { width: 36px; height: 36px; display: grid; place-items: center; font: 400 14px/1 var(--russo); color: #0B0F14; font-style: normal;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
+
+  canvas#fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
+  .open { position: absolute; inset: 0; display: grid; place-items: center; background: #0B0F14; color: var(--dim); font: 600 12px/1.6 var(--mono);
+    letter-spacing: .1em; z-index: 8; text-align: center; white-space: pre-line; cursor: pointer; padding: 20px; }
+  .open strong { color: var(--text); font: 400 22px/1.2 var(--russo); letter-spacing: .04em; }
+
+  /* ---------- the vault (3 looks) ---------- */
+  .vault { position: absolute; z-index: 6; }
+  .vhead { display: flex; justify-content: space-between; align-items: baseline; font: 600 10px/1 var(--mono); letter-spacing: .16em; }
+  .vhead b { color: var(--pink); font-weight: 600; }
+  .vhead span { color: var(--dim); }
+  .vgrid { display: grid; gap: 10px 6px; }
+  .tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px 5px; background: none; border: 0; color: var(--text); cursor: pointer; min-width: 0; }
+  .tile span { font: 10px/1.1 var(--display); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tile:focus-visible, .vclose:focus-visible, .vmenu button:focus-visible { outline: 2px solid var(--acid); outline-offset: 2px; }
+  .tile.wait { visibility: hidden; }
+  .tile.hit { background: var(--crimson); }
+  .tile.hit > * { visibility: hidden; }
+  .tile.split, .vault.split { transform: translateX(2px); filter: drop-shadow(-3px 0 0 var(--green)) drop-shadow(3px 0 0 var(--crimson)); }
+  .tile.split2, .vault.split2 { transform: translateX(-3px); opacity: .5; }
+  .vempty { font: 600 11px/1.6 var(--mono); letter-spacing: .12em; color: var(--dim); text-align: center; padding: 14px 6px; }
+  .vempty b { color: var(--text); font-weight: 600; }
+
+  /* A: readout panel under the clock (like the status scan) */
+  .v-panel { left: 14px; right: 14px; background: var(--void); border: 1.5px solid var(--crimson); box-shadow: 5px 5px 0 var(--purple); padding: 10px 10px 8px; display: flex; flex-direction: column; gap: 8px; }
+  .v-panel .vgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  /* B: she steps aside and the apps were behind her */
+  .v-behind { display: flex; flex-direction: column; gap: 6px; }
+  .v-behind .vhead { padding: 0 4px; text-shadow: 0 1px 0 #000; }
+  .v-behind .vgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .v-behind .tile { background: var(--void); border: 1px solid var(--crimson); }
+  .v-behind .tile.hit { background: var(--crimson); }
+
+  /* C: a black room over the whole screen */
+  .v-room { inset: 0; background: #000; padding: 34px 18px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .v-room .vt { font: 400 40px/1 var(--russo); letter-spacing: .04em; align-self: flex-start; }
+  .v-room .vt .c { color: var(--green); }
+  .v-room .vsub { font: 600 10px/1 var(--mono); letter-spacing: .16em; color: var(--dim); border-bottom: 1px solid var(--crimson); padding-bottom: 10px; }
+  .v-room .vline { margin: 0; font: 600 13px/1.35 var(--display); color: var(--text); min-height: 2.7em; }
+  .v-room .vline::before { content: "CAPRI // "; color: var(--pink); font: 900 9px/1 var(--display); letter-spacing: .2em; }
+  .v-room .vgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 6px; margin-top: auto; }
+  .v-room .tile .icon { width: 44px; height: 44px; font-size: 17px; }
+  .vclose { position: absolute; top: 30px; right: 16px; font: 600 11px/1 var(--mono); letter-spacing: .14em; color: var(--text); background: none; border: 1px solid var(--crimson); padding: 8px 10px; cursor: pointer; }
+
+  .vmenu { position: absolute; z-index: 3; background: var(--void); border: 1px solid var(--crimson); box-shadow: 4px 4px 0 var(--purple); display: flex; flex-direction: column; min-width: 120px; }
+  .vmenu small { font: 600 9px/1 var(--mono); letter-spacing: .16em; color: var(--dim); padding: 8px 10px 4px; }
+  .vmenu button { font: 600 12px/1 var(--mono); letter-spacing: .12em; text-align: left; color: var(--text); background: none; border: 0; padding: 10px; cursor: pointer; }
+  .vmenu button + button { border-top: 1px solid var(--line); }
+  .vmenu button.warn { color: var(--acid); }
+
+  /* Android's own unlock sheet, drawn plainly on purpose (it is the system's, not Capri's) */
+  .sheet { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 12; background: #2B2F33; color: #E8EAED; border-radius: 24px;
+    padding: 18px 18px 14px; font-family: system-ui, "Segoe UI", Roboto, sans-serif; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .sheet .who { font-size: 12px; color: #BDC1C6; }
+  .sheet h3 { margin: 0; font-size: 18px; font-weight: 500; }
+  .sheet p { margin: 0 0 6px; font-size: 13px; color: #BDC1C6; }
+  .sheet .fp { width: 64px; height: 64px; border-radius: 50%; border: 0; background: #3C4043; display: grid; place-items: center; cursor: pointer; margin: 6px 0; }
+  .sheet .fp:focus-visible, .sheet .lnk:focus-visible { outline: 2px solid #8AB4F8; outline-offset: 2px; }
+  .sheet .row2 { display: flex; justify-content: space-between; width: 100%; }
+  .sheet .lnk { background: none; border: 0; color: #8AB4F8; font: 500 14px system-ui, sans-serif; padding: 8px 6px; cursor: pointer; }
+
+  /* ---------- side ---------- */
+  .side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row-label { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); width: 100%; }
+  .side button {
+    font: 600 13px/1 var(--display); letter-spacing: .06em; text-transform: uppercase;
+    color: var(--text); background: #0C1A22; border: 1px solid var(--line); padding: 11px 14px; cursor: pointer;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  }
+  .side button[aria-pressed="true"] { background: var(--pink); color: #000; border-color: var(--pink); }
+  .side button:focus-visible, .side input:focus-visible { outline: 2px solid var(--acid); outline-offset: 2px; }
+  .side input[type=text] { width: 100%; box-sizing: border-box; font: 14px var(--display); color: var(--text); background: #0C1A22; border: 1px solid var(--cyan); padding: 10px 12px; }
+  .why { font: 12px/1.6 var(--mono); color: var(--dim); margin: 0; padding: 10px 12px; background: #0C1A22; border: 1px solid var(--line); min-height: 1.6em; }
+  .why b { color: var(--text); font-weight: 600; }
+  .why s { color: var(--crimson); }
+  .note { font-size: 13px; color: var(--dim); line-height: 1.5; margin: 0; }
+  .note b { color: var(--text); font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Capri <span>vault</span></h1>
+    <div class="step">Step 5.3 · hidden apps</div>
+  </header>
+
+  <div class="phone" id="phone">
+    <div class="clock pane cut" id="clock">
+      <div class="top">// LOCAL TIME <i></i></div>
+      <div class="time split3"><span class="r">21:47</span><span class="c">21:47</span><span class="w">21:47</span></div>
+    </div>
+
+    <div class="stage">
+      <div class="bubble" id="bubble"><div class="bbody pane cut"><b>CAPRI //</b><p id="line">Draw something. I dare you.</p></div>
+        <svg class="tail" viewBox="0 0 18 10" aria-hidden="true"><path d="M0 0 L18 0 L9 10 Z" fill="rgb(12,26,34)" fill-opacity=".65"/><path d="M0 0 L9 10 L18 0" fill="none" stroke="var(--cyan)" stroke-width="1"/></svg>
+      </div>
+      <!-- original stand-in figure, flat shapes -->
+      <svg class="fig" id="fig" viewBox="0 0 100 210" aria-hidden="true">
+        <path d="M22 40 Q50 -6 78 40 L84 98 L68 80 L64 112 L36 112 L32 80 L16 98 Z" fill="#BC002B"/>
+        <rect x="34" y="30" width="32" height="36" fill="#F1D3C4"/>
+        <rect x="40" y="44" width="6" height="4" fill="#0B0F14"/><rect x="54" y="44" width="6" height="4" fill="#0B0F14"/>
+        <path d="M30 70 L70 70 L76 140 L24 140 Z" fill="#14202A"/>
+        <path d="M38 72 L62 72 L60 96 L40 96 Z" fill="#00B144"/>
+        <path d="M30 140 L48 140 L46 206 L34 206 Z M52 140 L70 140 L66 206 L54 206 Z" fill="#0E151C"/>
+      </svg>
+    </div>
+
+    <div class="chat pane cut2" id="chat">Talk to Capri…</div>
+    <div class="dock pane cut2" id="dock"></div>
+
+    <div class="vault" id="vault" hidden></div>
+    <div class="sheet" id="sheet" hidden role="dialog" aria-label="Unlock">
+      <div class="who">Capri</div>
+      <h3>Open the vault</h3>
+      <p>Use your fingerprint, face or screen lock</p>
+      <button class="fp" id="fp" aria-label="Touch the fingerprint sensor">
+        <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#8AB4F8" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M8 12a11 11 0 0 1 18 0"/><path d="M6 19a11 11 0 0 1 22-2"/><path d="M11 27a8 8 0 0 1-1-8 7 7 0 0 1 14 1v3"/>
+          <path d="M17 18v4a6 6 0 0 0 3 5"/><path d="M14 30a10 10 0 0 1-1-9"/><path d="M24 27a5 5 0 0 1-3-4"/>
+        </svg>
+      </button>
+      <div class="row2"><button class="lnk" id="pin">Use PIN</button><button class="lnk" id="cancel">Cancel</button></div>
+    </div>
+    <div class="open" id="open" hidden></div>
+    <canvas id="fx"></canvas>
+  </div>
+
+  <div class="side">
+    <div class="row" id="looks">
+      <div class="row-label">How the vault looks inside</div>
+      <button data-look="panel" aria-pressed="true">A · Readout</button>
+      <button data-look="behind" aria-pressed="false">B · Behind her</button>
+      <button data-look="room" aria-pressed="false">C · Black room</button>
+    </div>
+    <div class="row">
+      <div class="row-label">Try it (or draw a V on the phone yourself)</div>
+      <button id="demo">Draw a V for me</button>
+      <button id="back">Back</button>
+      <button id="slow" aria-pressed="false">Slow ×4</button>
+    </div>
+    <p class="why" id="match">Draw on the empty part of the screen, not on her.</p>
+    <div class="row">
+      <div class="row-label">Hide an app (same as dropping it on her → Hide)</div>
+      <div class="row" id="chips"></div>
+    </div>
+    <div class="row">
+      <div class="row-label">Search like the chatbox: hidden apps never show</div>
+      <input type="text" id="q" placeholder="Type b, g, d…" autocomplete="off">
+      <p class="why" id="results" style="width:100%; box-sizing:border-box"></p>
+    </div>
+
+    <p class="note"><b>Opening it:</b> draw a V on the empty home screen. The letter V now only opens the vault; apps starting with V are still in search and the app list. Any other letter works as before.</p>
+    <p class="note"><b>The lock:</b> Android's own unlock sheet (fingerprint, face or your PIN). Capri never sees any of it. Cancel and she teases you; the vault stays shut. If your phone has no screen lock at all, it opens anyway and she nags you to set one.</p>
+    <p class="note"><b>Inside:</b> tap an app to open it (red hit, it stays hidden). Hold one for <b>Open / Unhide</b>; Unhide glitches it out and it's back in your app list. The vault locks again as soon as you leave Home (open an app, press Home, screen off), so every visit asks for the unlock.</p>
+    <p class="note"><b>Hidden apps disappear from:</b> search, the hair-fan app list, letter drawing, the NOW row, her app suggestions and the dock. Chat can't open them by name either. The old chat word <b>unhide</b> goes away, since anyone could type it.</p>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const phone = $("phone"), cv = $("fx"), g = cv.getContext("2d");
+  const PINK = "#FF3C68", CRIMSON = "#BC002B", GREEN = "#00B144";
+  const STEP = 83;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const COLORS = { Bank: "#7EE0C3", Diary: "#F4ED75", Games: "#FFD25A", Dating: "#FF9AB0", Health: "#FF6B4A",
+    Music: "#3DDC84", Maps: "#4FC3FF", Notes: "#E6F4F4", Video: "#B98CFF", Mail: "#8EF5ED" };
+  let hidden = ["Bank", "Diary", "Games", "Dating", "Health"];
+  let visible = ["Music", "Maps", "Notes", "Video", "Mail"];
+  const DOCK = ["Phone", "Chat", "Camera", "Browser"];
+  let look = "panel", vaultOpen = false, busy = false;
+
+  // ---------- virtual clock (so Slow ×4 slows everything) ----------
+  let vt = 0, last = performance.now(), speed = 1, queue = [], fxList = [];
+  const later = (ms, fn) => queue.push({ at: vt + ms, fn });
+  const effect = (dur, draw) => fxList.push({ at: vt, dur, draw });
+  const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const pick = (...a) => a[Math.floor(Math.random() * a.length)];
+  const seedNow = () => Math.floor(Math.random() * 1e6);
+
+  let W = 0, H = 0;
+  function resize() {
+    const r = phone.getBoundingClientRect(), D = Math.min(devicePixelRatio || 1, 2);
+    W = r.width; H = r.height; cv.width = Math.round(W * D); cv.height = Math.round(H * D); g.setTransform(D, 0, 0, D, 0, 0);
+  }
+  addEventListener("resize", resize);
+  const rel = el => { const p = phone.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - p.left, y: r.top - p.top, w: r.width, h: r.height }; };
+  const pt = e => { const p = phone.getBoundingClientRect(); return [e.clientX - p.left, e.clientY - p.top]; };
+  const inside = ([x, y], r) => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h;
+
+  // ---------- letter reader (same templates as the Letter Lab and capri/LetterReader.kt) ----------
+  const T = {
+    A: [[[0,100],[50,0],[100,100]], [[0,100],[50,0],[100,100],[75,55],[25,55]]],
+    B: [[[0,100],[0,0],[60,5],[78,25],[60,46],[10,50],[70,55],[88,78],[66,98],[0,100]]],
+    C: [[[90,12],[55,0],[18,12],[0,50],[18,88],[55,100],[90,88]]],
+    D: [[[0,100],[0,0],[55,8],[92,50],[55,92],[0,100]]],
+    E: [[[90,10],[35,0],[10,22],[45,48],[10,75],[35,100],[90,90]], [[90,0],[0,0],[0,50],[65,50],[0,50],[0,100],[90,100]]],
+    F: [[[90,0],[0,0],[0,100]], [[90,0],[0,0],[0,50],[60,50],[0,50],[0,100]]],
+    G: [[[90,12],[50,0],[8,25],[5,72],[45,100],[88,85],[90,55],[55,55]]],
+    H: [[[0,0],[0,100],[0,55],[100,50],[100,100]], [[0,0],[0,100],[0,60],[50,42],[100,60],[100,100]]],
+    I: [[[50,0],[50,100]]],
+    J: [[[80,0],[80,78],[60,100],[22,100],[0,80]]],
+    K: [[[85,0],[0,50],[85,100]], [[0,0],[0,100],[0,60],[80,0],[30,55],[85,100]]],
+    L: [[[0,0],[0,100],[90,100]]],
+    M: [[[0,100],[0,0],[50,60],[100,0],[100,100]]],
+    N: [[[0,100],[0,0],[100,100],[100,0]]],
+    O: [[[50,0],[15,15],[0,50],[15,85],[50,100],[85,85],[100,50],[85,15],[50,0]], [[50,0],[85,15],[100,50],[85,85],[50,100],[15,85],[0,50],[15,15],[50,0]]],
+    P: [[[0,100],[0,0],[60,5],[82,25],[60,48],[0,50]]],
+    Q: [[[50,0],[15,15],[0,50],[15,85],[50,100],[85,85],[100,50],[85,15],[50,0],[60,60],[100,100]]],
+    R: [[[0,100],[0,0],[60,5],[82,25],[60,48],[0,50],[90,100]]],
+    S: [[[90,10],[50,0],[10,15],[18,40],[82,60],[90,85],[50,100],[8,90]]],
+    T: [[[0,0],[50,0],[100,0],[50,0],[50,100]]],
+    U: [[[0,0],[0,70],[20,100],[80,100],[100,70],[100,0]]],
+    V: [[[0,0],[50,100],[100,0]]],
+    W: [[[0,0],[25,100],[50,40],[75,100],[100,0]]],
+    X: [[[0,0],[100,100],[100,0],[0,100]]],
+    Y: [[[0,0],[50,50],[100,0],[50,50],[50,100]], [[0,0],[40,55],[100,0],[60,60],[40,100]]],
+    Z: [[[0,0],[100,0],[0,100],[100,100]]],
+  };
+  const N = 48;
+  const len = p => { let d = 0; for (let i = 1; i < p.length; i++) d += Math.hypot(p[i][0] - p[i-1][0], p[i][1] - p[i-1][1]); return d; };
+  function resample(pts) {
+    const I = len(pts) / (N - 1); let D = 0; const out = [pts[0].slice()]; const p = pts.map(q => q.slice());
+    for (let i = 1; i < p.length; i++) {
+      const d = Math.hypot(p[i][0] - p[i-1][0], p[i][1] - p[i-1][1]);
+      if (D + d >= I && d > 0) {
+        const t = (I - D) / d, q = [p[i-1][0] + t * (p[i][0] - p[i-1][0]), p[i-1][1] + t * (p[i][1] - p[i-1][1])];
+        out.push(q); p.splice(i, 0, q); D = 0;
+      } else D += d;
+    }
+    while (out.length < N) out.push(p[p.length - 1].slice());
+    return out.slice(0, N);
+  }
+  function normalize(pts) {
+    const r = resample(pts), xs = r.map(p => p[0]), ys = r.map(p => p[1]);
+    const s = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) || 1;
+    const cx = xs.reduce((a, b) => a + b) / N, cy = ys.reduce((a, b) => a + b) / N;
+    return r.map(([x, y]) => [(x - cx) * 100 / s, (y - cy) * 100 / s]);
+  }
+  const TEMPLATES = Object.entries(T).flatMap(([L, list]) => list.map(t => ({ L, p: normalize(t) })));
+  const dist = (a, b) => a.reduce((s, p, i) => s + Math.hypot(p[0] - b[i][0], p[1] - b[i][1]), 0) / N;
+  const MATCH_MAX = 13;
+  function recognize(stroke) {
+    const c = normalize(stroke), rc = c.slice().reverse(); let best = null;
+    for (const t of TEMPLATES) { const d = Math.min(dist(c, t.p), dist(rc, t.p) + 2); if (!best || d < best.d) best = { L: t.L, d }; }
+    return best;
+  }
+
+  // ---------- drawing helpers ----------
+  function jagged(pts, seed, amp, width, color) {
+    if (pts.length < 2) return;
+    const r = rng(seed);
+    g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], l = Math.hypot(x1 - x0, y1 - y0) || 1;
+      const nx = -(y1 - y0) / l, ny = (x1 - x0) / l, o = (r() - .5) * 2 * amp;
+      g.lineTo((x0 + x1) / 2 + nx * o, (y0 + y1) / 2 + ny * o); g.lineTo(x1, y1);
+    }
+    g.strokeStyle = color; g.lineWidth = width; g.lineJoin = "miter"; g.lineCap = "butt"; g.stroke();
+  }
+  const sparse = pts => pts.filter((p, i) => i === 0 || i === pts.length - 1 || i % 3 === 0);
+  function bolt(x0, y0, x1, y1, seed, width) {
+    const r = rng(seed);
+    const path = Array.from({ length: 9 }, (_, q) => { const f = q / 8; return [x0 + (x1 - x0) * f + (r() - .5) * W * .1 * Math.sin(Math.PI * f), y0 + (y1 - y0) * f]; });
+    jagged(path, seed + 1, 4, width, PINK);
+  }
+  function bars(step, I, seed, box) {
+    if (I <= 0) return;
+    const r = rng(step * 7919 + seed * 104729);
+    const n = r() < .22 ? 1 : Math.round(3 + 9 * I * r());
+    for (let i = 0; i < n; i++) {
+      const y = box.y + r() * box.h, h = H * (.003 + .018 * r() * r()), dir = r() < .5 ? -1 : 1;
+      const x0 = box.x + r() * box.w, l = W * (.05 + .25 * r());
+      g.fillStyle = r() < .55 ? GREEN : CRIMSON; g.fillRect(dir > 0 ? x0 : x0 - l, y, l, h);
+    }
+  }
+  const barSteps = (box, levels) => { const s = seedNow(); effect(levels.length * STEP, k => { const i = Math.floor(k / STEP); bars(i, levels[i] || 0, s, box); }); };
+  // C3 command hit: full crimson 70 ms, gap 40 ms, crimson slash 60 ms
+  function commandHit() {
+    const s = seedNow();
+    effect(170, k => {
+      g.globalAlpha = reduced ? .35 : 1; g.fillStyle = PINK;
+      if (k < 70) g.fillRect(0, 0, W, H);
+      else if (k >= 110) {
+        const r = rng(s), y = H * (.3 + .4 * r()), bw = H * (.08 + .1 * r()), ang = (r() - .5) * 1.2;
+        g.save(); g.translate(W / 2, y); g.rotate(ang);
+        g.beginPath(); g.moveTo(-W, -bw / 2); g.lineTo(W, -bw / 2 + bw * .25); g.lineTo(W, bw / 2 - bw * .35); g.lineTo(-W, bw / 2); g.fill(); g.restore();
+      }
+      g.globalAlpha = 1;
+    });
+  }
+
+  // ---------- her lines ----------
+  function say(t) { $("line").textContent = t; document.querySelectorAll(".vline").forEach(e => e.textContent = t); }
+
+  // ---------- drawing a letter ----------
+  let stroke = null, trail = null, swallowUp = false;
+  phone.addEventListener("pointerup", () => setTimeout(() => swallowUp = false));
+  phone.addEventListener("pointerdown", e => {
+    if (e.button > 0) return;
+    const menu = document.querySelector(".vmenu");
+    if (menu && !e.target.closest(".vmenu")) { menu.remove(); swallowUp = true; if (e.target.closest(".vault")) return; }
+    if (vaultOpen) { if (!e.target.closest(".vault") && !busy) closeVault(); return; }
+    if (busy || !$("sheet").hidden || !$("open").hidden || e.target.closest("button")) return;
+    const p = pt(e);
+    if (inside(p, rel($("chat"))) || inside(p, rel($("dock"))) || inside(p, rel($("bubble")))) return;
+    if (inside(p, rel($("fig")))) { say(pick("Hey. Hands off.", "Poke me again. See what happens.")); return; }
+    phone.setPointerCapture(e.pointerId); stroke = [p];
+  });
+  phone.addEventListener("pointermove", e => {
+    if (!stroke) return;
+    const p = pt(e), q = stroke[stroke.length - 1];
+    if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 3) stroke.push(p);
+  });
+  const endStroke = () => { if (!stroke) return; const s = stroke; stroke = null; finish(s); };
+  phone.addEventListener("pointerup", endStroke); phone.addEventListener("pointercancel", endStroke);
+
+  function finish(pts) {
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    if (Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) < 28 || pts.length < 4) return;
+    const m = recognize(pts), ok = m && m.d <= MATCH_MAX;
+    trail = { pts, at: vt, ok, seed: seedNow() };
+    $("match").textContent = m ? `${ok ? "read" : "closest"}: ${m.L} · distance ${m.d.toFixed(1)} (max ${MATCH_MAX})` : "";
+    if (ok && m.L === "V") { later(120, () => { say(pick("Ooh. The secret stash. Prove it's you.", "V for vault. Thumb, please.")); $("sheet").hidden = false; }); return; }
+    if (ok) { later(120, () => say(`${m.L}? That one opens apps. The vault wants a V.`)); return; }
+    later(120, () => say(pick("Was that a V? Didn't look like one.", "Abstract art. Love it. Not a V though.")));
+  }
+
+  // ---------- Android's unlock sheet ----------
+  function unlocked() {
+    $("sheet").hidden = true; commandHit(); later(110, openVault);
+  }
+  $("fp").addEventListener("click", unlocked);
+  $("pin").addEventListener("click", unlocked);
+  $("cancel").addEventListener("click", () => { $("sheet").hidden = true; say(pick("Nice try. Not your thumb?", "No unlock, no secrets. Rules are rules.")); });
+
+  // ---------- the vault ----------
+  const tileHtml = n => `<button class="tile wait" data-n="${n}"><i class="icon" style="background:${COLORS[n] || "#5F7480"}">${n[0]}</i><span>${n}</span></button>`;
+  const emptyHtml = `<div class="vempty"><b>EMPTY</b><br>Drag an app onto her<br>and pick Hide</div>`;
+  const countTxt = () => `${hidden.length} HIDDEN`;
+
+  function buildVault() {
+    const v = $("vault");
+    v.className = "vault v-" + look; v.style.cssText = "";
+    const grid = hidden.length ? `<div class="vgrid">${hidden.map(tileHtml).join("")}</div>` : emptyHtml;
+    if (look === "room") {
+      v.innerHTML = `<div class="vt split3"><span class="r">VAULT</span><span class="c">VAULT</span><span class="w">VAULT</span></div>
+        <div class="vsub"><span class="cnt">${countTxt()}</span> · LOCKS WHEN YOU LEAVE</div><p class="vline"></p>${grid}<button class="vclose">✕ LOCK</button>`;
+      v.querySelector(".vclose").addEventListener("click", closeVault);
+    } else {
+      v.innerHTML = `<div class="vhead"><b>VAULT //</b><span class="cnt">${countTxt()}</span></div>${grid}`;
+    }
+    if (look === "panel") { const c = rel($("clock")); v.style.top = (c.y + c.h + 8) + "px"; }
+    if (look === "behind") {
+      const f = rel($("fig")), w = Math.min(W * .74, 270);
+      v.style.left = (f.x + f.w / 2 - w / 2) + "px"; v.style.width = w + "px"; v.style.top = (f.y + f.h * .1) + "px";
+    }
+    v.querySelectorAll(".tile").forEach(hookTile);
+    return v;
+  }
+
+  function strikeTile(t, at, n, fromBottom) {
+    later(at, () => {
+      const r = rel(t), cx = r.x + r.w / 2, cy = r.y + r.h / 2, s = seedNow();
+      effect(60, k => { for (let j = 0; j < n; j++) { const rr = rng(s + j * 17); bolt(cx + (rr() - .5) * W * .6, fromBottom ? H : 0, cx + (rr() - .5) * r.w * .5, cy, s + j, k < 35 ? 5 : 3); } });
+      t.classList.remove("wait"); t.classList.add("hit");
+      later(70, () => { t.classList.remove("hit"); t.classList.add("split"); });
+      later(70 + STEP, () => t.classList.remove("split"));
+    });
+  }
+
+  function openVault() {
+    vaultOpen = true; busy = true;
+    const line = hidden.length ? pick("Your secrets. I don't judge. Much.", "Welcome to the stash. Touch nothing. Kidding.") : "Empty. Nothing to hide? Boring.";
+    if (look === "behind") {
+      herOut(); $("bubble").style.visibility = "hidden";
+      later(250, () => {
+        const v = buildVault(); v.hidden = false; say(line);
+        v.querySelectorAll(".tile").forEach(t => strikeTile(t, 0, 3, false));     // all struck at the same moment, like the boot
+        later(160, () => busy = false);
+      });
+      return;
+    }
+    const v = buildVault(); v.hidden = false; say(line);
+    const tiles = [...v.querySelectorAll(".tile")];
+    if (look === "panel") {
+      tiles.forEach((t, i) => strikeTile(t, 40 + i * 50, 1, false));
+      later(40 + tiles.length * 50 + 160, () => busy = false);
+    } else {
+      // black room: rows struck from the bottom up, 20 ms apart, bolts shooting up from the bottom edge
+      const rows = [...new Set(tiles.map(t => t.offsetTop))].sort((a, b) => b - a);
+      rows.forEach((top, i) => tiles.filter(t => t.offsetTop === top).forEach(t => strikeTile(t, i * 20, 2, true)));
+      later(rows.length * 20 + 160, () => busy = false);
+    }
+  }
+
+  function herOut() {
+    const f = $("fig"), r = rel(f);
+    f.classList.add("g1"); barSteps(r, [1, .6, .3]);
+    later(STEP, () => f.classList.replace("g1", "g2"));
+    later(STEP * 2, () => f.classList.replace("g2", "g3"));
+    later(250, () => { f.classList.remove("g3"); f.classList.add("gone"); });
+  }
+  function herIn() {
+    const f = $("fig");
+    f.classList.remove("gone"); f.classList.add("g3"); barSteps(rel(f), [.3, .6, 1]);
+    later(STEP, () => f.classList.replace("g3", "g2"));
+    later(STEP * 2, () => f.classList.replace("g2", "g1"));
+    later(250, () => f.classList.remove("g1"));
+  }
+
+  function closeVault() {
+    if (!vaultOpen) return;
+    busy = true; document.querySelector(".vmenu")?.remove();
+    const v = $("vault"), box = rel(v);
+    v.classList.add("split"); barSteps(box, [.9, .5]);
+    later(STEP, () => v.classList.replace("split", "split2"));
+    later(STEP * 2, () => {
+      v.hidden = true; v.className = "vault"; vaultOpen = false;
+      if (look === "behind") { herIn(); later(250, () => { $("bubble").style.visibility = ""; say("Locked. Lips sealed."); busy = false; }); }
+      else { say(pick("Locked. Lips sealed.", "Vault shut. I saw nothing.")); busy = false; }
+    });
+  }
+  // leaving Home (opening an app) locks it at once, no animation
+  function lockNow() {
+    const v = $("vault"); v.hidden = true; v.className = "vault"; vaultOpen = false; busy = false;
+    document.querySelector(".vmenu")?.remove();
+    const f = $("fig"); f.classList.remove("g1", "g2", "g3", "gone"); $("bubble").style.visibility = "";
+  }
+
+  function hookTile(t) {
+    let timer = null, longed = false;
+    t.addEventListener("pointerdown", e => {
+      if (busy) return; longed = false; clearTimeout(timer);
+      timer = setTimeout(() => { longed = true; showMenu(t); }, 450);
+    });
+    t.addEventListener("pointerup", () => {
+      clearTimeout(timer);
+      if (swallowUp) { swallowUp = false; return; }                    // this tap only closed the menu
+      if (!longed && !busy && !document.querySelector(".vmenu")) openHidden(t.dataset.n);
+    });
+    t.addEventListener("pointerleave", () => clearTimeout(timer));
+    t.addEventListener("contextmenu", e => e.preventDefault());
+    t.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openHidden(t.dataset.n); }
+      if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) { e.preventDefault(); showMenu(t); }
+    });
+  }
+  function showMenu(t) {
+    document.querySelector(".vmenu")?.remove();
+    const v = $("vault"), n = t.dataset.n, tr = rel(t), vr = rel(v);
+    const m = document.createElement("div"); m.className = "vmenu";
+    m.innerHTML = `<small>${n.toUpperCase()}</small><button data-a="open">OPEN</button><button data-a="unhide" class="warn">UNHIDE</button>`;
+    v.append(m);
+    const left = Math.max(0, Math.min(tr.x - vr.x, vr.w - m.offsetWidth)), top = tr.y - vr.y + tr.h + 4;
+    m.style.left = left + "px"; m.style.top = Math.min(top, vr.h - m.offsetHeight) + "px";
+    if (top > vr.h - m.offsetHeight) m.style.top = Math.max(0, tr.y - vr.y - m.offsetHeight - 4) + "px";
+    m.querySelector('[data-a="open"]').addEventListener("click", () => { m.remove(); openHidden(n); });
+    m.querySelector('[data-a="unhide"]').addEventListener("click", () => { m.remove(); unhide(n, t); });
+    m.querySelector("button").focus();
+  }
+  function openHidden(n) {
+    if (busy) return; busy = true;
+    commandHit();
+    later(180, () => {
+      lockNow();
+      $("open").innerHTML = `opening<br><strong>${n}</strong><br><br>It stays hidden: never in search,<br>the app list or the NOW row.<br><br>(tap to come back home)`;
+      $("open").hidden = false;
+    });
+  }
+  $("open").addEventListener("click", () => { $("open").hidden = true; say(pick("Locked it behind you. Draw a V if you miss it.", "Back. Vault's shut again, obviously.")); });
+
+  function unhide(n, t) {
+    busy = true; const r = rel(t);
+    t.classList.add("split"); barSteps(r, [1, .5]);
+    later(STEP, () => t.classList.replace("split", "split2"));
+    later(STEP * 2, () => {
+      hidden = hidden.filter(x => x !== n); visible.push(n); t.remove();
+      const v = $("vault"); v.querySelectorAll(".cnt").forEach(c => c.textContent = countTxt());
+      if (!hidden.length) v.querySelector(".vgrid")?.replaceWith(Object.assign(document.createElement("div"), { className: "vempty", innerHTML: emptyHtml.replace(/^<div class="vempty">|<\/div>$/g, "") }));
+      say(hidden.length ? pick(`Fine. ${n} goes back out in the open.`, `${n}'s free. Brave.`) : "That was the last one. Nothing to hide now. Boring.");
+      renderSide(); busy = false;
+    });
+  }
+
+  // ---------- side panel ----------
+  function renderSide() {
+    $("dock").innerHTML = DOCK.map(n => `<i class="icon" style="background:#5F7480">${n[0]}</i>`).join("");
+    $("chips").replaceChildren(...visible.map(n => {
+      const b = document.createElement("button"); b.textContent = n;
+      b.addEventListener("click", () => {
+        if (vaultOpen) lockNow();
+        visible = visible.filter(x => x !== n); hidden.push(n); renderSide();
+        commandHit(); say(pick("Gone. Our little secret. Draw a V to find it.", "Hidden. Nobody saw nothing. V gets it back."));
+      });
+      return b;
+    }));
+    if (!visible.length) $("chips").innerHTML = `<span class="note">Every app is hidden. Unhide one inside the vault.</span>`;
+    search();
+  }
+  function search() {
+    const q = $("q").value.trim().toLowerCase();
+    if (!q) { $("results").innerHTML = `<b>Hidden right now:</b> ${hidden.join(", ") || "nothing"}`; return; }
+    const all = [...DOCK, ...visible, ...hidden];
+    const hit = all.filter(n => n.toLowerCase().startsWith(q) || n.toLowerCase().includes(q));
+    const shown = hit.filter(n => !hidden.includes(n)), gone = hit.filter(n => hidden.includes(n));
+    $("results").innerHTML = `<b>Search shows:</b> ${shown.join(", ") || "nothing"}` + (gone.length ? `<br>Not shown (hidden): <s>${gone.join(", ")}</s>` : "");
+  }
+  $("q").addEventListener("input", search);
+
+  document.querySelectorAll("[data-look]").forEach(b => b.addEventListener("click", () => {
+    look = b.dataset.look; document.querySelectorAll("[data-look]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    if (vaultOpen) { lockNow(); openVault(); }
+  }));
+  $("back").addEventListener("click", () => { if (vaultOpen && !busy) closeVault(); else if (!$("sheet").hidden) $("cancel").click(); });
+  $("slow").addEventListener("click", () => { speed = speed === 1 ? .25 : 1; $("slow").setAttribute("aria-pressed", speed !== 1); });
+
+  // auto demo: draws a V on the empty left side, then you unlock
+  $("demo").addEventListener("click", () => {
+    if (vaultOpen || busy || !$("sheet").hidden || stroke) return;
+    $("open").hidden = true;
+    const x0 = W * .08, y0 = H * .24, s = W * .26, path = [[0, 0], [50, 100], [100, 0]];
+    const pts = []; for (let i = 0; i < 2; i++) for (let f = 0; f < 1; f += 1 / 12) {
+      const [a, b] = [path[i], path[i + 1]]; pts.push([x0 + (a[0] + (b[0] - a[0]) * f) * s / 100, y0 + (a[1] + (b[1] - a[1]) * f) * s / 100]);
+    }
+    pts.push([x0 + s, y0]);
+    stroke = [pts[0]];
+    pts.slice(1).forEach((p, i) => later(14 * (i + 1), () => stroke && stroke.push(p)));
+    later(14 * pts.length + 20, () => { const s2 = stroke; stroke = null; if (s2) finish(s2); });
+  });
+
+  // ---------- frame ----------
+  function frame(now) {
+    vt += Math.min(200, now - last) * speed; last = now;                          // keeps real timing even on a slow phone
+    const due = queue.filter(q => q.at <= vt); queue = queue.filter(q => q.at > vt); due.forEach(q => q.fn());
+    g.clearRect(0, 0, W, H);
+    const step = Math.floor(vt / STEP);
+    if (stroke) jagged(sparse(stroke), step * 31 + 7, 7, 3.5, PINK);                // the stroke is a live bolt, re-rolls every 83 ms
+    if (trail) {
+      const k = vt - trail.at, pts = sparse(trail.pts);
+      const xs = trail.pts.map(p => p[0]), ys = trail.pts.map(p => p[1]);
+      const box = { x: Math.min(...xs) - 10, y: Math.min(...ys) - 10, w: Math.max(...xs) - Math.min(...xs) + 20, h: Math.max(...ys) - Math.min(...ys) + 20 };
+      if (k < 70) jagged(pts, trail.seed + Math.floor(k / STEP), trail.ok ? 9 : 5, trail.ok ? 7 : 4, PINK);
+      else if (k < 320) { const s = Math.floor((k - 70) / STEP); bars(s, [.9, .55, .25][s] || 0, trail.seed, box); }
+      else trail = null;
+    }
+    fxList = fxList.filter(f => vt - f.at < f.dur);
+    for (const f of fxList) f.draw(vt - f.at);
+    requestAnimationFrame(frame);
+  }
+  resize(); renderSide(); requestAnimationFrame(frame);
+</script>
