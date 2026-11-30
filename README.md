@@ -58,7 +58,12 @@ and backups of your dock and settings to a file you pick.
 
 ## Install
 
-APK builds will be published under **Releases** once the first version is ready.
+1. On your phone, download the latest `Capri-v….apk` from **[Releases](https://github.com/kurtking514-byte/project-capricorn/releases)**.
+2. Open it. If Android asks, allow installing apps from your browser or file manager.
+3. Press your phone's Home button and pick **Capri** as the default home app. Her setup checklist opens on first start.
+
+Later versions install over it, keeping your settings. If you built Capri yourself before, uninstall that copy first
+(a self-built copy has a different signature).
 
 ### Build it yourself
 1. Install [Android Studio](https://developer.android.com/studio).

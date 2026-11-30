@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -7,6 +9,15 @@ plugins {
 // 8.1: `./gradlew assembleDebug -Pstandin` = the README screenshot build: no skin frames (only the code-drawn
 // stand-in, never your sprites) + x86_64 libraries so it also runs on the PC's emulator
 val standin = project.hasProperty("standin")
+
+// 8.2: the release signing key. keystore.properties (git-ignored) says where your key is and holds its password;
+// without it, release builds come out unsigned. Never commit the key or that file.
+val keyProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.reader(Charsets.UTF_8).use { load(it) }
+}
+val hasKey = !keyProps.getProperty("storePassword").isNullOrBlank() &&
+    keyProps.getProperty("storePassword") != "TYPE_YOUR_PASSWORD_HERE"
 
 android {
     namespace = "io.github.kurtking514_byte.capricorn"
@@ -25,8 +36,18 @@ android {
     // 7.1: the AI library's 32-bit copy (19 MB) is left out: its 0.5B model can't run on 32-bit phones anyway
     packaging { jniLibs { excludes += "**/armeabi-v7a/libllm_inference_engine_jni.so" } }
 
+    signingConfigs {
+        if (hasKey) create("release") {
+            storeFile = file(keyProps.getProperty("storeFile"))
+            storePassword = keyProps.getProperty("storePassword")
+            keyAlias = keyProps.getProperty("keyAlias", "capri")
+            keyPassword = keyProps.getProperty("keyPassword", keyProps.getProperty("storePassword"))
+        }
+    }
+
     buildTypes {
         release {
+            if (hasKey) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

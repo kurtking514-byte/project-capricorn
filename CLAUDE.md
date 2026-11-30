@@ -43,6 +43,8 @@ JAVA_HOME="$HOME/.jdks/jbr-21.0.11" ./gradlew assembleDebug --console=plain
 
 APK: `app/build/outputs/apk/debug/app-debug.apk`
 
+Release: bump `versionCode` + `versionName` in `app/build.gradle.kts`, then `./gradlew assembleRelease` (same JAVA_HOME) -> `app/build/outputs/apk/release/app-release.apk`, signed with the key in `keystore.properties`. Publish with `"/c/Program Files/GitHub CLI/gh.exe" release create vX.Y.Z <apk> --notes-file ...`.
+
 README screenshots: add `-Pstandin` (no skin frames, adds x86_64 for the emulator). Rebuild without it afterwards.
 
 ## Key files
@@ -176,7 +178,7 @@ Then:
 
 ### Phase 8 — GitHub release
 - [x] 8.1 (2026-11-29, builds) README screenshots with the stand-in skin, skin guide. User picks: **emulator** screenshots (Medium_Phone_API_37.0 run `-read-only`, nothing saved to it) of a **`-Pstandin`** build (new switch in `app/build.gradle.kts`: drops the debug skin assets + adds x86_64 libs; never ship it), 4 shots in `docs/screenshots/` (home + chat reply, hair-fan app list, status scan, setup), 540x1200; **own `SKINS.md`** (allowed frames + what each is for, 627 px square / 93% ground line, meta.json, `poses` check, art rules: debug APKs contain the skin); **full README refresh** (features now, permissions table, "what goes online" = weather / voice + brain downloads only, credits for Vosk / MediaPipe / Qwen / Open-Meteo / Russo One). The vault's V gesture is NOT in the README (secret, like the help line). Stale frame list in `CapriSprite.kt` comment replaced. Emulator tricks: two-finger hold via `adb emu event send` (needs ABS_MT_PRESSURE); with the stand-in, her long-press covers the whole stage, so turn off the emulator keyboard (`ime disable`) first
-- [ ] 8.2 Release APK on GitHub
+- [x] 8.2 (2026-11-30, release built + smoke-tested on the emulator) Release APK on GitHub: **v0.1.0 pre-release**, published at once (user pick), asset `Capri-v0.1.0.apk` (49 MB, no skin inside). User picks: **own release key** made by the user with a helper (`~/.android/capri-release.jks`, alias `capri`, CN=Project Capricorn; password only in the git-ignored `keystore.properties`, which `app/build.gradle.kts` reads; without it release builds come out unsigned). NEVER lose or commit the key / file; user was told to back both up. **GitHub CLI** installed with winget (`C:\Program Files\GitHub CLI\gh.exe`, not on Git Bash PATH), user signed in once (`gh auth login --web`). **Emulator smoke test** of the minified build: launches, setup, chat, voice model download + Vosk load OK (JNA survives R8), brain download starts; brain loading NOT tested. README Install now points to Releases
 
 ## Ideas backlog (not scheduled yet; the user picks what becomes a step)
 
