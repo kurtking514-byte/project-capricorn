@@ -1,5 +1,6 @@
 package io.github.kurtking514_byte.capricorn.ui
 
+import io.github.kurtking514_byte.capricorn.capri.Talk
 import io.github.kurtking514_byte.capricorn.data.Gesture
 import io.github.kurtking514_byte.capricorn.data.Gestures
 
@@ -25,8 +26,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
@@ -68,6 +69,7 @@ import io.github.kurtking514_byte.capricorn.ui.theme.CapriColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
@@ -563,46 +565,87 @@ fun CapriSpriteFigure(
     }
 
     val origin = remember { floatArrayOf(0f, 0f) }      // canvas position on screen, for AppGrab
+    val spot = remember { arrayOf(Rect.Zero) }          // her body on this canvas; kept while she's away (where she was)
     Canvas(
         modifier
             .onSizeChanged { canvas = it }
             .onGloballyPositioned { val p = it.positionInRoot(); origin[0] = p.x; origin[1] = p.y }
             .pointerInput(Unit) {
-                detectTapGestures(
-                    onPress = {
-                        io.github.kurtking514_byte.capricorn.capri.Talk.usedThisPress = false
-                        val released = tryAwaitRelease()
-                        // 6.2: let go = send what she heard (slid far off her, or the touch was taken = cancel)
-                        if (io.github.kurtking514_byte.capricorn.capri.Talk.listening) io.github.kurtking514_byte.capricorn.capri.Talk.stop(cancel = !released)
-                    },
-                    onTap = { if (!CapriAway.away) poke(false) },
-                    onLongPress = { if (!CapriAway.away && Gestures.on(Gesture.HER_HOLD)) { listenTick++; poke(true) } },
-                )
+                // Taps and holds only count on her body ([spot]); the rest of the stage is the empty home
+                // screen (letters, double-tap, swipe up / right). A finger that slides past touch slop
+                // before the hold is a swipe (swipe up from her = app list), not a poke.
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    if (!spot[0].contains(down.position)) return@awaitEachGesture
+                    Talk.usedThisPress = false
+                    if (CapriAway.away) return@awaitEachGesture             // nobody there: it's the empty screen
+                    down.consume()
+                    val slop = viewConfiguration.touchSlop
+                    // true = tap, false = slid off / taken, null = still held when the hold time ran out
+                    val outcome = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                        var tap = false
+                        while (true) {
+                            val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (!c.pressed) { tap = !c.isConsumed; if (tap) c.consume(); break }
+                            if (c.isConsumed || (c.position - down.position).getDistance() > slop) break
+                        }
+                        tap
+                    }
+                    when (outcome) {
+                        true -> {
+                            poke(false)
+                            if (Talk.listening) Talk.stop(cancel = false)     // 6.3: tap her while she listens = send now
+                        }
+                        false -> if (Talk.listening) Talk.stop(cancel = true)
+                        null -> {
+                            if (Gestures.on(Gesture.HER_HOLD)) { listenTick++; poke(true) }
+                            // the rest of the press is hers: push-to-talk may slide around, let go = send (6.2)
+                            do {
+                                val ev = awaitPointerEvent()
+                                ev.changes.forEach { it.consume() }
+                            } while (ev.changes.any { it.pressed })
+                            if (Talk.listening) Talk.stop(cancel = false)
+                        }
+                    }
+                }
             }
             .pointerInput(Unit) {
                 // 6.2: while she listens, sliding your finger far off her arms "cancel" (let go = forget it)
                 awaitPointerEventScope {
                     var from: Offset? = null
                     while (true) {
-                        val c = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.firstOrNull() ?: continue
-                        if (!io.github.kurtking514_byte.capricorn.capri.Talk.listening) { from = c.position; continue }
+                        val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull() ?: continue
+                        if (!Talk.listening) { from = c.position; continue }
                         val f = from ?: c.position.also { from = it }
-                        io.github.kurtking514_byte.capricorn.capri.Talk.cancelArmed = (c.position - f).getDistance() > TALK_CANCEL_DP.dp.toPx()
+                        Talk.cancelArmed = (c.position - f).getDistance() > TALK_CANCEL_DP.dp.toPx()
                     }
                 }
             }
             .pointerInput(Unit) {
-                // 3.4: a sideways swipe on her (or on the empty spot where she was) toggles her
-                var dx = 0f
-                detectHorizontalDragGestures(
-                    onDragStart = { dx = 0f },
-                    onDragEnd = {
-                        if (!io.github.kurtking514_byte.capricorn.capri.Talk.usedThisPress &&                     // 6.2: sliding while talking isn't a swipe
-                            kotlin.math.abs(dx) > AWAY_SWIPE_DP.dp.toPx() && (CapriAway.away || Gestures.on(Gesture.HER_SWIPE))) CapriAway.toggle()
-                    },
-                ) { change, amount ->
-                    dx += amount
-                    change.consume()
+                // 3.4: a sideways swipe on her (or on the spot where she was) toggles her. Only a stroke
+                // that leaves touch slop mostly sideways is hers; up/down is left for the app list.
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    if (!spot[0].contains(down.position)) return@awaitEachGesture
+                    val slop = viewConfiguration.touchSlop
+                    var claimed = false
+                    while (true) {
+                        val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+                        if (!c.pressed) {
+                            if (claimed && !Talk.usedThisPress &&                       // 6.2: sliding while talking isn't a swipe
+                                abs(c.position.x - down.position.x) > AWAY_SWIPE_DP.dp.toPx() &&
+                                (CapriAway.away || Gestures.on(Gesture.HER_SWIPE))) CapriAway.toggle()
+                            return@awaitEachGesture
+                        }
+                        if (!claimed) {
+                            if (c.isConsumed) return@awaitEachGesture
+                            val d = c.position - down.position
+                            if (d.getDistance() > slop) {
+                                if (abs(d.x) > abs(d.y)) claimed = true else return@awaitEachGesture
+                            }
+                        }
+                        if (claimed) c.consume()
+                    }
                 }
             }
     ) {
@@ -633,9 +676,10 @@ fun CapriSpriteFigure(
         to?.let {
             val fh = painter.frameHeight(size, it, topInset = topInset)
             val fw = fh * it.width / it.height
-            val left = origin[0] + (size.width - fw) / 2f
-            val top = origin[1] + size.height - CapriMeshPainter.GROUND * fh
-            AppGrab.herBox = Rect(left + 0.2f * fw, top + 0.07f * fh, left + 0.8f * fw, top + CapriMeshPainter.GROUND * fh)
+            val left = (size.width - fw) / 2f
+            val top = size.height - CapriMeshPainter.GROUND * fh
+            spot[0] = Rect(left + 0.2f * fw, top + 0.07f * fh, left + 0.8f * fw, top + CapriMeshPainter.GROUND * fh)
+            AppGrab.herBox = spot[0].translate(origin[0], origin[1])
         }
         if (glitching && from != null && to != null) {
             val ms = a * POSE_GLITCH_MS
