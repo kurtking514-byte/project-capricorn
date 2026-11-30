@@ -133,7 +133,7 @@ enum class SetupItem(
 object Setup {
     var line by mutableStateOf("")
 
-    fun deny() { line = listOf("Changed your mind? Typical.", "No? Fine. That bit of me stays off.").random() }
+    fun deny() { line = listOf("Changed your mind? I'll allow it.", "No? Fine. That bit of me stays off.").random() }
 
     /** 4.5: the rows you tick yourself, saved in prefs "setup". */
     fun ticked(context: Context, item: SetupItem) =

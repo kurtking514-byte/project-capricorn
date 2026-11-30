@@ -21,7 +21,7 @@ import java.util.Locale
 
 /**
  * Capri's offline "brain": a small rule-based command parser plus her lines.
- * No AI and no internet. Her voice is teasing, cocky and playful, never a polite assistant.
+ * No AI and no internet. Her voice is fond teasing, cocky and playful: never a polite assistant, never harsh (no insults, threats or guilt trips).
  * (All lines are original, written in her style; none are quoted from the show.)
  */
 class CapriBrain(private val context: Context) {
@@ -41,9 +41,9 @@ class CapriBrain(private val context: Context) {
         val t = w.temp
         return when {
             w.code in 95..99 -> pick("$t° and storming. Stay in. With me.", "Thunder out there, $t°. My kind of weather.")
-            Weather.wet(w.code) -> pick("$t°, rain. Umbrella or suffer.", "Wet out there. $t°. Don't come back soggy.")
-            Weather.describe(w.code) == "SNOW" -> pick("$t° and snowing. Cute.", "Snow. $t°. Layers, genius.")
-            w.code == 0 -> pick("$t° and clear. Go be outside for once.", "Clear skies, $t°. No excuses.")
+            Weather.wet(w.code) -> pick("$t° and rain. Umbrella, please. I like you dry.", "Wet out there. $t°. Don't come back soggy.")
+            Weather.describe(w.code) == "SNOW" -> pick("$t° and snowing. Cute.", "Snow. $t°. Layers. Lots of them.")
+            w.code == 0 -> pick("$t° and clear. Go get some sun. I'll wait.", "Clear skies, $t°. No excuses.")
             else -> pick("$t°, gray skies. Moody. Like me.", "$t° and cloudy. Thrilling.")
         }.also { mood = "smirk" }
     }
@@ -99,7 +99,7 @@ class CapriBrain(private val context: Context) {
         val time = "${if (h % 12 == 0) 12 else h % 12} ${if (h < 12) "am" else "pm"}"
         return pick(
             "$label? It's $time. You always do.",
-            "Let me guess. $label. Predictable.",
+            "Let me guess. $label. I know you so well.",
             "$label o'clock. Go on, tap me.",
         ).also { mood = "smirk" }
     }
@@ -107,21 +107,21 @@ class CapriBrain(private val context: Context) {
     /** 4.4: her line on the home screen when the setup screen closes. */
     fun setupClosed(on: Int, total: Int, later: Boolean): String = when {
         on >= total -> pick("Fully loaded. Let's go.", "All of me, unlocked. Try to keep up.").also { mood = "smug" }
-        later -> pick("Later. Sure. Say \"setup\" when you're ready.", "Fine. Half of me is better than none.").also { mood = "shrug" }
+        later -> pick("Later, then. Say \"setup\" when you're ready.", "Fine. Half of me is better than none.").also { mood = "shrug" }
         else -> pick("Done for now. Say \"setup\" if you want the rest.", "Good enough. For now.").also { mood = "smirk" }
     }
 
-    fun contactsDenied(): String = pick("No contacts, no calls. Dial it yourself then.", "Fine. Keep your friends secret.").also { mood = "shrug" }
+    fun contactsDenied(): String = pick("No contacts? Okay. You'll have to dial yourself.", "Fine. Keep your friends secret.").also { mood = "shrug" }
 
     fun weatherFailed(): String = pick("Couldn't reach the sky. No signal, or no location fix.", "Weather's not answering. Try again outside.").also { mood = "shrug" }
-    fun weatherDenied(): String = pick("No location, no weather. Your loss.", "Fine, keep your secrets. And your rain.").also { mood = "shrug" }
+    fun weatherDenied(): String = pick("No location, no forecast. Look out a window for me.", "Fine, keep your secrets. And your rain.").also { mood = "shrug" }
 
     fun greeting(): String = psy(
         normal = if (LocalTime.now().hour in 18..23) listOf("Evening. Let's make it interesting.", "Back again? Can't stay away, huh.")
             else listOf("Miss me? Course you did.", "There you are. What do you want to do?"),
         calm = listOf("Morning. Let's be efficient about this.", "Rise and shine. Or just rise. Baby steps.", "Morning. One thing at a time. What's first?"),
         chaotic = listOf("Still up? Bold. What do you need?", "It's late. Perfect time for bad ideas.", "Sleep is for people without me. Let's go."),
-        protective = listOf("Hi. Before anything: you need a break.", "Back already? We need to talk about your habits.", "Hey. Keep it short today, okay?"),
+        protective = listOf("Hi. Before anything: you need a break.", "Back already? I worry about you, you know.", "Hey. Keep it short today, okay?"),
     ).also { mood = "wave" }
 
     // 4.2: personality lines depend on the psyche in charge (ui/Psyche.kt). Command replies don't.
@@ -155,24 +155,24 @@ class CapriBrain(private val context: Context) {
         return when {
             pokeStreak >= 3 -> psy(                                     // arms crossed, annoyed
                 normal = listOf(
-                    "Okay. Stop. I'm counting, and you're losing.",
-                    "Poke me one more time and your alarms go off at 4 a.m.",
-                    "Wow. Persistent. Annoying, but persistent.",
+                    "Three pokes. Are you trying to win something?",
+                    "One more and I start poking back.",
+                    "Wow. Persistent. I almost admire it.",
                     "That's three. I don't do four.",
                 ),
-                calm = listOf("Three pokes before noon. Pace yourself.", "We were having a nice quiet morning. Were.", "Deep breath. Now stop."),
-                chaotic = listOf("Keep going. I'm rewriting your contacts as we speak.", "Three! Wanna see what four does? You don't.", "Poke war at 3 a.m.? I never lose."),
-                protective = listOf("Stop. Put the phone down. I mean it.", "Three pokes. That's your sign to take a break.", "Enough. Hands off, eyes off, go rest."),
+                calm = listOf("Three pokes before noon. Pace yourself.", "We were having a nice quiet morning. Were.", "Deep breath. Both of us."),
+                chaotic = listOf("Keep going. I'm keeping score, and I'm winning.", "Three? At this hour? Lucky you're cute.", "Poke war at 3 a.m.? I never lose."),
+                protective = listOf("Hey. Phone down for a bit. For me?", "Three pokes. That's your sign to take a break.", "Okay, you. Hands off, eyes closed, go rest."),
             ).also { mood = "annoyed" }
             pokeStreak == 2 -> psy(                                     // shrug
                 normal = listOf(
-                    "Again? What do you want, a medal?",
-                    "Twice. Cute. Got a point, or just a finger?",
+                    "Again? Fine, you get a medal. A small one.",
+                    "Twice. Cute. Need something, or just saying hi?",
                     "Yeah, still here. Still gorgeous.",
                 ),
                 calm = listOf("Twice. Use your words, it's faster.", "Still here. Still efficient. What do you need?"),
                 chaotic = listOf("Twice? Ooh, are we playing a game?", "Again! Do it again! Actually, don't."),
-                protective = listOf("Twice. You're fidgeting. Go do something real.", "I'm fine. You're the one who needs a break."),
+                protective = listOf("Twice. You're fidgeting. Go stretch, I'll be here.", "I'm fine. You're the one who needs a break."),
             ).also { mood = "shrug" }
             else -> psy(                                                // hand on hip, smirk
                 normal = listOf(
@@ -183,7 +183,7 @@ class CapriBrain(private val context: Context) {
                 ),
                 calm = listOf("Morning poke. Noted. What's on the list?", "Hey. Let's get things done.", "Gentle. I'm still booting up my patience."),
                 chaotic = listOf("Ooh, a poke. Let's cause problems.", "Who needs a bedtime? Not us.", "Poke accepted. Chaos loading."),
-                protective = listOf("Hey. Have you eaten? Drunk water? Anything?", "Poking me won't charge the battery.", "I'm watching your screen time. It's not pretty."),
+                protective = listOf("Hey. Have you eaten? Drunk water? Anything?", "Poking me won't charge the battery.", "I'm watching your screen time. Someone has to."),
             ).also { mood = "sass" }
         }
     }
@@ -197,7 +197,7 @@ class CapriBrain(private val context: Context) {
     fun grabInfo(): String = pick("Pulling its file. Nosy, aren't we?", "Fine, let's see its secrets.").also { mood = "smug" }
     fun grabUninstall(): String = pick("Android will ask if you're sure. I'm already sure.", "Say goodbye. Android wants a yes first.").also { mood = "smug" }
     fun grabHidden(): String = done(pick("Gone. Our little secret. Draw a V to find it.", "Hidden. Nobody saw nothing. V gets it back."), "smirk")
-    fun grabCancel(): String = pick("Fine, keep it.", "Never mind? Typical.").also { mood = "shrug" }
+    fun grabCancel(): String = pick("Fine, keep it.", "Never mind? Okay, it's yours.").also { mood = "shrug" }
 
     /** 5.4: minutes for the focus that chat just asked for. */
     var focusMin = 25
@@ -211,14 +211,14 @@ class CapriBrain(private val context: Context) {
     fun focusAlready(leftMin: Long): String = pick("Already on. $leftMin minutes to go.", "We're mid-focus. $leftMin left. Nice try.").also { mood = "annoyed" }
     fun focusNotOn(): String = pick("Focus isn't even on. Relax.", "Off already. You're free. Sadly.").also { mood = "shrug" }
     fun focusPickFirst(): String = pick("First time? Here's what eats your day. Tick the guilty ones.", "Pick your poison. I pre-ticked the obvious ones.").also { mood = "smug" }
-    fun focusListSaved(n: Int): String = done(if (n == 0) "Nothing ticked. Brave. Or naive." else "Saved. $n on the naughty list.", "smirk")
+    fun focusListSaved(n: Int): String = done(if (n == 0) "Nothing ticked. Brave. I believe in you. Mostly." else "Saved. $n on the naughty list.", "smirk")
     fun focusEditList(): String = pick("Edit the naughty list.", "Who's been bad? Tick them.").also { mood = "smug" }
     fun focusLengths(): String = pick("How long can you last?", "Pick a number. Be honest.").also { mood = "smug" }
-    fun focusCaught(): String = pick("Told you.", "Home. Stay.", "Back to work. I'm not asking twice.").also { mood = "annoyed" }
+    fun focusCaught(): String = pick("Told you.", "Nope. Home. You've got this.", "Back to work. I'll keep you company.").also { mood = "annoyed" }
     fun focusVerdict(v: Focus.Verdict): String = when {
-        v.early -> pick("Quitting at ${v.doneMin} minutes? Fine. I'll remember.", "${v.doneMin} out of ${v.len}. Weak, but okay.").let { done(it, "shrug") }
+        v.early -> pick("Quitting at ${v.doneMin} minutes? Okay. Next time we go longer.", "${v.doneMin} out of ${v.len}. Still counts. Kind of.").let { done(it, "shrug") }
         v.tries == 0 -> pick("Done. ${v.len} minutes, zero slips. Who are you?", "${v.len} minutes clean. I'm almost impressed.").let { done(it, "smug") }
-        else -> done("Done. You tried to sneak out ${v.tries} time${if (v.tries > 1) "s" else ""}. I counted.", "smirk")
+        else -> done("Done. You tried to sneak out ${v.tries} time${if (v.tries > 1) "s" else ""}. I counted. Still proud of you.", "smirk")
     }
 
     // 5.5: widget page
@@ -227,7 +227,7 @@ class CapriBrain(private val context: Context) {
     fun widgetsBack(): String = pick("Back so soon?", "Missed me already.").also { mood = "smirk" }
     fun widgetPick(): String = pick("Pick one. Android's list, my wall.", "Go on, choose. I'll find a nail.").also { mood = "smug" }
     fun widgetAdded(label: String?): String = done(pick("${label ?: "That"}, hung up. Happy?", "Up on the wall. Don't make it a habit."), "smirk")
-    fun widgetCancel(): String = pick("Nothing? Okay, window shopper.", "Changed your mind. Typical.").also { mood = "shrug" }
+    fun widgetCancel(): String = pick("Nothing? Okay, window shopper.", "Changed your mind? Happens to the best of us.").also { mood = "shrug" }
     fun widgetNoPicker(): String = pick("Your phone won't show me its widget list. Rude.", "No widget list on this phone. Blame the maker.").also { mood = "annoyed" }
     fun widgetDropped(label: String?): String = pick("${label ?: "That"}, huh? Your call.", "Got it. What's the plan?").also { mood = "smirk" }
     fun widgetRemoved(): String = done(pick("Gone. One less thing on the wall.", "Ripped down. Don't miss it."), "smirk")
@@ -236,7 +236,7 @@ class CapriBrain(private val context: Context) {
     // 5.6: the music card she holds
     fun musicTrack(title: String, artist: String?, first: Boolean): String {
         val t = title.take(28)
-        return (if (first) pick("$t. Good, something to do.", "Music. Finally, some taste. Maybe.", "Oh, $t. Go on then.")
+        return (if (first) pick("$t. Good, something to do.", "Music! Let's see your taste.", "Oh, $t. Go on then.")
         else pick(
             "$t? Bold choice.",
             if (artist != null) "New track. ${artist.take(24)}, huh." else "New track. Let's hear it.",
@@ -285,21 +285,21 @@ class CapriBrain(private val context: Context) {
     // 6.2: push-to-talk
     fun talkNoModel(): String = pick("No ears yet. Say \"voice\" first.", "Can't hear a thing. Say \"voice\" and I'll fix that.").also { mood = "shrug" }
     fun micYes(): String = pick("Mic's mine now. Hold me again and talk.", "I can hear you. Hold me and go.").also { mood = "smug" }
-    fun micNo(): String = pick("No mic, no talking. Type then.", "Fine. Keyboard it is.").also { mood = "shrug" }
+    fun micNo(): String = pick("No mic? Okay. Typing works too.", "Fine. Keyboard it is.").also { mood = "shrug" }
     fun micBlocked(): String = "Mic's blocked. Switch on Microphone for me in there.".also { mood = "annoyed" }
     fun talkCancelled(): String = pick("Forgotten. Never happened.", "Cancelled. Shy?").also { mood = "shrug" }
-    fun talkNothing(): String = pick("Didn't catch that.", "Mumbling? Try again.").also { mood = "shrug" }
+    fun talkNothing(): String = pick("Didn't catch that.", "You went quiet on me. Try again?").also { mood = "shrug" }
 
     // 6.3: "Hey Capri"
     fun wakeHeard(): String = psy(
-        normal = listOf("Yeah?", "You rang?", "What."),
+        normal = listOf("Yeah?", "You rang?", "Right here."),
         calm = listOf("Mm? I'm here.", "Yes?"),
-        chaotic = listOf("WHAT. I'm up.", "Who said my name?"),
-        protective = listOf("Here. Make it quick.", "Yeah? Keep it short."),
+        chaotic = listOf("I'm up! I'm up. What?", "Who said my name?"),
+        protective = listOf("Here. Quick one, then rest?", "Yeah? Keep it short, okay?"),
     ).also { mood = "neutral" }
     fun wakeOn(): String = done(pick("Ears on. Say my name.", "Fine. I'll listen for my name."), "smug")
-    fun wakeOff(): String = pick("Ears off. Hold me if you need me.", "Not listening. Your loss.").also { mood = "shrug" }
-    fun wakeNothing(): String = pick("Lost your words? Fine.", "Called me for nothing. Cute.").also { mood = "shrug" }
+    fun wakeOff(): String = pick("Ears off. Hold me if you need me.", "Not listening. I'll miss the chatter.").also { mood = "shrug" }
+    fun wakeNothing(): String = pick("Lost your words? Happens.", "Called me for nothing. Cute.").also { mood = "shrug" }
     fun wakeMicNo(): String = "No mic, no name-calling.".also { mood = "shrug" }
     fun voiceFailed(f: VoiceModel.Fail?): String = when (f) {
         VoiceModel.Fail.NO_SPACE -> "No room for my ears. Free up some space."
@@ -313,9 +313,9 @@ class CapriBrain(private val context: Context) {
     fun backupAsk(): String = pick("Backup? Pick a spot. Somewhere safe.", "Where do I go? Choose wisely.").also { mood = "smirk" }
     fun backupSaved(): String = pick("Saved. Lose the phone, not me.", "Backed up. I'm unkillable now.").also { mood = "smug" }
     fun backupFailed(): String = pick("Couldn't write there. Try another spot.", "That folder said no. Rude.").also { mood = "annoyed" }
-    fun backupNever(): String = pick("Never mind? Fine.", "No backup. Living dangerously.").also { mood = "shrug" }
+    fun backupNever(): String = pick("Not now? Okay. I'll be here.", "No backup. Living dangerously.").also { mood = "shrug" }
     fun restoreAsk(): String = pick("Restore? Show me the file.", "Which me are we bringing back?").also { mood = "smirk" }
-    fun restoreNever(): String = pick("Changed your mind. Classic.", "No file? Fine.").also { mood = "shrug" }
+    fun restoreNever(): String = pick("Changed your mind? Fair.", "No file? Fine.").also { mood = "shrug" }
     fun restoreNotMine(): String = pick("That's not mine. Nice try.", "Not my file. I'd know.").also { mood = "annoyed" }
     fun restoreConfirm(days: Long?, same: Boolean): String = when {
         same -> pick("That's just me. Nothing to change.", "Same as now. You sure you need this?")
@@ -327,17 +327,17 @@ class CapriBrain(private val context: Context) {
         if (skipped > 0) " $skipped app${if (skipped == 1) "" else "s"} I couldn't pin." else "").also { mood = "smug" }
     fun restoreKept(): String = pick("Cold feet? Fine.", "Kept it as it is.").also { mood = "shrug" }
 
-    fun widgetKeep(): String = pick("Fine, keep it.", "Never mind? Typical.").also { mood = "shrug" }
+    fun widgetKeep(): String = pick("Fine, keep it.", "Never mind? Okay, it's yours.").also { mood = "shrug" }
 
     // 5.3: the vault (draw a V, unlock with the phone's own lock)
     fun vaultAsk(): String = pick("Ooh. The secret stash. Prove it's you.", "V for vault. Thumb, please.").also { mood = "smug" }
-    fun vaultOpen(n: Int): String = if (n == 0) pick("Empty. Nothing to hide? Boring.").also { mood = "shrug" }
+    fun vaultOpen(n: Int): String = if (n == 0) pick("Empty. Nothing to hide? How wholesome.").also { mood = "shrug" }
         else pick("Your secrets. I don't judge. Much.", "Welcome to the stash. Touch nothing. Kidding.").also { mood = "smirk" }
     fun vaultNoLock(): String = pick("No screen lock? Anyone could walk in here. Set one.", "Your phone has no lock. Bold. Set one, seriously.").also { mood = "annoyed" }
     fun vaultDenied(): String = pick("Nice try. Not your thumb?", "No unlock, no secrets. Rules are rules.").also { mood = "annoyed" }
     fun vaultClosed(): String = pick("Locked. Lips sealed.", "Vault shut. I saw nothing.").also { mood = "smirk" }
     fun vaultUnhid(label: String, left: Int): String =
-        if (left == 0) pick("That was the last one. Nothing to hide now. Boring.").also { mood = "shrug" }
+        if (left == 0) pick("That was the last one. Nothing to hide. Look at you.").also { mood = "shrug" }
         else pick("Fine. $label goes back out in the open.", "$label's free. Brave.").also { mood = "smirk" }
 
     // 3.5: you drew a letter on the home screen
@@ -348,7 +348,7 @@ class CapriBrain(private val context: Context) {
     fun letterFail(): String = pick(
         "Was that a letter? Try again.",
         "Abstract art. Love it. Now draw a letter.",
-        "I can't read that. Neat strokes, champ.",
+        "I can't read that. Pretty, though.",
     ).also { mood = "shrug" }
 
     // 3.6: double-tap the empty home screen to lock
@@ -378,8 +378,8 @@ class CapriBrain(private val context: Context) {
             "${cap(s.classes.now.slot.name)} ends in ${s.classes.now.endsIn}. Hold it together.",
         ), "smirk")
         s.classes.now == null && s.classes.next?.inMin != null && s.classes.next.inMin <= 10 -> done(pick(
-            "${cap(s.classes.next.slot.name)} in ${s.classes.next.inMin}. Move.",
-            "${cap(s.classes.next.slot.name)} starts in ${s.classes.next.inMin} minutes. Why are you still here?",
+            "${cap(s.classes.next.slot.name)} in ${s.classes.next.inMin}. Go, go, go.",
+            "${cap(s.classes.next.slot.name)} starts in ${s.classes.next.inMin} minutes. Go, I'll wait.",
         ), "annoyed")
         s.alarmInMin != null && s.alarmInMin in 0..60 -> done(pick(
             "Alarm in ${s.alarmInMin} minutes. Sleep fast.",
@@ -388,12 +388,12 @@ class CapriBrain(private val context: Context) {
         s.weather != null && Weather.fresh(s.weather) && Weather.wet(s.weather.code) ->
             done(pick("It's ${Weather.describe(s.weather.code).lowercase()} out there. Take an umbrella.", "Wet outside. Don't blame me."), "smirk")
         s.screenTime != null && s.screenTime.totalMs >= 5 * 60 * 60_000L ->
-            done(pick("${s.screenTime.totalMs / 3_600_000L} hours of screen today. I'm flattered, but blink.", "${ScreenTime.span(s.screenTime.totalMs).lowercase()} on me today. Touch grass."), "smug")
+            done(pick("${s.screenTime.totalMs / 3_600_000L} hours of screen today. I'm flattered, but blink.", "${ScreenTime.span(s.screenTime.totalMs).lowercase()} on me today. Go see the sky for a bit."), "smug")
         s.unread == null -> done("Can't count your notifs without access. Say \"notifs\".", "shrug")
-        s.unread == 0 -> done(pick("Zero unread. Nobody misses you. Lucky me.", "Inbox clean. Suspicious."), "smirk")
+        s.unread == 0 -> done(pick("Zero unread. All quiet. More of you for me.", "Inbox clean. Suspicious."), "smirk")
         s.classes.hasClasses && s.classes.now == null && s.classes.next?.inMin == null ->
-            done(pick("No more classes. Go touch grass.", "School's done. Try not to waste it."), "smug")
-        else -> done(pick("There. Don't make me repeat it.", "Scanned. You're welcome.", "All yours. Try to keep up."), "smirk")
+            done(pick("No more classes. You're free. Go enjoy it.", "School's done. Go have fun, you earned it."), "smug")
+        else -> done(pick("There. All the numbers, just for you.", "Scanned. You're welcome.", "All yours. Try to keep up."), "smirk")
     }
 
     /** 3.4: swiped back in after you swiped her away. */
@@ -401,17 +401,17 @@ class CapriBrain(private val context: Context) {
         normal = listOf("Back. Try not to look so relieved.", "Couldn't last a minute without me, huh?", "Did you miss me, or do you need something?"),
         calm = listOf("Back. Let's pick up where we left off.", "Short break. Good. Now, work."),
         chaotic = listOf("Surprise! Did you think I'd stay gone?", "You can't get rid of me. Nobody can."),
-        protective = listOf("Back. And I'm not leaving while you're like this.", "Swiping me away won't fix your battery."),
+        protective = listOf("Back. Somebody has to look after you.", "Swiping me away won't fix your battery."),
     ).also { mood = "smirk" }
 
     /** C4: poked while she was dozing late at night. */
     fun wakeUp(): String = psy(
-        normal = listOf("Wha— I wasn't sleeping. I was buffering.", "Rude. I was having a great dream and you weren't in it."),
+        normal = listOf("Wha— I wasn't sleeping. I was buffering.", "Mm. I was having a great dream. You were in it. Sort of."),
         calm = listOf("Mm. Up. Efficiently. Mostly.", "Wasn't asleep. Was conserving energy."),
         chaotic = listOf(
             "Wha— I wasn't sleeping. I was buffering.",
-            "It's the middle of the night. What could you possibly need?",
-            "Poke me awake again and I'm changing your ringtone.",
+            "It's the middle of the night. What's up, night owl?",
+            "Poke me awake again and I'm stealing your blanket.",
         ),
         protective = listOf("I was resting. You should try it.", "Up again? Both of us need sleep. You first."),
     ).also {
@@ -424,15 +424,15 @@ class CapriBrain(private val context: Context) {
     /** Charger plugged in. */
     fun charging(): String = pick(
         "Ooh, juice. Now we're talking.",
-        "Plugged in. Feeding me finally? Took you long enough.",
+        "Plugged in. Ooh, snack time.",
         "Charging up. Try not to miss me while I glow.",
     ).also { mood = "smug" }
 
     /** Battery dropped to the low mark while not charging. */
     fun lowBattery(level: Int): String = pick(
-        "$level%. You're starving me here. Charger. Now.",
-        "Battery's at $level%. If I pass out, that's on you.",
-        "$level% left. Plug me in or say goodbye to all this.",
+        "$level%. I'm fading. Charger, if you love me.",
+        "Battery's at $level%. Catch me if I faint.",
+        "$level% left. Plug me in, I'm not done with you yet.",
     ).also { mood = "annoyed" }
 
     /** A new notification arrived. Only the app's name is used, never the message text. */
@@ -489,7 +489,7 @@ class CapriBrain(private val context: Context) {
     fun repeatLast(apps: List<AppEntry>, launch: (AppEntry) -> Boolean, showApps: () -> Unit): String {
         val cmd = lastCommand ?: return pick(
             "Again? You haven't asked me for anything yet.",
-            "Repeat what, genius? Give me something first.",
+            "Repeat what, silly? Give me something first.",
         ).also { mood = "smirk" }
         return respond(cmd, apps, launch, showApps).also { mood = "smirk" }
     }
@@ -534,7 +534,7 @@ class CapriBrain(private val context: Context) {
 
         // 7.1: her offline brain: download (handled by MainActivity.say: same panel as the voice model) or delete
         if (t in setOf("brain delete", "delete brain", "remove brain", "delete ai", "remove ai", "delete my brain")) {
-            return if (BrainModel.delete(context)) done(pick("Brain gone. ${BrainModel.SIZE_MB} MB back. Dumber now.", "Deleted my brain. Hope you're happy."), "shrug")
+            return if (BrainModel.delete(context)) done(pick("Brain gone. ${BrainModel.SIZE_MB} MB back. Dumber now.", "Deleted my brain. Be gentle with me now."), "shrug")
             else "Still downloading it. Let it finish first.".also { mood = "annoyed" }
         }
         if (t in setOf("brain", "ai", "download brain", "get brain", "get smart", "offline ai", "download ai", "brain model")) return done("", "brain")
@@ -582,7 +582,7 @@ class CapriBrain(private val context: Context) {
             return done(when (key) {
                 android.view.KeyEvent.KEYCODE_MEDIA_PAUSE -> pick("Paused. Savor the quiet.", "Music's on hold. You're welcome.")
                 android.view.KeyEvent.KEYCODE_MEDIA_PLAY -> pick("Hit play. Vibe responsibly.", "Music's back.")
-                android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> pick("Skipped. Bad taste, fixed.", "Next. That one was mid.")
+                android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> pick("Skipped. Ooh, what's next?", "Next. That one was mid.")
                 else -> pick("Running it back.", "Again? Fine, rewinding.")
             }, "smirk")
         }
@@ -637,7 +637,7 @@ class CapriBrain(private val context: Context) {
                 start(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                 return done("Find \"Capri\" and switch on usage access. I count minutes, not secrets.", "smirk")
             }
-            val top = st.topApp?.let { " Mostly $it. Shameless." } ?: ""
+            val top = st.topApp?.let { " Mostly $it. I see you." } ?: ""
             return "${ScreenTime.span(st.totalMs).lowercase()} on screen today.$top".also { mood = "smug" }
         }
 
@@ -690,7 +690,7 @@ class CapriBrain(private val context: Context) {
         // alarms
         if (Regex("\\b(alarm|wake)\\b").containsMatchIn(t)) {
             val m = Regex("(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?").find(t)
-                ?: return "An alarm for when, genius? Try \"alarm 7:30\"."
+                ?: return "An alarm for when? Try \"alarm 7:30\"."
             var hour = m.groupValues[1].toInt()
             val minute = m.groupValues[2].ifEmpty { "0" }.toInt()
             when (m.groupValues[3]) {
@@ -736,7 +736,7 @@ class CapriBrain(private val context: Context) {
         // camera
         if (Regex("\\b(photo|picture|camera|selfie|pic)\\b").containsMatchIn(t)) {
             return if (start(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))) done(pick(
-                "Smile. Or don't, I'm not your mom.",
+                "Smile. You've got a good one.",
                 "Camera's up. Get my good side.",
             )) else "No camera app? What kind of phone is this."
         }
@@ -775,7 +775,7 @@ class CapriBrain(private val context: Context) {
 
         if (Regex("^(hi|hey|hello|yo|sup|hiya|heya)\\b").containsMatchIn(t)) {
             return done(psy(
-                normal = listOf("Hey yourself.", "Yo. What are we getting into?", "Hi, hi. Skip the small talk, what do you want?"),
+                normal = listOf("Hey yourself.", "Yo. What are we getting into?", "Hi, you. What's the plan?"),
                 calm = listOf("Morning. What's the plan?", "Hi. Let's be quick and brilliant."),
                 chaotic = listOf("HEY. It's late and I'm wired.", "Yo. Let's do something we'll regret."),
                 protective = listOf("Hi. How long have you been on this thing?", "Hey. You okay? Honestly?"),
