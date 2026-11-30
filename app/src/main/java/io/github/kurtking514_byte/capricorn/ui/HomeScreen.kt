@@ -680,41 +680,6 @@ private fun CapriStage(
                     .fillMaxSize()
                     .graphicsLayer { alpha = enter() },
             )
-        } else {
-            // Code-drawn stand-in when no sprite skin is installed.
-            val lifecycle = LocalLifecycleOwner.current.lifecycle
-            val seed by produceState(0) {
-                lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                    while (true) {
-                        delay(110)
-                        value++
-                    }
-                }
-            }
-            val open = remember { Animatable(1f) }
-            LaunchedEffect(Unit) {
-                while (true) {
-                    delay(Random.nextLong(2_200L, 5_500L))
-                    open.animateTo(0.03f, tween(80))
-                    open.animateTo(1f, tween(120))
-                }
-            }
-            Canvas(
-                Modifier
-                    .fillMaxSize()
-                    .padding(top = with(density) { bubbleHeight.toDp() } + 8.dp)
-                    .graphicsLayer { alpha = enter() }
-                    .pointerInput(Unit) { detectTapGestures(onTap = { poke(false) }, onLongPress = { poke(true) }) }
-            ) {
-                val u = minOf(size.height / 1.22f, size.width / 1.28f)
-                drawCapriBody(
-                    center = Offset(center.x, center.y + 0.06f * u),
-                    u = u,
-                    seed = seed,
-                    open = open.value,
-                    talk = if (speaking) (if (seed % 2 == 0) 1f else 0.35f) else 0f,
-                )
-            }
         }
 
         // 5.2: notification cards she pulled in, on her right (hidden during the boot like she is)

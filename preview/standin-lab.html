@@ -1,0 +1,548 @@
+<title>Capri Stand-in Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;800&family=JetBrains+Mono:wght@400;600&family=Russo+One&display=swap">
+<style>
+  /* Same look as the other Capri labs: phone on the left, controls on the right, every frame below. */
+  :root {
+    color-scheme: dark;
+    --ink: #080E15; --panel: #0C1A22; --crimson: #BC002B; --pink: #FF3C68; --green: #00B144; --cyan: #8EF5ED;
+    --acid: #F4ED75; --text: #E6F4F4; --dim: #7E949C; --line: #1B2E38;
+    --display: "Exo 2", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --russo: "Russo One", "Exo 2", system-ui, sans-serif;
+  }
+  body {
+    background: var(--ink); color: var(--text); font-family: var(--display); margin: 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 20px 28px;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  @media (max-width: 760px) { .wrap { grid-template-columns: minmax(0, 1fr); } }
+  header { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-weight: 800; font-size: 20px; letter-spacing: .02em; text-transform: uppercase; }
+  h1 span { color: var(--pink); }
+  .step { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--acid); }
+  .phone {
+    position: relative; width: 100%; aspect-ratio: 9 / 19.5; border: 2px solid var(--line); overflow: hidden;
+    clip-path: polygon(0 14px, 14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px));
+    cursor: pointer; user-select: none;
+  }
+  .phone canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .tag { position: absolute; left: 10px; bottom: 10px; font: 600 10px/1 var(--mono); letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
+  .side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .group h2 { margin: 0 0 8px; font: 600 10.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  button {
+    font: 400 12px/1 var(--russo); letter-spacing: .03em; text-transform: uppercase; color: var(--text);
+    background: #000; border: 1.5px solid var(--line); padding: 9px 11px; cursor: pointer;
+    clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+  }
+  button:hover { border-color: var(--dim); }
+  button:focus-visible { outline: 2px solid var(--acid); outline-offset: 2px; }
+  button.on { border-color: var(--green); color: var(--green); }
+  button.act { border-color: var(--pink); color: var(--pink); }
+  .note { margin: 0; font: 12.5px/1.5 var(--display); color: var(--dim); max-width: 62ch; }
+  .note b { color: var(--text); font-weight: 600; }
+  .sheet { grid-column: 1 / -1; }
+  .sheet h2 { margin: 6px 0 10px; font: 600 10.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 560px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .cell { background: var(--panel); border: 1px solid var(--line); padding: 6px; display: flex; flex-direction: column; gap: 5px; cursor: pointer; }
+  .cell:hover { border-color: var(--dim); }
+  .cell canvas { width: 100%; aspect-ratio: 66 / 92; display: block; }
+  .cell span { font: 10px/1.2 var(--mono); color: var(--dim); overflow-wrap: anywhere; }
+  .cell em { font-style: normal; color: var(--acid); }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Capri <span>stand-in</span></h1>
+    <div class="step">Lab · what downloaders see without a skin</div>
+  </header>
+
+  <div>
+    <div class="phone" id="phone" title="Tap her to poke">
+      <canvas id="stage"></canvas>
+      <div class="tag" id="tag">neutral</div>
+    </div>
+  </div>
+
+  <div class="side">
+    <p class="note">Drawn in code from the measured show reference: a <b>tiny thin black body</b> with crimson panels, standing straight under a <b>huge crimson shard-hair fan</b>; one green trapezoid face panel, almond eyes with spikes, blue iris, grey pupil, and the mouth below. She holds still and <b>snaps</b>: blinks are 83 ms, the mouth flips between 3 shapes, and pose changes tear in with green + crimson bars. On your own phone your skin still replaces all of this.</p>
+
+    <div class="group">
+      <h2>Poses (the app uses all of these)</h2>
+      <div class="row" id="poses"></div>
+    </div>
+
+    <div class="group">
+      <h2>Do something</h2>
+      <div class="row">
+        <button id="talk">Talk</button>
+        <button id="blink">Blink</button>
+        <button id="idle" class="on">Idle moves: on</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>Hair</h2>
+      <div class="row">
+        <button id="sparkle" class="on">Sparkle static: on</button>
+        <button id="greens" class="on">Green shards: on</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>Edge line (so her black body shows on dark wallpapers)</h2>
+      <div class="row" id="edges"></div>
+    </div>
+
+    <div class="group">
+      <h2>Wallpaper</h2>
+      <div class="row" id="walls"></div>
+    </div>
+  </div>
+
+  <div class="sheet">
+    <h2>Every frame (tap one to show it) · <span style="color:var(--acid)">yellow</span> = building blocks the app flashes in for 83–167 ms (blinks, talking mouth, wave)</h2>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+
+<script>
+// ---------- palette (CAPRI_REFERENCE.md) ----------
+const C = {
+  panel: '#00B144', eye: '#00030D', black: '#0E0A16', iris: '#0040A0', pupil: '#B3B3B3', mouth: '#B2B4B4',
+  purple: '#37197B', hair: '#BC002B', hairD1: '#9E0027', hairD2: '#77122F', body: '#BB003D', wine: '#640327',
+};
+const EDGES = { 'Show purple': '#37197B', 'Brighter violet': '#6A3BE4', 'Off': null };
+const WALLS = {
+  'Dark': ['#0B0D16', '#0B0D16'],
+  'Blue night': ['#1B2440', '#0A0F1E'],
+  'Light': ['#C9CCD3', '#AEB3BD'],
+};
+
+// ---------- poses ----------
+// Arms in frame units (0..1, ground at 0.93). L/R = viewer's left/right. h = finger direction in degrees (0 = right, 90 = down).
+const SH = { L: [0.448, 0.401], R: [0.552, 0.401] };
+const ARMS = {
+  down:     { L: { E: [.444, .528], W: [.442, .648], h: 94, open: .25 }, R: { E: [.556, .528], W: [.558, .648], h: 86, open: .25 } },
+  hipR:     { L: { E: [.444, .528], W: [.442, .648], h: 94, open: .25 }, R: { E: [.616, .500], W: [.546, .582], h: 118, open: .2 } },
+  crossed:  { R: { E: [.560, .510], W: [.452, .490], h: -128, open: .15, front: true }, L: { E: [.440, .510], W: [.549, .476], h: -52, open: .15, front: true }, order: ['R', 'L'] },
+  shrug:    { L: { E: [.433, .513], W: [.382, .468], h: -150, open: .9 }, R: { E: [.567, .513], W: [.618, .468], h: -30, open: .9 }, lift: .008 },
+  thinking: { L: { E: [.442, .524], W: [.552, .500], h: -20, open: .15, front: true }, R: { E: [.570, .482], W: [.521, .386], h: -104, open: 0, point: true, front: true } },
+  raiseR:   { L: { E: [.444, .528], W: [.442, .648], h: 94, open: .25 }, R: { E: [.574, .275], W: [.588, .155], h: -82, open: 1 } },
+  waveA:    { L: { E: [.444, .528], W: [.442, .648], h: 94, open: .25 }, R: { E: [.670, .360], W: [.690, .245], h: -76, open: 1 } },
+  waveB:    { L: { E: [.444, .528], W: [.442, .648], h: 94, open: .25 }, R: { E: [.670, .360], W: [.650, .245], h: -106, open: 1 } },
+};
+const base = { arms: 'down', eyes: 'open', gx: 0, gy: 0, mouth: 'closed', tilt: 0, turn: 0 };
+const POSES = {
+  neutral:              { ...base },
+  idle_smirk:           { ...base, eyes: 'narrow', gx: .45, gy: .1, mouth: 'smirk', tilt: -5 },
+  hand_on_hip_smirk:    { ...base, arms: 'hipR', eyes: 'narrow', gx: -.4, gy: .1, mouth: 'smirkL', tilt: 6 },
+  arms_crossed_annoyed: { ...base, arms: 'crossed', eyes: 'flat', gx: -.55, gy: .05, mouth: 'flat', tilt: -3 },
+  idle_shrug:           { ...base, arms: 'shrug', eyes: 'smug', mouth: 'smirk', tilt: 8 },
+  idle_thinking:        { ...base, arms: 'thinking', eyes: 'open', gx: -.45, gy: -.5, mouth: 'closed', tilt: -4 },
+  idle_look_left:       { ...base, gx: -.6, turn: -1 },
+  idle_look_right:      { ...base, gx: .6, turn: 1 },
+  idle_wave_raise:      { ...base, arms: 'raiseR', eyes: 'wide', gx: .3, gy: -.45, mouth: 'grin' },
+  idle_blink_half:      { ...base, eyes: 'half' },
+  idle_blink_closed:    { ...base, eyes: 'closed' },
+  idle_mouth_small:     { ...base, mouth: 'small' },
+  idle_mouth_wide:      { ...base, mouth: 'wide' },
+  idle_mouth_round:     { ...base, mouth: 'round' },
+  idle_wave_a:          { ...base, arms: 'waveA', gx: .1, mouth: 'smirk' },
+  idle_wave_b:          { ...base, arms: 'waveB', gx: .1, mouth: 'smirk' },
+};
+const FULL = ['neutral', 'idle_smirk', 'hand_on_hip_smirk', 'arms_crossed_annoyed', 'idle_shrug', 'idle_thinking', 'idle_look_left', 'idle_look_right', 'idle_wave_raise'];
+const IDLE = ['idle_smirk', 'hand_on_hip_smirk', 'idle_shrug', 'idle_thinking', 'idle_look_left', 'idle_look_right'];
+
+// ---------- hair: one fixed fan of shards (rigid, identical in every frame) ----------
+const HC = [0.5, 0.292];   // hair center, behind the head
+// Big blades: angle (0 = right, 90 = down, 180 = left, 270 = up), length, half width, which side the notch is on, tone (0 crimson, 1/2 darker accent).
+// A sideways fan: short at the top, wide at the sides, the two longest hang down past her shoulders. Left and right differ on purpose.
+const HAIR = [
+  [127, .300, .026, 1, 0], [145, .262, .044, -1, 1], [163, .250, .050, 1, 0], [181, .232, .048, -1, 0],
+  [198, .246, .046, 1, 2], [216, .200, .044, -1, 0], [233, .214, .040, 1, 0], [250, .178, .038, -1, 1], [266, .196, .036, 1, 0],
+  [53, .286, .028, -1, 0], [36, .254, .044, 1, 0], [18, .262, .050, -1, 2], [1, .226, .048, 1, 0],
+  [344, .242, .046, -1, 0], [327, .196, .044, 1, 1], [310, .212, .040, -1, 0], [293, .172, .038, 1, 0], [279, .188, .036, -1, 2],
+];
+// Long thin triangles poking out between the blades.
+const NEEDLES = [[136, .318, .012], [172, .286, .014], [207, .262, .012], [241, .230, .011], [272, .212, .011],
+  [301, .236, .011], [335, .262, .012], [10, .292, .014], [45, .312, .012]];
+const GREEN_TIPS = [2, 11, 14];
+
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rad = d => d * Math.PI / 180;
+
+// Point along a shard: t = 0..1 from the center outward, s = sideways offset.
+function shardAt(a, len) {
+  if (Math.sin(rad(a)) < .6) len *= .92;
+  const dx = Math.cos(rad(a)), dy = Math.sin(rad(a));
+  return (t, s) => [HC[0] + dx * len * t - dy * s, HC[1] + dy * len * t + dx * s];
+}
+function addPoly(p, pts) { p.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) p.lineTo(...pts[i]); p.closePath(); }
+
+// A blade: straight edges, wider in the middle, one notch cut into one side.
+function bladePath(a, len, w, side, p) {
+  const at = shardAt(a, len), n = side;
+  addPoly(p, [at(.12, w * .8 * n), at(.38, w * 1.15 * n), at(.52, w * .55 * n), at(.64, w * .8 * n), at(1, 0),
+    at(.6, -w * .62 * n), at(.34, -w * 1.05 * n), at(.12, -w * .8 * n)]);
+}
+
+function drawHair(ctx, opt) {
+  // black shadow blades peek out between the crimson ones
+  const shadow = new Path2D();
+  HAIR.forEach(([a, len, w, side], i) => { if (i % 3 !== 1) bladePath(a + 8 * side, len * .86, w * .7, -side, shadow); });
+  ctx.fillStyle = C.black; ctx.fill(shadow);
+
+  const mass = new Path2D();
+  HAIR.forEach(([a, len, w, side]) => bladePath(a, len, w, side, mass));
+  NEEDLES.forEach(([a, len, w]) => { const at = shardAt(a, len); addPoly(mass, [at(.15, w), at(1, 0), at(.15, -w)]); });
+  // uneven core so the blades read as one mass behind her head
+  const r = rng(11), core = [];
+  for (let k = 0; k < 12; k++) {
+    const ang = rad(k * 30 - 90), rr = .072 + r() * .022;
+    core.push([HC[0] + Math.cos(ang) * rr * 1.25, HC[1] + Math.sin(ang) * rr * .95]);
+  }
+  addPoly(mass, core);
+  ctx.fillStyle = C.hair; ctx.fill(mass);
+
+  // darker accent slivers along one edge of a few blades, kept inside the hair
+  ctx.save(); ctx.clip(mass);
+  HAIR.forEach(([a, len, w, side, tone]) => {
+    if (!tone) return;
+    const p = new Path2D(), at = shardAt(a, len);
+    addPoly(p, [at(.3, -w * .25 * side), at(.9, -w * .05 * side), at(.6, -w * .6 * side), at(.34, -w * 1.0 * side)]);
+    ctx.fillStyle = tone === 1 ? C.hairD1 : C.hairD2; ctx.fill(p);
+  });
+  ctx.restore();
+
+  if (opt.sparkle) {
+    ctx.save(); ctx.clip(mass);
+    const s = rng(42); ctx.fillStyle = '#FFFFFF';
+    for (let k = 0; k < 340; k++) {
+      const x = .2 + s() * .6, y = .06 + s() * .44, d = .0018 + s() * .0024;
+      ctx.globalAlpha = .55 + s() * .45; ctx.fillRect(x, y, d, d);
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+
+  if (opt.greens) {
+    ctx.fillStyle = C.panel;
+    GREEN_TIPS.forEach(i => {
+      const [a, len, w] = HAIR[i], at = shardAt(a, len), p = new Path2D();
+      addPoly(p, [at(.66, w * .32), at(.9, 0), at(.72, -w * .3)]);
+      ctx.fill(p);
+    });
+  }
+}
+
+// ---------- body ----------
+let INK = C.black, EDGE_INK = C.purple;
+function poly(ctx, pts, fill) { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+function panelPoly(ctx, pts) { poly(ctx, pts, C.body); ctx.strokeStyle = C.wine; ctx.lineWidth = .0014; ctx.stroke(); }
+
+function seg(ctx, a, b, wa, wb) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), px = -dy / l, py = dx / l;
+  poly(ctx, [[a[0] + px * wa, a[1] + py * wa], [b[0] + px * wb, b[1] + py * wb], [b[0] - px * wb, b[1] - py * wb], [a[0] - px * wa, a[1] - py * wa]], INK);
+}
+
+function hand(ctx, w, h, open, point) {
+  const d = [Math.cos(rad(h)), Math.sin(rad(h))];
+  const palm = [w[0] + d[0] * .011, w[1] + d[1] * .011];
+  seg(ctx, w, palm, .0055, .0062);
+  const fingers = point ? [[0, .024, .0028]] : [[-24, .017, .0024], [-8, .021, .0024], [8, .020, .0024], [24, .016, .0022]];
+  fingers.forEach(([off, len, wd]) => {
+    const a = rad(h + off * (point ? 1 : (.35 + open)));
+    const tip = [palm[0] + Math.cos(a) * len, palm[1] + Math.sin(a) * len];
+    const px = -Math.sin(a), py = Math.cos(a);
+    poly(ctx, [[palm[0] + px * wd, palm[1] + py * wd], tip, [palm[0] - px * wd, palm[1] - py * wd]], INK);
+  });
+  if (point) {  // curled fingers = a small knuckle block
+    poly(ctx, [[palm[0] - d[1] * .006, palm[1] + d[0] * .006], [palm[0] + d[0] * .008, palm[1] + d[1] * .008], [palm[0] + d[1] * .006, palm[1] - d[0] * .006]], INK);
+  }
+}
+
+function arm(ctx, side, a, lift) {
+  const s = [SH[side][0], SH[side][1] - lift];
+  seg(ctx, s, a.E, .0125, .0092);
+  // pointed elbow
+  const ex = a.E[0] - s[0], ey = a.E[1] - s[1], el = Math.hypot(ex, ey);
+  const out = side === 'L' ? -1 : 1;
+  poly(ctx, [[a.E[0] - ey / el * .0095 * out * -1, a.E[1] + ex / el * .0095 * out * -1], [a.E[0] + ex / el * .010, a.E[1] + ey / el * .010], [a.E[0] + ey / el * .0095 * out * -1, a.E[1] - ex / el * .0095 * out * -1]], C.black);
+  const fore = () => { seg(ctx, a.E, a.W, .0090, .0062); hand(ctx, a.W, a.h, a.open, a.point); };
+  // a forearm in front of her body gets the purple offset edge, or it vanishes black on black
+  if (a.front) { ctx.save(); ctx.translate(.0026, .0026); INK = EDGE_INK; fore(); INK = C.black; ctx.restore(); }
+  fore();
+}
+
+function drawBody(ctx, pose) {
+  const A = ARMS[pose.arms], lift = A.lift || 0;
+  // legs: straight, together, tapering to points on the ground line
+  poly(ctx, [[.461, .598], [.4975, .630], [.4955, .760], [.4975, .905], [.4935, .930], [.4875, .890], [.4745, .760]], C.black);
+  poly(ctx, [[.539, .598], [.5025, .630], [.5045, .760], [.5025, .905], [.5065, .930], [.5125, .890], [.5255, .760]], C.black);
+  panelPoly(ctx, [[.4635, .640], [.4790, .652], [.4770, .712], [.4690, .700]]);   // thigh patches
+  panelPoly(ctx, [[.5365, .640], [.5210, .652], [.5230, .712], [.5310, .700]]);
+  panelPoly(ctx, [[.4795, .800], [.4900, .812], [.4915, .862], [.4850, .856]]);   // shin patches
+  panelPoly(ctx, [[.5205, .800], [.5100, .812], [.5085, .862], [.5150, .856]]);
+
+  // torso with pointed shoulders
+  poly(ctx, [[.436, .404 - lift], [.449, .394 - lift], [.551, .394 - lift], [.564, .404 - lift], [.546, .426], [.526, .520], [.541, .596], [.5, .634], [.459, .596], [.474, .520], [.454, .426]], C.black);
+  panelPoly(ctx, [[.455, .433], [.545, .425], [.541, .449], [.459, .457]]);       // chest band
+  poly(ctx, [[.486, .461], [.514, .459], [.5, .489]], C.panel);                   // green chest V
+  panelPoly(ctx, [[.463, .584], [.537, .584], [.5, .630]]);                       // hip "brief"
+  poly(ctx, [[.519, .589], [.531, .589], [.524, .603]], C.panel);                 // small green hip mark
+
+  // neck
+  poly(ctx, [[.4885, .360], [.5115, .360], [.5095, .398 - lift], [.4905, .398 - lift]], C.black);
+
+  const order = A.order || ['L', 'R'];
+  order.forEach(side => arm(ctx, side, A[side], lift));
+}
+
+// ---------- head + face ----------
+function eyeShape(ctx, cx, cy, w, h, side) {
+  // side -1 = viewer-left eye, +1 = right. Outer corners sit a little higher (cat-eye).
+  const ox = cx + side * w / 2, ix = cx - side * w / 2;
+  ctx.beginPath();
+  ctx.moveTo(ox, cy - h * .14);
+  ctx.quadraticCurveTo(cx + side * w * .05, cy - h * 1.05, ix, cy + h * .12);
+  ctx.quadraticCurveTo(cx, cy + h * .95, ox, cy - h * .14);
+  ctx.closePath();
+}
+
+function drawEye(ctx, cx, cy, w, h, side, pose) {
+  const st = pose.eyes;
+  if (st === 'closed') {          // blink: eyes gone, one dark lid line each
+    ctx.beginPath(); ctx.moveTo(cx + side * w / 2, cy - h * .05);
+    ctx.quadraticCurveTo(cx, cy + h * .38, cx - side * w / 2, cy + h * .05);
+    ctx.strokeStyle = C.eye; ctx.lineWidth = .0026; ctx.lineCap = 'butt'; ctx.stroke(); return;
+  }
+  if (st === 'smug') {            // smug closed: drooping arcs with small spikes
+    ctx.beginPath(); ctx.moveTo(cx + side * w / 2, cy + h * .25);
+    ctx.quadraticCurveTo(cx + side * w * .1, cy - h * .45, cx - side * w / 2, cy + h * .05);
+    ctx.strokeStyle = C.eye; ctx.lineWidth = .0034; ctx.stroke();
+    poly(ctx, [[cx - side * w * .28, cy - h * .02], [cx - side * w * .36, cy + h * .32], [cx - side * w * .2, cy + h * .02]], C.eye);
+    return;
+  }
+  const big = st === 'wide' ? 1.08 : 1;
+  w *= big; h *= big;
+  ctx.save();
+  // lids: clip away the top for narrow / half / flat eyes
+  if (st === 'narrow' || st === 'half' || st === 'flat') {
+    ctx.beginPath();
+    const ox = cx + side * w / 2, ix = cx - side * w / 2;
+    if (st === 'narrow') { ctx.moveTo(ox, cy - h * .22); ctx.lineTo(ix, cy + h * .02); }
+    else if (st === 'half') { ctx.moveTo(ox, cy - h * .02); ctx.lineTo(ix, cy - h * .02); }
+    else { ctx.moveTo(ox, cy - h * .12); ctx.lineTo(ix, cy - h * .05); }
+    ctx.lineTo(ix, cy + h); ctx.lineTo(ox, cy + h); ctx.closePath(); ctx.clip();
+  }
+  // purple offset (lower-right), then the black eye
+  ctx.save(); ctx.translate(.0016, .0016); eyeShape(ctx, cx, cy, w, h, side); ctx.fillStyle = C.purple; ctx.fill(); ctx.restore();
+  eyeShape(ctx, cx, cy, w, h, side); ctx.fillStyle = C.eye; ctx.fill();
+  // spikes: one up from the top inner edge, one small one down
+  if (st === 'open' || st === 'wide') {
+    poly(ctx, [[cx - side * w * .30, cy - h * .36], [cx - side * w * .43, cy - h * .78], [cx - side * w * .18, cy - h * .44]], C.eye);
+  }
+  poly(ctx, [[cx + side * w * .02, cy + h * .44], [cx + side * w * .12, cy + h * .74], [cx + side * w * .20, cy + h * .40]], C.eye);
+  // ring, iris, pupil (clipped to the eye)
+  eyeShape(ctx, cx, cy, w, h, side); ctx.clip();
+  const shift = st === 'narrow' ? .15 : .25;
+  const ix = cx + pose.gx * w * shift + (st === 'narrow' ? Math.sign(pose.gx || 1) * w * .04 : 0);
+  const iy = cy + .0006 + pose.gy * h * .3;
+  const R = h * .40;
+  ctx.beginPath(); ctx.arc(ix, iy, R, 0, Math.PI * 2); ctx.strokeStyle = C.panel; ctx.lineWidth = .0011; ctx.stroke();
+  ctx.beginPath(); ctx.arc(ix + .0009, iy + .0009, R * .74, 0, Math.PI * 2); ctx.fillStyle = C.purple; ctx.fill();
+  ctx.beginPath(); ctx.arc(ix, iy, R * .74, 0, Math.PI * 2); ctx.fillStyle = C.iris; ctx.fill();
+  ctx.beginPath(); ctx.arc(ix, iy, R * .40, 0, Math.PI * 2); ctx.fillStyle = C.pupil; ctx.fill();
+  ctx.strokeStyle = C.eye; ctx.lineWidth = .0006; ctx.stroke();
+  ctx.restore();
+}
+
+function drawMouth(ctx, kind, mx, my) {
+  ctx.lineJoin = 'miter';
+  const zig = (pts, col, lw) => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(mx + q[0], my + q[1]) : ctx.moveTo(mx + q[0], my + q[1])); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke(); };
+  const shape = (pts, outline) => { poly(ctx, pts.map(q => [mx + q[0], my + q[1]]), C.mouth); if (outline) { ctx.strokeStyle = C.panel; ctx.lineWidth = .0009; ctx.stroke(); } };
+  switch (kind) {
+    case 'closed': zig([[-.011, 0], [-.0055, -.0022], [0, .0016], [.0055, -.0022], [.011, 0]], C.panel, .0019); break;
+    case 'flat':   zig([[-.008, .0004], [.008, -.0004]], C.panel, .0019); break;
+    case 'small':  shape([[-.011, -.0012], [.011, -.0012], [0, .0026]]); break;
+    case 'wide':   shape([[-.011, -.0034], [.011, -.0034], [0, .0078]], true); break;
+    case 'round':  shape([[0, -.0040], [.0058, 0], [0, .0050], [-.0058, 0]], true); break;
+    case 'smirk':  shape([[-.010, .0010], [.012, -.0046], [.0085, .0006], [.0055, -.0012], [.0025, .0030], [-.0010, .0004], [-.0045, .0040]]); break;
+    case 'smirkL': shape([[.010, .0010], [-.012, -.0046], [-.0085, .0006], [-.0055, -.0012], [-.0025, .0030], [.0010, .0004], [.0045, .0040]]); break;
+    case 'grin':   shape([[-.014, -.0032], [.014, -.0032], [.0105, .0040], [.007, .0006], [.0035, .0066], [0, .0012], [-.0035, .0066], [-.007, .0006], [-.0105, .0040]]); break;
+  }
+}
+
+function drawHead(ctx, pose) {
+  const t = pose.turn * .0065;
+  // black head with a spiky top that merges into the hair
+  poly(ctx, [[.453, .302], [.443, .262], [.468, .282], [.478, .250], [.493, .277], [.503, .244], [.513, .277], [.528, .252], [.536, .283], [.557, .263], [.547, .302],
+    [.546, .336], [.528, .359], [.5, .372], [.472, .359], [.454, .336]], C.black);
+  // face panel: inverted trapezoid with the purple offset on its lower-right edges
+  const pw = .104, pb = .076, top = .286, bot = .324, cx = .5 + t;
+  const panel = [[cx - pw / 2, top], [cx + pw / 2, top], [cx + pb / 2, bot], [cx - pb / 2, bot]];
+  poly(ctx, panel.map(q => [q[0] + .0022, q[1] + .0022]), C.purple);
+  poly(ctx, panel, C.panel);
+  // eyes (the one on the side she turns to gets narrower)
+  const ew = .044, eh = .024, ey = .3045;
+  drawEye(ctx, cx - .0228, ey, ew * (pose.turn < 0 ? .86 : 1), eh, -1, pose);
+  drawEye(ctx, cx + .0228, ey, ew * (pose.turn > 0 ? .86 : 1), eh, 1, pose);
+  drawMouth(ctx, pose.mouth, .5 + t * 1.2, .344);
+}
+
+// ---------- one frame ----------
+function renderFrame(name, S, opt) {
+  const pose = POSES[name];
+  EDGE_INK = opt.edge || C.purple;
+  const cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  // head + hair tilt together around the top of the neck
+  const tilted = (fn) => { ctx.save(); ctx.translate(.5, .372); ctx.rotate(rad(pose.tilt)); ctx.translate(-.5, -.372); fn(); ctx.restore(); };
+  tilted(() => drawHair(ctx, opt));
+
+  // body + head go on their own layer so the edge line can follow the whole silhouette
+  const layer = document.createElement('canvas'); layer.width = layer.height = S;
+  const lc = layer.getContext('2d'); lc.setTransform(S, 0, 0, S, 0, 0);
+  drawBody(lc, pose);
+  lc.save(); lc.translate(.5, .372); lc.rotate(rad(pose.tilt)); lc.translate(-.5, -.372); drawHead(lc, pose); lc.restore();
+  // her raised / thinking hand stays in front of the face
+  if (pose.arms === 'thinking') arm(lc, 'R', ARMS.thinking.R, 0);
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (opt.edge) {
+    const sil = document.createElement('canvas'); sil.width = sil.height = S;
+    const sc = sil.getContext('2d'); sc.drawImage(layer, 0, 0);
+    sc.globalCompositeOperation = 'source-in'; sc.fillStyle = opt.edge; sc.fillRect(0, 0, S, S);
+    const d = Math.max(1.5, S * .0034);
+    ctx.drawImage(sil, d, d);
+  }
+  ctx.drawImage(layer, 0, 0);
+  return cv;
+}
+
+// ---------- state ----------
+const opt = { sparkle: true, greens: true, edge: EDGES['Brighter violet'] };
+let edgeName = 'Brighter violet', wallName = 'Blue night';
+let cache = new Map();
+const frame = (name, S) => { const k = name + S + JSON.stringify(opt); if (!cache.has(k)) cache.set(k, renderFrame(name, S, opt)); return cache.get(k); };
+
+const stage = document.getElementById('stage'), sctx = stage.getContext('2d');
+const tagEl = document.getElementById('tag');
+let pose = 'neutral', changedAt = -1e9, blinkUntil = 0, nextBlink = performance.now() + 2500, doubleAt = 0;
+let talkUntil = 0, mouth = 'neutral', mouthUntil = 0, idleOn = true, nextIdle = performance.now() + 4000;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function setPose(name) { if (name === pose) return; pose = name; changedAt = performance.now(); tagEl.textContent = name; }
+function shown(now) {
+  if (pose !== 'neutral') return pose;
+  if (now < blinkUntil) return 'idle_blink_closed';
+  if (now < talkUntil) return mouth;
+  return 'neutral';
+}
+
+function resize() {
+  const r = stage.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  stage.width = Math.round(r.width * dpr); stage.height = Math.round(r.height * dpr);
+}
+
+function draw(now) {
+  // timers: blinks (83 ms, sometimes double), talking mouth, idle moves
+  if (now > nextBlink && pose === 'neutral' && now > talkUntil) {
+    blinkUntil = now + 83;
+    if (Math.random() < .3) doubleAt = now + 333;
+    nextBlink = now + 2500 + Math.random() * 4500;
+  }
+  if (doubleAt && now > doubleAt) { blinkUntil = now + 83; doubleAt = 0; }
+  if (now < talkUntil && now > mouthUntil) {
+    if (mouth === 'idle_mouth_wide') { mouth = Math.random() < 2 / 3 ? 'idle_mouth_small' : 'neutral'; mouthUntil = now + 83; }
+    else { mouth = 'idle_mouth_wide'; mouthUntil = now + 167; }
+  }
+  if (idleOn && !reduce && now > nextIdle && now > talkUntil) {
+    setPose(pose === 'neutral' ? IDLE[Math.floor(Math.random() * IDLE.length)] : 'neutral');
+    nextIdle = now + (pose === 'neutral' ? 4000 + Math.random() * 4000 : 3500 + Math.random() * 3000);
+  }
+
+  if (stage.width < 8) { resize(); requestAnimationFrame(draw); return; }   // page not laid out yet
+  const W = stage.width, H = stage.height;
+  const [w1, w2] = WALLS[wallName];
+  const g = sctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, w1); g.addColorStop(1, w2);
+  sctx.fillStyle = g; sctx.fillRect(0, 0, W, H);
+
+  const size = Math.round(W * 1.02), x = Math.round((W - size) / 2), y = Math.round(H * .74 - size * .93);
+  const img = frame(shown(now), Math.min(900, size));
+  const t = now - changedAt;
+  if (t < 250 && !reduce) {
+    // pose glitch: 150 ms of torn strips with a crimson split, then bars in 3 steps of 83 ms
+    if (t < 150) {
+      const rows = 14, sh = size / rows, seed = Math.floor(t / 42);
+      const rr = rng(seed * 31 + 7);
+      for (let i = 0; i < rows; i++) {
+        const off = (rr() - .5) * size * .09;
+        sctx.globalAlpha = .65; sctx.drawImage(img, 0, i * img.height / rows, img.width, img.height / rows, x + off + size * .018, y + i * sh, size, sh);
+        sctx.globalAlpha = 1; sctx.drawImage(img, 0, i * img.height / rows, img.width, img.height / rows, x + off, y + i * sh, size, sh);
+      }
+    } else sctx.drawImage(img, x, y, size, size);
+    const strength = t < 83 ? 1 : t < 166 ? .6 : .3, rr = rng(Math.floor(t / 83) + changedAt | 0);
+    for (let i = 0; i < 9 * strength; i++) {
+      sctx.fillStyle = rr() < .5 ? C.panel : C.hair;
+      sctx.fillRect(x + rr() * size * .7, y + size * (.08 + rr() * .85), size * (.08 + rr() * .3), Math.max(2, size * .006));
+    }
+  } else sctx.drawImage(img, x, y, size, size);
+  requestAnimationFrame(draw);
+}
+
+// ---------- controls ----------
+function chips(el, names, current, onPick) {
+  el.innerHTML = '';
+  names.forEach(n => {
+    const b = document.createElement('button'); b.textContent = n.replace(/^idle_/, '').replace(/_/g, ' ');
+    if (n === current) b.classList.add('on');
+    b.onclick = () => { onPick(n); [...el.children].forEach(c => c.classList.toggle('on', c === b)); };
+    el.appendChild(b);
+  });
+}
+chips(document.getElementById('poses'), FULL, 'neutral', n => { setPose(n); nextIdle = performance.now() + 7000; });
+chips(document.getElementById('edges'), Object.keys(EDGES), edgeName, n => { edgeName = n; opt.edge = EDGES[n]; cache.clear(); buildSheet(); });
+chips(document.getElementById('walls'), Object.keys(WALLS), wallName, n => { wallName = n; buildSheet(); });
+
+function toggle(id, label, get, set) {
+  const b = document.getElementById(id);
+  b.onclick = () => { set(!get()); b.classList.toggle('on', get()); b.textContent = label + ': ' + (get() ? 'on' : 'off'); cache.clear(); buildSheet(); };
+}
+toggle('sparkle', 'Sparkle static', () => opt.sparkle, v => opt.sparkle = v);
+toggle('greens', 'Green shards', () => opt.greens, v => opt.greens = v);
+const idleBtn = document.getElementById('idle');
+idleBtn.onclick = () => { idleOn = !idleOn; idleBtn.classList.toggle('on', idleOn); idleBtn.textContent = 'Idle moves: ' + (idleOn ? 'on' : 'off'); };
+document.getElementById('talk').onclick = () => { setPose('neutral'); const n = performance.now(); talkUntil = n + 2600; mouthUntil = 0; mouth = 'neutral'; nextIdle = n + 6000; };
+document.getElementById('blink').onclick = () => { setPose('neutral'); blinkUntil = performance.now() + 83; doubleAt = performance.now() + 333; };
+document.getElementById('phone').onclick = () => { setPose(pose === 'hand_on_hip_smirk' ? 'idle_smirk' : 'hand_on_hip_smirk'); nextIdle = performance.now() + 5000; };
+
+function buildSheet() {
+  const grid = document.getElementById('grid'); grid.innerHTML = '';
+  Object.keys(POSES).forEach(n => {
+    const cell = document.createElement('div'); cell.className = 'cell';
+    const cv = document.createElement('canvas'); cv.width = 264; cv.height = 368;
+    const c = cv.getContext('2d'); const [w1, w2] = WALLS[wallName];
+    const g = c.createLinearGradient(0, 0, 0, 368); g.addColorStop(0, w1); g.addColorStop(1, w2);
+    c.fillStyle = g; c.fillRect(0, 0, 264, 368); c.drawImage(frame(n, 400), 68, 16, 264, 368, 0, 0, 264, 368);
+    const label = document.createElement('span');
+    label.innerHTML = FULL.includes(n) ? n : `<em>${n}</em>`;
+    cell.append(cv, label);
+    cell.onclick = () => {
+      if (FULL.includes(n)) setPose(n);
+      else { pose = n; changedAt = -1e9; tagEl.textContent = n; }
+      nextIdle = performance.now() + 7000;
+    };
+    grid.appendChild(cell);
+  });
+}
+
+addEventListener('resize', resize);
+resize(); buildSheet(); requestAnimationFrame(draw);
+</script>

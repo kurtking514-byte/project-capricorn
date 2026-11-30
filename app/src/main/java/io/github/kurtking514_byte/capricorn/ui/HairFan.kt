@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -131,7 +133,7 @@ fun HairFan(
 
     // her frames: decode off the main thread so the first draw doesn't stutter
     LaunchedEffect(skin) {
-        if (skin == null) return@LaunchedEffect
+        if (skin == null || skin.drawn) return@LaunchedEffect
         withContext(Dispatchers.IO) { listOf("neutral", "idle_look_left", "idle_look_right", "idle_blink_closed").forEach { skin.frame(it) } }
     }
 
@@ -303,7 +305,19 @@ fun HairFan(
                 looking && gazeX > 0.6f -> "idle_look_right"
                 else -> "neutral"
             }
-            val bmp = skin?.let { s -> s.frame(s.pick(frameName, "neutral")) }
+            if (skin != null && skin.drawn) {
+                // 9.1: the built-in figure is drawn straight from its shapes, so it stays sharp this big
+                val hf = W * 2.6f
+                // her face (0.305 down the frame) sits 0.11 frame-heights under the fan's root, mouth clear of the bottom edge
+                val top = cy - 0.195f * hf
+                drawIntoCanvas { c ->
+                    c.nativeCanvas.save()
+                    c.nativeCanvas.translate(cx - hf / 2, top)
+                    StandIn.draw(c.nativeCanvas, frameName, hf)
+                    c.nativeCanvas.restore()
+                }
+            }
+            val bmp = if (skin == null || skin.drawn) null else skin.frame(skin.pick(frameName, "neutral"))
             if (skin != null && bmp != null) {
                 val hf = W * 2.6f
                 val wf = hf * bmp.width / bmp.height
@@ -313,8 +327,6 @@ fun HairFan(
                     bmp, dstOffset = IntOffset((cx - wf / 2).roundToInt(), top.roundToInt()),
                     dstSize = IntSize(wf.roundToInt(), hf.roundToInt()),
                 )
-            } else {
-                drawStandIn(cx, cy, W, blinking, if (looking) (gazeX - 0.5f) * 2f else 0f)
             }
 
             // ---- items ----
@@ -439,32 +451,5 @@ private fun DrawScope.glitchText(
             Offset(x - px * (0.4f + r() * 0.8f), y - px * (0.35f - r() * 0.7f)),
             Size(px * (0.6f + r() * 1.2f), (1.5f + r() * 3f).dp.toPx()),
         )
-    }
-}
-
-/** No skin installed: a plain green panel with two almond eyes (original shape, not her art). */
-private fun DrawScope.drawStandIn(cx: Float, cy: Float, w: Float, blinking: Boolean, look: Float) {
-    val pw = w * 0.32f
-    val ph = pw * 0.56f
-    val px = cx - pw / 2
-    val py = cy - ph / 2
-    val o = 3.dp.toPx()
-    drawRect(EDGE_PURPLE, Offset(px + o, py + o), Size(pw, ph))
-    drawRect(GLITCH_GREEN, Offset(px, py), Size(pw, ph))
-    if (blinking) {
-        drawRect(Color(0xFF003D18), Offset(cx - pw * 0.3f, cy - 1.5.dp.toPx()), Size(pw * 0.6f, 3.dp.toPx()))
-        return
-    }
-    for (ex in floatArrayOf(-0.22f, 0.22f)) {
-        val x0 = cx + ex * pw + look * pw * 0.07f
-        val ew = pw * 0.19f
-        val eh = ph * 0.2f
-        val p = Path().apply {
-            moveTo(x0 - ew, cy)
-            cubicTo(x0 - ew * 0.6f, cy - eh * 1.6f, x0 + ew * 0.6f, cy - eh * 1.6f, x0 + ew, cy)
-            cubicTo(x0 + ew * 0.6f, cy + eh * 1.6f, x0 - ew * 0.6f, cy + eh * 1.6f, x0 - ew, cy)
-            close()
-        }
-        drawPath(p, Color.Black)
     }
 }

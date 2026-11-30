@@ -73,10 +73,10 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Optional sprite skin for Capri.
+ * Capri's frames: an optional sprite skin, else the built-in figure drawn in code ([StandIn]).
  *
  * If the app's assets contain a `skin/` folder of PNG frames, Capri is drawn from those
- * instead of the built-in code drawing. The repo ships no character art: put your own
+ * instead of [StandIn]. The repo ships no character art: put your own
  * frames in `app/src/debug/assets/skin/` (git-ignored) to use them on your own phone.
  *
  * All frames share one square canvas with the ground line 93% of the way down.
@@ -85,11 +85,16 @@ import kotlin.random.Random
  * each frame (0..1 down the frame), so the speech bubble can sit right above her.
  * Full guide (what each frame is for, drawing rules): SKINS.md in the repo root.
  */
-class CapriSkin private constructor(private val context: Context, private val names: Set<String>) {
+class CapriSkin private constructor(
+    private val context: Context,
+    private val names: Set<String>,
+    /** true = no skin installed, the frames come from [StandIn]. */
+    val drawn: Boolean = false,
+) {
 
-    // Small cache: each frame is about 1.5 MB in memory, so keep only the recent ones.
-    private val cache = LruCache<String, ImageBitmap>(8)
-    private val tops: Map<String, Float> = try {
+    // Small cache: each frame is about 1.5 MB in memory (2.4 MB drawn), so keep only the recent ones.
+    private val cache = LruCache<String, ImageBitmap>(if (drawn) 10 else 8)
+    private val tops: Map<String, Float> = if (drawn) emptyMap() else try {
         val top = JSONObject(context.assets.open("$DIR/meta.json").bufferedReader().use { it.readText() }).getJSONObject("top")
         top.keys().asSequence().associateWith { top.getDouble(it).toFloat() }
     } catch (e: Exception) {
@@ -99,11 +104,12 @@ class CapriSkin private constructor(private val context: Context, private val na
     fun has(name: String) = name in names
 
     /** Where the top of her figure is in this frame, 0..1 down the frame. */
-    fun top(name: String): Float = tops[name] ?: 0.09f
+    fun top(name: String): Float = if (drawn) StandIn.TOP else tops[name] ?: 0.09f
 
     fun frame(name: String): ImageBitmap? {
         if (name !in names) return null
         cache.get(name)?.let { return it }
+        if (drawn) return StandIn.bitmap(name).asImageBitmap().also { cache.put(name, it) }
         return try {
             context.assets.open("$DIR/$name.png").use { BitmapFactory.decodeStream(it) }
                 ?.asImageBitmap()
@@ -135,15 +141,16 @@ class CapriSkin private constructor(private val context: Context, private val na
             "idle_wave_a", "idle_wave_b",
         )
 
-        /** Returns the skin if one is installed, else null (the code-drawn Capri is used). */
-        fun load(context: Context): CapriSkin? {
+        /** The installed skin, else the built-in figure drawn in code ([StandIn], 9.1). */
+        fun load(context: Context): CapriSkin {
             val files = try {
                 context.assets.list(DIR).orEmpty()
             } catch (e: Exception) {
                 emptyArray()
             }
             val names = files.filter { it.endsWith(".png") }.map { it.removeSuffix(".png") }.toSet() intersect ALLOWED
-            return if ("neutral" in names) CapriSkin(context.applicationContext, names) else null
+            return if ("neutral" in names) CapriSkin(context.applicationContext, names)
+            else CapriSkin(context.applicationContext, ALLOWED, drawn = true)
         }
     }
 }
