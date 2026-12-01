@@ -22,6 +22,8 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- 3.9e: screen time today (user turns on "Usage access" via chat "usage") -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <!-- 9.6: switch the call ringtone to hers and back ("Modify system settings", asked the first time) -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
     <!-- Needed on Android 11+ to see the list of installed apps for the drawer. -->
     <queries>

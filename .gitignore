@@ -25,5 +25,5 @@ skins/
 .DS_Store
 Thumbs.db
 
-# Local-only Capri sprite skin (third-party character art, not licensed for redistribution)
+# Local-only Capri sprite skin and call ringtone (third-party art and audio, not licensed for redistribution)
 app/src/debug/

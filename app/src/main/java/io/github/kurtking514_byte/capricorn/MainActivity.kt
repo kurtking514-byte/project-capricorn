@@ -39,6 +39,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.kurtking514_byte.capricorn.capri.CapriBrain
+import io.github.kurtking514_byte.capricorn.capri.CapriRingtone
 import io.github.kurtking514_byte.capricorn.data.AppEntry
 import io.github.kurtking514_byte.capricorn.data.AppRepository
 import io.github.kurtking514_byte.capricorn.data.Prefs
@@ -308,6 +309,11 @@ class MainActivity : ComponentActivity() {
             else -> chat(text)
         }
     }
+
+    // ---- 9.6 her call ringtone ----
+
+    /** Gestures screen RINGTONE row: same as chat "ringtone on / off" (red hit, her line, 2 s preview). */
+    private fun setRingtone(on: Boolean) = chat(if (on) "ringtone on" else "ringtone off")
 
     // ---- 6.3 "Hey Capri" ----
 
@@ -627,6 +633,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Gestures.init(this)                        // 3.12: which gestures are on
         io.github.kurtking514_byte.capricorn.ui.Panels.init(this)   // 4.6b: panel strength
+        CapriRingtone.check(this)                  // 9.6: is her ringtone the call ringtone?
         BatteryTracker.start(this)                 // 3.9b: learns the real drain for the battery estimate
         // Capri is always dark, so keep status/nav bar icons light even if the phone is in light mode.
         enableEdgeToEdge(
@@ -796,7 +803,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     if (classesOpen) ClassGrid(onClose = { classesOpen = false })
-                    if (gesturesOpen) GestureScreen(onClose = { gesturesOpen = false }, onWake = ::setWake)
+                    if (gesturesOpen) GestureScreen(onClose = { gesturesOpen = false }, onWake = ::setWake, onRingtone = ::setRingtone)
                     if (setupOpen) SetupScreen(onAllow = ::setupAllow, onClose = ::closeSetup)
                     focusPickFor?.let { min ->
                         FocusPick(apps = apps, minutes = min, onCancel = { focusPickFor = null }, onDone = { set ->
@@ -842,7 +849,14 @@ class MainActivity : ComponentActivity() {
         voiceNews?.let { ok -> voiceNews = null; say(if (ok) brain.voiceReady() else brain.voiceFailed(VoiceModel.fail)) }   // 6.1
         brainNews?.let { ok -> brainNews = null; say(if (ok) brain.brainReady() else brain.brainFailed(BrainModel.fail)) }   // 7.1
         val backupLine = backupJustNow.also { backupJustNow = false }     // 5.7: keep her backup line
-        refreshNow(name = !unlocked && !caught && !backupLine)             // 5.1: NOW row, and maybe she names the top pick
+        // 9.6: you may have picked another ringtone in Settings; or you're back from "Modify system settings"
+        CapriRingtone.check(this)
+        val rang = CapriRingtone.pending?.let { want ->
+            CapriRingtone.pending = null
+            if (CapriRingtone.canWrite(this)) chat(if (want) "ringtone on" else "ringtone off") else say(brain.ringtoneNoPermission())
+            true
+        } ?: false
+        refreshNow(name = !unlocked && !caught && !backupLine && !rang)    // 5.1: NOW row, and maybe she names the top pick
     }
 
     override fun onStart() {

@@ -290,6 +290,9 @@ class CapriBrain(private val context: Context) {
     fun talkCancelled(): String = pick("Forgotten. Never happened.", "Cancelled. Shy?").also { mood = "shrug" }
     fun talkNothing(): String = pick("Didn't catch that.", "You went quiet on me. Try again?").also { mood = "shrug" }
 
+    /** 9.6: came back from "Modify system settings" without allowing it. */
+    fun ringtoneNoPermission(): String = pick("No permission, no swap. Your old ringtone stays!", "Aw. Didn't let me? Old ringtone it is.").also { mood = "shrug" }
+
     // 6.3: "Hey Capri"
     fun wakeHeard(): String = psy(
         normal = listOf("Yeah?", "You rang?", "That's me!"),
@@ -599,6 +602,29 @@ class CapriBrain(private val context: Context) {
             }
             if (!start(intent)) return "Can't open that here. Blame the phone.".also { mood = "shrug" }
             return done(line, "smirk")
+        }
+
+        // 9.6: her call ringtone (only in builds with the file; capri/CapriRingtone.kt). Not in the help line.
+        Regex("^(?:(capri|default|old|normal|my) )?ring ?tone(?: (on|off|capri|default|back|old|normal))?$").find(t)?.let { m ->
+            if (!CapriRingtone.available(context)) return "No ringtone in this build, buddy. Just your phone's own.".also { mood = "shrug" }
+            val want = when (m.groupValues[2].ifEmpty { m.groupValues[1] }) {
+                "on", "capri" -> true
+                "off", "default", "back", "old", "normal", "my" -> false
+                else -> { CapriRingtone.check(context); !CapriRingtone.on }
+            }
+            return when (if (want) CapriRingtone.enable(context) else CapriRingtone.disable(context)) {
+                CapriRingtone.Result.PERMISSION -> {
+                    CapriRingtone.pending = want
+                    start(CapriRingtone.permissionIntent(context))
+                    done("Flip on \"Modify system settings\" for me. Then I'll swap it!", "smirk")
+                }
+                CapriRingtone.Result.ON -> {
+                    CapriRingtone.preview(context)
+                    done(pick("Ooh! That's our ringtone now. Hear that?", "Ringtone's mine now! Calls just got cooler."), "smug")
+                }
+                CapriRingtone.Result.OFF -> done(pick("Back to your old ringtone. Boring, but okay!", "Old ringtone's back. I'll pretend I'm not hurt."), "shrug")
+                CapriRingtone.Result.FAILED -> "Huh. Android wouldn't let me. Try again?".also { mood = "shrug" }
+            }
         }
 
         // 3.13: ringer: silent / vibrate / sound on

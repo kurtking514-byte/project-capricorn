@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.kurtking514_byte.capricorn.capri.CapriRingtone
 import io.github.kurtking514_byte.capricorn.data.Gesture
 import io.github.kurtking514_byte.capricorn.data.GestureJob
 import io.github.kurtking514_byte.capricorn.data.Gestures
@@ -42,7 +44,9 @@ import io.github.kurtking514_byte.capricorn.ui.theme.CapriColors
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun GestureScreen(onClose: () -> Unit, onWake: (Boolean) -> Unit) {
+fun GestureScreen(onClose: () -> Unit, onWake: (Boolean) -> Unit, onRingtone: (Boolean) -> Unit) {
+    val ctx = LocalContext.current
+    val hasRingtone = remember { CapriRingtone.available(ctx) }   // 9.6: only builds with her ringtone file
     Column(
         Modifier.fillMaxSize().background(Color.Black)
             .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } } // nothing falls through to home
@@ -79,6 +83,14 @@ fun GestureScreen(onClose: () -> Unit, onWake: (Boolean) -> Unit) {
             )
             Box(Modifier.fillMaxWidth().height(2.dp).background(GLITCH_CRIMSON))
             PanelsRow()
+            if (hasRingtone) {
+                Text(
+                    "CALLS", Modifier.padding(top = 14.dp, bottom = 6.dp),
+                    fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 2.sp, color = GLITCH_CRIMSON,
+                )
+                Box(Modifier.fillMaxWidth().height(2.dp).background(GLITCH_CRIMSON))
+                RingtoneRow(onRingtone)
+            }
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -154,6 +166,24 @@ private fun PanelsRow() {
         )
         FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Panels.LEVELS.forEachIndexed { i, label -> Chip(label, i == Panels.level) { Panels.set(ctx, i) } }
+        }
+    }
+}
+
+/** 9.6: CAPRI = her ringtone for calls, DEFAULT = the ringtone you had before (MainActivity.setRingtone). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RingtoneRow(onRingtone: (Boolean) -> Unit) {
+    val on = CapriRingtone.on
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+        Text("RINGTONE", fontFamily = FAN_FONT, fontSize = 15.sp, color = CapriColors.Text)
+        Text(
+            if (on) "Calls ring with Capri's ringtone" else "Calls ring with your own ringtone",
+            fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = CapriColors.Dim,
+        )
+        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Chip("CAPRI", on) { onRingtone(true) }
+            Chip("DEFAULT", !on) { onRingtone(false) }
         }
     }
 }
