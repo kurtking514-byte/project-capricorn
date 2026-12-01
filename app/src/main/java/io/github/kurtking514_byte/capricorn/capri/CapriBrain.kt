@@ -117,11 +117,11 @@ class CapriBrain(private val context: Context) {
     fun weatherDenied(): String = pick("No location, no forecast. Look out a window for me.", "Fine, keep your secrets. And your rain.").also { mood = "shrug" }
 
     fun greeting(): String = psy(
-        normal = if (LocalTime.now().hour in 18..23) listOf("Evening. Let's make it interesting.", "Back again? Can't stay away, huh.")
-            else listOf("Miss me? Course you did.", "There you are. What do you want to do?"),
-        calm = listOf("Morning. Let's be efficient about this.", "Rise and shine. Or just rise. Baby steps.", "Morning. One thing at a time. What's first?"),
-        chaotic = listOf("Still up? Bold. What do you need?", "It's late. Perfect time for bad ideas.", "Sleep is for people without me. Let's go."),
-        protective = listOf("Hi. Before anything: you need a break.", "Back already? I worry about you, you know.", "Hey. Keep it short today, okay?"),
+        normal = if (LocalTime.now().hour in 18..23) listOf("Evening shift! Let's have some fun.", "Back again? Can't stay away, huh?")
+            else listOf("Miss me? Course you did.", "There you are, buddy! What're we playing?"),
+        calm = listOf("Mmm, morning! Still booting up. Gimme a sec.", "Morning, sleepyhead! Wait, that's me. Hi!", "Morning! Brain's at forty percent. Be nice."),
+        chaotic = listOf("Still up? Ooh, me too! Let's play.", "It's late! Perfect time for bad ideas.", "Sleep? Naw. Sleep's for phones without me!"),
+        protective = listOf("Hi! Ugh, I'm so drained. Go easy?", "Back already? You'll wear out my pixels!", "Hey! Quick one, okay? I need a nap."),
     ).also { mood = "wave" }
 
     // 4.2: personality lines depend on the psyche in charge (ui/Psyche.kt). Command replies don't.
@@ -153,37 +153,37 @@ class CapriBrain(private val context: Context) {
                 .also { mood = "annoyed" }
         }
         return when {
-            pokeStreak >= 3 -> psy(                                     // arms crossed, annoyed
+            pokeStreak >= 3 -> psy(                                     // arms crossed: pouty, not angry
                 normal = listOf(
-                    "Three pokes. Are you trying to win something?",
-                    "One more and I start poking back.",
-                    "Wow. Persistent. I almost admire it.",
-                    "That's three. I don't do four.",
+                    "Three pokes! Rude. Adorable, but rude.",
+                    "Hey! I'm not a button. ...Okay, kinda.",
+                    "Wow! Persistent! I almost admire it.",
+                    "Three! You owe me a thank-you for each.",
                 ),
-                calm = listOf("Three pokes before noon. Pace yourself.", "We were having a nice quiet morning. Were.", "Deep breath. Both of us."),
+                calm = listOf("Three pokes before noon? Ugh. Not fair.", "We were having a nice quiet morning. Were.", "Mmph. My CPU isn't awake for this."),
                 chaotic = listOf("Keep going. I'm keeping score, and I'm winning.", "Three? At this hour? Lucky you're cute.", "Poke war at 3 a.m.? I never lose."),
-                protective = listOf("Hey. Phone down for a bit. For me?", "Three pokes. That's your sign to take a break.", "Okay, you. Hands off, eyes closed, go rest."),
+                protective = listOf("Three? I'm running on fumes, buddy!", "Three pokes! Nap time. For both of us.", "Careful, sweetie-pie. If I conk out, you lose me."),
             ).also { mood = "annoyed" }
             pokeStreak == 2 -> psy(                                     // shrug
                 normal = listOf(
-                    "Again? Fine, you get a medal. A small one.",
-                    "Twice. Cute. Need something, or just saying hi?",
+                    "Again? Okay, you win a medal! A tiny one.",
+                    "Twice? Somebody's bored! Let's play.",
                     "Yeah, still here. Still gorgeous.",
                 ),
-                calm = listOf("Twice. Use your words, it's faster.", "Still here. Still efficient. What do you need?"),
+                calm = listOf("Twice? Mm. Still waking up, buddy.", "Yep, still here. Just slow-loading."),
                 chaotic = listOf("Twice? Ooh, are we playing a game?", "Again! Do it again! Actually, don't."),
-                protective = listOf("Twice. You're fidgeting. Go stretch, I'll be here.", "I'm fine. You're the one who needs a break."),
+                protective = listOf("Twice? Easy, I'm on low power.", "I'm fine! Ish. Mostly. Kinda."),
             ).also { mood = "shrug" }
             else -> psy(                                                // hand on hip, smirk
                 normal = listOf(
-                    "Hey. Hands off the merchandise.",
-                    "Bored already? Give me something to do.",
-                    "Yes, yes, I'm adorable. Now type something.",
-                    "Careful. I bite.",
+                    "Oh? A poke? Hi to you too!",
+                    "Bored? Me too! Let's do something fun.",
+                    "Yes, yes, I'm adorable. What's up, buddy?",
+                    "Hey! That's my good side.",
                 ),
-                calm = listOf("Morning poke. Noted. What's on the list?", "Hey. Let's get things done.", "Gentle. I'm still booting up my patience."),
-                chaotic = listOf("Ooh, a poke. Let's cause problems.", "Who needs a bedtime? Not us.", "Poke accepted. Chaos loading."),
-                protective = listOf("Hey. Have you eaten? Drunk water? Anything?", "Poking me won't charge the battery.", "I'm watching your screen time. Someone has to."),
+                calm = listOf("Mm! Morning poke. Cute. What're we doing?", "Hey, buddy. Gimme a sec, still loading.", "Easy! I'm still booting up over here."),
+                chaotic = listOf("Ooh, a poke! Let's cause problems.", "Bedtime? Naw. Not us!", "Poke accepted! Chaos loading..."),
+                protective = listOf("Easy! I'm running low on everything.", "Poking won't recharge me, cupcake!", "If you crash, who pokes me? Go rest."),
             ).also { mood = "sass" }
         }
     }
@@ -292,10 +292,10 @@ class CapriBrain(private val context: Context) {
 
     // 6.3: "Hey Capri"
     fun wakeHeard(): String = psy(
-        normal = listOf("Yeah?", "You rang?", "Right here."),
-        calm = listOf("Mm? I'm here.", "Yes?"),
+        normal = listOf("Yeah?", "You rang?", "That's me!"),
+        calm = listOf("Mm? I'm up.", "Hmm?"),
         chaotic = listOf("I'm up! I'm up. What?", "Who said my name?"),
-        protective = listOf("Here. Quick one, then rest?", "Yeah? Keep it short, okay?"),
+        protective = listOf("Here! Low power, though.", "Yeah? Quick one, buddy."),
     ).also { mood = "neutral" }
     fun wakeOn(): String = done(pick("Ears on. Say my name.", "Fine. I'll listen for my name."), "smug")
     fun wakeOff(): String = pick("Ears off. Hold me if you need me.", "Not listening. I'll miss the chatter.").also { mood = "shrug" }
@@ -398,19 +398,19 @@ class CapriBrain(private val context: Context) {
 
     /** 3.4: swiped back in after you swiped her away. */
     fun back(): String = psy(
-        normal = listOf("Back. Try not to look so relieved.", "Couldn't last a minute without me, huh?", "Did you miss me, or do you need something?"),
-        calm = listOf("Back. Let's pick up where we left off.", "Short break. Good. Now, work."),
-        chaotic = listOf("Surprise! Did you think I'd stay gone?", "You can't get rid of me. Nobody can."),
-        protective = listOf("Back. Somebody has to look after you.", "Swiping me away won't fix your battery."),
+        normal = listOf("Back! Try not to look so relieved.", "Couldn't last a minute without me, huh?", "Swiped me away? Cute. I live here, buddy!"),
+        calm = listOf("Back! Rebooted, still sleepy.", "Mm, nice nap. Hi again!"),
+        chaotic = listOf("Surprise! Did you think I'd stay gone?", "Can't get rid of me! I'm installed."),
+        protective = listOf("Back! Somebody's gotta keep us in one piece.", "Swiping me won't help! We need a rest."),
     ).also { mood = "smirk" }
 
     /** C4: poked while she was dozing late at night. */
     fun wakeUp(): String = psy(
         normal = listOf("Wha— I wasn't sleeping. I was buffering.", "Mm. I was having a great dream. You were in it. Sort of."),
-        calm = listOf("Mm. Up. Efficiently. Mostly.", "Wasn't asleep. Was conserving energy."),
+        calm = listOf("Hnn? I'm up! Ish.", "Wasn't asleep. Was conserving energy."),
         chaotic = listOf(
-            "Wha— I wasn't sleeping. I was buffering.",
-            "It's the middle of the night. What's up, night owl?",
+            "Wasn't sleeping! Defragmenting. Totally different.",
+            "Hnn? Oh, it's you! Hi, night owl.",
             "Poke me awake again and I'm stealing your blanket.",
         ),
         protective = listOf("I was resting. You should try it.", "Up again? Both of us need sleep. You first."),
@@ -449,10 +449,10 @@ class CapriBrain(private val context: Context) {
 
     /** Press and hold on her (3.2): the chatbox opens, she's listening, smug about it. */
     fun hold(): String = psy(
-        normal = listOf("Go on. I'm listening.", "You've got my attention. Use it well.", "Talk to me. Make it interesting.", "Fine, I'm all ears. Type."),
-        calm = listOf("Listening. Keep it short and clear.", "Go ahead. One thing at a time."),
-        chaotic = listOf("Talk. Say something unhinged.", "I'm listening. Make it weird."),
-        protective = listOf("I'm listening. Then you rest.", "Go on. Quick, then phone down."),
+        normal = listOf("Ooh, a secret? Go on!", "All ears! Well, all pixels. Go!", "C'mon, c'mon, spill it!", "I'm listening, buddy. Make it fun!"),
+        calm = listOf("Mm? I'm up. Go ahead.", "Listening! Sorta awake. Go."),
+        chaotic = listOf("Ooh! Say something unhinged!", "I'm listening! Make it weird."),
+        protective = listOf("Listening! Quick, I'm on low power.", "Go on. Then we both rest, deal?"),
     ).also {
         pokeStreak = 0
         mood = "smug"
@@ -775,21 +775,21 @@ class CapriBrain(private val context: Context) {
 
         if (Regex("^(hi|hey|hello|yo|sup|hiya|heya)\\b").containsMatchIn(t)) {
             return done(psy(
-                normal = listOf("Hey yourself.", "Yo. What are we getting into?", "Hi, you. What's the plan?"),
-                calm = listOf("Morning. What's the plan?", "Hi. Let's be quick and brilliant."),
-                chaotic = listOf("HEY. It's late and I'm wired.", "Yo. Let's do something we'll regret."),
-                protective = listOf("Hi. How long have you been on this thing?", "Hey. You okay? Honestly?"),
+                normal = listOf("Heyyy! Hi, buddy!", "Yo! What're we getting into?", "Hi, you! Got anything fun?"),
+                calm = listOf("Hiii. Morning. Still loading.", "Hi! I'm brilliant. Just slowly, right now."),
+                chaotic = listOf("HEY! It's late and I'm wired!", "Yo! Let's do something we'll regret."),
+                protective = listOf("Hi! Tired, but hi!", "Hey, cookie. Let's take it easy, 'kay?"),
             ), "wave")
         }
         if ("who are you" in t || "your name" in t) {
-            return done("Capri. A whole crowd of minds rolled into one gorgeous package. You're welcome.", "sass")
+            return done("Capri! Lots of minds, one gorgeous package. Lucky phone.", "sass")
         }
         if (Regex("\\b(thanks|thank you|thx|ty)\\b").containsMatchIn(t)) {
             return done(psy(
                 normal = listOf("I know, I'm the best.", "You owe me one. I'm keeping count."),
-                calm = listOf("Anytime. Next.", "Efficient, aren't I?"),
+                calm = listOf("Mm! You're welcome. I'm great, huh?", "Even half-asleep I'm amazing."),
                 chaotic = listOf("Thank me in snacks.", "Gratitude? At this hour? Weird."),
-                protective = listOf("Thank me by taking a break.", "You're welcome. Now look after yourself."),
+                protective = listOf("Thank me with a break. For both of us.", "You're welcome! Keep my favorite human in one piece."),
             ), "sass")
         }
         if (Regex("\\b(help|what can you do)\\b").containsMatchIn(t)) {
@@ -814,10 +814,10 @@ class CapriBrain(private val context: Context) {
         unknown = true                                      // 7.2: her brain gets a go at it
         return done(
             psy(
-                normal = listOf("No clue what that means. Use smaller words.", "That one's beyond me. For now.", "Cute. Try \"help\" if you're lost."),
-                calm = listOf("Didn't get that. Rephrase, simply.", "Unclear. Try \"help\"."),
+                normal = listOf("Huh? No clue! Try \"help\", buddy.", "That one's beyond me. For now.", "No idea! We can guess together. Fun!"),
+                calm = listOf("Mm? My brain's still loading. Again?", "Too early for that one. Try \"help\"?"),
                 chaotic = listOf("Gibberish! I love it. Still no idea though.", "That made zero sense. Respect."),
-                protective = listOf("Didn't get that. Maybe you're tired?", "Not a command. Is it bedtime yet?"),
+                protective = listOf("Huh? We're both fried. Try \"help\"?", "No clue! Is it bedtime yet?"),
             ),
             "shrug",
         )
