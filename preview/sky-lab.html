@@ -1,0 +1,1320 @@
+<title>Capri Sky Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;800&family=JetBrains+Mono:wght@400;600&family=Russo+One&display=swap">
+<style>
+  /* Same look as the other Capri labs: phone on the left, controls on the right, all 8 scenes below. */
+  :root {
+    color-scheme: dark;
+    --ink: #080E15; --panel: #0C1A22; --crimson: #BC002B; --pink: #FF3C68; --green: #00B144; --cyan: #8EF5ED;
+    --acid: #F4ED75; --text: #E6F4F4; --dim: #7E949C; --line: #1B2E38;
+    --display: "Exo 2", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --russo: "Russo One", "Exo 2", system-ui, sans-serif;
+  }
+  body {
+    background: var(--ink); color: var(--text); font-family: var(--display); margin: 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 20px 28px;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  @media (max-width: 760px) { .wrap { grid-template-columns: minmax(0, 1fr); } }
+  header { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-weight: 800; font-size: 20px; letter-spacing: .02em; text-transform: uppercase; }
+  h1 span { color: var(--pink); }
+  .step { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--acid); }
+  .phone {
+    position: relative; width: 100%; max-width: 100%; aspect-ratio: 9 / 19.5; border: 2px solid var(--line); overflow: hidden;
+    clip-path: polygon(0 14px, 14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px));
+    user-select: none;
+  }
+  .phone canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .tag { position: absolute; left: 10px; bottom: 6px; font: 600 9px/1 var(--mono); letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
+  .side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .group h2 { margin: 0 0 8px; font: 600 10.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .between { justify-content: space-between; align-items: center; margin-top: 8px; }
+  button {
+    font: 400 12px/1 var(--russo); letter-spacing: .03em; text-transform: uppercase; color: var(--text);
+    background: #000; border: 1.5px solid var(--line); padding: 9px 11px; cursor: pointer;
+    clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+  }
+  button:hover { border-color: var(--dim); }
+  button:focus-visible { outline: 2px solid var(--acid); outline-offset: 2px; }
+  button.on { border-color: var(--green); color: var(--green); }
+  button.act { border-color: var(--pink); color: var(--pink); }
+  input[type=range] { width: 100%; accent-color: var(--pink); }
+  input[type=range]:focus-visible { outline: 2px solid var(--acid); outline-offset: 4px; }
+  .readout { font: 600 12px/1.4 var(--mono); color: var(--acid); letter-spacing: .06em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+  .note { margin: 0; font: 12.5px/1.5 var(--display); color: var(--dim); max-width: 62ch; }
+  .note b { color: var(--text); font-weight: 600; }
+  .sheet { grid-column: 1 / -1; }
+  .sheet h2 { margin: 6px 0 10px; font: 600 10.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 560px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .cell { background: var(--panel); border: 1.5px solid var(--line); padding: 6px; display: flex; flex-direction: column; gap: 5px; cursor: pointer; font: inherit; color: inherit; text-align: left; clip-path: none; }
+  .cell:hover { border-color: var(--dim); }
+  .cell.on { border-color: var(--green); }
+  .cell canvas { width: 100%; max-width: 100%; aspect-ratio: 9 / 19.5; display: block; }
+  .cell span { font: 10px/1.3 var(--mono); color: var(--dim); text-transform: none; letter-spacing: 0; }
+  .cell em { font-style: normal; color: var(--acid); }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Capri <span>sky</span></h1>
+    <div class="step">Step 9.4 · her own background, by time of day</div>
+  </header>
+
+  <div>
+    <div class="phone" id="phone">
+      <canvas id="stage"></canvas>
+      <div class="tag" id="tag">night</div>
+    </div>
+  </div>
+
+  <div class="side">
+    <p class="note">Take 4: <b>her own room</b>, cozy and dim, in the same <b>anime cel style</b> (flat colors, 3 tones per material). She stands on a rug in front of a <b>big window</b>, and the <b>anime city</b> is outside it, still changing with the time of day (the train, flying cars and birds still move). Curtains, a string of <b>fairy lights</b>, a slow <b>ceiling fan</b>, a low cabinet with plants, a <b>low couch</b> with floating shelves on the left, her katakana sign and a poster on the right, a floor lamp. <b>Sunlight</b> falls on the floor by day, the <b>lamp</b> warms the room in the evening, and the city's <b>neon</b> spills in at night. <b>Glow is only in the background</b>: Capri, the clock and the panels stay flat. A new time of day breaks the old view into <b>green + crimson bars</b> (3 × 83 ms). In the app, chat <b>background</b> switches between her room and your phone's wallpaper. All drawn in code and made up: not copied from any game, no real logos or text.</p>
+
+    <div class="group">
+      <h2>Time of day (drag to scrub)</h2>
+      <input type="range" id="time" min="0" max="1425" step="15" aria-label="Time of day">
+      <div class="row between">
+        <div class="readout" id="readout"></div>
+        <button id="live">Live time</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>Jump to a scene</h2>
+      <div class="row" id="scenes"></div>
+    </div>
+
+    <div class="group">
+      <h2>Watch it change</h2>
+      <div class="row">
+        <button id="play">Play a day</button>
+        <button id="slow">Slow ×4: off</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>Background (chat "background" in the app)</h2>
+      <div class="row" id="bg"></div>
+    </div>
+  </div>
+
+  <div class="sheet">
+    <h2>All 8 scenes (tap one to show it)</h2>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+
+<script>
+// ---------- Capri figure: copied unchanged from standin-lab.html (the approved 9.1 look) ----------
+// ---------- palette (CAPRI_REFERENCE.md) ----------
+const C = {
+  panel: '#00B144', eye: '#00030D', black: '#0E0A16', iris: '#0040A0', pupil: '#B3B3B3', mouth: '#B2B4B4',
+  purple: '#37197B', hair: '#BC002B', hairD1: '#9E0027', hairD2: '#77122F', body: '#BB003D', wine: '#640327',
+};
+const EDGES = { 'Show purple': '#37197B', 'Brighter violet': '#6A3BE4', 'Off': null };
+const WALLS = {
+  'Dark': ['#0B0D16', '#0B0D16'],
+  'Blue night': ['#1B2440', '#0A0F1E'],
+  'Light': ['#C9CCD3', '#AEB3BD'],
+};
+
+// ---------- poses ----------
+// Arms in frame units (0..1, ground at 0.93). L/R = viewer's left/right. h = finger direction in degrees (0 = right, 90 = down).
+const SH = { L: [0.448, 0.401], R: [0.552, 0.401] };
+const ARMS = {
+  down:     { L: { E: [.444, .528], W: [.442, .648], h: 94, open: .25 }, R: { E: [.556, .528], W: [.558, .648], h: 86, open: .25 } },
+  hipR:     { L: { E: [.444, .528], W: [.442, .648], h: 94, open: .25 }, R: { E: [.616, .500], W: [.546, .582], h: 118, open: .2 } },
+  crossed:  { R: { E: [.560, .510], W: [.452, .490], h: -128, open: .15, front: true }, L: { E: [.440, .510], W: [.549, .476], h: -52, open: .15, front: true }, order: ['R', 'L'] },
+  shrug:    { L: { E: [.433, .513], W: [.382, .468], h: -150, open: .9 }, R: { E: [.567, .513], W: [.618, .468], h: -30, open: .9 }, lift: .008 },
+  thinking: { L: { E: [.442, .524], W: [.552, .500], h: -20, open: .15, front: true }, R: { E: [.570, .482], W: [.521, .386], h: -104, open: 0, point: true, front: true } },
+  raiseR:   { L: { E: [.444, .528], W: [.442, .648], h: 94, open: .25 }, R: { E: [.574, .275], W: [.588, .155], h: -82, open: 1 } },
+  waveA:    { L: { E: [.444, .528], W: [.442, .648], h: 94, open: .25 }, R: { E: [.670, .360], W: [.690, .245], h: -76, open: 1 } },
+  waveB:    { L: { E: [.444, .528], W: [.442, .648], h: 94, open: .25 }, R: { E: [.670, .360], W: [.650, .245], h: -106, open: 1 } },
+};
+const base = { arms: 'down', eyes: 'open', gx: 0, gy: 0, mouth: 'closed', tilt: 0, turn: 0 };
+const POSES = {
+  neutral:              { ...base },
+  idle_smirk:           { ...base, eyes: 'narrow', gx: .45, gy: .1, mouth: 'smirk', tilt: -5 },
+  hand_on_hip_smirk:    { ...base, arms: 'hipR', eyes: 'narrow', gx: -.4, gy: .1, mouth: 'smirkL', tilt: 6 },
+  arms_crossed_annoyed: { ...base, arms: 'crossed', eyes: 'flat', gx: -.55, gy: .05, mouth: 'flat', tilt: -3 },
+  idle_shrug:           { ...base, arms: 'shrug', eyes: 'smug', mouth: 'smirk', tilt: 8 },
+  idle_thinking:        { ...base, arms: 'thinking', eyes: 'open', gx: -.45, gy: -.5, mouth: 'closed', tilt: -4 },
+  idle_look_left:       { ...base, gx: -.6, turn: -1 },
+  idle_look_right:      { ...base, gx: .6, turn: 1 },
+  idle_wave_raise:      { ...base, arms: 'raiseR', eyes: 'wide', gx: .3, gy: -.45, mouth: 'grin' },
+  idle_blink_half:      { ...base, eyes: 'half' },
+  idle_blink_closed:    { ...base, eyes: 'closed' },
+  idle_mouth_small:     { ...base, mouth: 'small' },
+  idle_mouth_wide:      { ...base, mouth: 'wide' },
+  idle_mouth_round:     { ...base, mouth: 'round' },
+  idle_wave_a:          { ...base, arms: 'waveA', gx: .1, mouth: 'smirk' },
+  idle_wave_b:          { ...base, arms: 'waveB', gx: .1, mouth: 'smirk' },
+};
+const FULL = ['neutral', 'idle_smirk', 'hand_on_hip_smirk', 'arms_crossed_annoyed', 'idle_shrug', 'idle_thinking', 'idle_look_left', 'idle_look_right', 'idle_wave_raise'];
+const IDLE = ['idle_smirk', 'hand_on_hip_smirk', 'idle_shrug', 'idle_thinking', 'idle_look_left', 'idle_look_right'];
+
+// ---------- hair: one fixed fan of shards (rigid, identical in every frame) ----------
+const HC = [0.5, 0.292];   // hair center, behind the head
+// Big blades: angle (0 = right, 90 = down, 180 = left, 270 = up), length, half width, which side the notch is on, tone (0 crimson, 1/2 darker accent).
+// A sideways fan: short at the top, wide at the sides, the two longest hang down past her shoulders. Left and right differ on purpose.
+const HAIR = [
+  [127, .300, .026, 1, 0], [145, .262, .044, -1, 1], [163, .250, .050, 1, 0], [181, .232, .048, -1, 0],
+  [198, .246, .046, 1, 2], [216, .200, .044, -1, 0], [233, .214, .040, 1, 0], [250, .178, .038, -1, 1], [266, .196, .036, 1, 0],
+  [53, .286, .028, -1, 0], [36, .254, .044, 1, 0], [18, .262, .050, -1, 2], [1, .226, .048, 1, 0],
+  [344, .242, .046, -1, 0], [327, .196, .044, 1, 1], [310, .212, .040, -1, 0], [293, .172, .038, 1, 0], [279, .188, .036, -1, 2],
+];
+// Long thin triangles poking out between the blades.
+const NEEDLES = [[136, .318, .012], [172, .286, .014], [207, .262, .012], [241, .230, .011], [272, .212, .011],
+  [301, .236, .011], [335, .262, .012], [10, .292, .014], [45, .312, .012]];
+const GREEN_TIPS = [2, 11, 14];
+
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rad = d => d * Math.PI / 180;
+
+// Point along a shard: t = 0..1 from the center outward, s = sideways offset.
+function shardAt(a, len) {
+  if (Math.sin(rad(a)) < .6) len *= .92;
+  const dx = Math.cos(rad(a)), dy = Math.sin(rad(a));
+  return (t, s) => [HC[0] + dx * len * t - dy * s, HC[1] + dy * len * t + dx * s];
+}
+function addPoly(p, pts) { p.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) p.lineTo(...pts[i]); p.closePath(); }
+
+// A blade: straight edges, wider in the middle, one notch cut into one side.
+function bladePath(a, len, w, side, p) {
+  const at = shardAt(a, len), n = side;
+  addPoly(p, [at(.12, w * .8 * n), at(.38, w * 1.15 * n), at(.52, w * .55 * n), at(.64, w * .8 * n), at(1, 0),
+    at(.6, -w * .62 * n), at(.34, -w * 1.05 * n), at(.12, -w * .8 * n)]);
+}
+
+function drawHair(ctx, opt) {
+  // black shadow blades peek out between the crimson ones
+  const shadow = new Path2D();
+  HAIR.forEach(([a, len, w, side], i) => { if (i % 3 !== 1) bladePath(a + 8 * side, len * .86, w * .7, -side, shadow); });
+  ctx.fillStyle = C.black; ctx.fill(shadow);
+
+  const mass = new Path2D();
+  HAIR.forEach(([a, len, w, side]) => bladePath(a, len, w, side, mass));
+  NEEDLES.forEach(([a, len, w]) => { const at = shardAt(a, len); addPoly(mass, [at(.15, w), at(1, 0), at(.15, -w)]); });
+  // uneven core so the blades read as one mass behind her head
+  const r = rng(11), core = [];
+  for (let k = 0; k < 12; k++) {
+    const ang = rad(k * 30 - 90), rr = .072 + r() * .022;
+    core.push([HC[0] + Math.cos(ang) * rr * 1.25, HC[1] + Math.sin(ang) * rr * .95]);
+  }
+  addPoly(mass, core);
+  ctx.fillStyle = C.hair; ctx.fill(mass);
+
+  // darker accent slivers along one edge of a few blades, kept inside the hair
+  ctx.save(); ctx.clip(mass);
+  HAIR.forEach(([a, len, w, side, tone]) => {
+    if (!tone) return;
+    const p = new Path2D(), at = shardAt(a, len);
+    addPoly(p, [at(.3, -w * .25 * side), at(.9, -w * .05 * side), at(.6, -w * .6 * side), at(.34, -w * 1.0 * side)]);
+    ctx.fillStyle = tone === 1 ? C.hairD1 : C.hairD2; ctx.fill(p);
+  });
+  ctx.restore();
+
+  if (opt.sparkle) {
+    ctx.save(); ctx.clip(mass);
+    const s = rng(42); ctx.fillStyle = '#FFFFFF';
+    for (let k = 0; k < 340; k++) {
+      const x = .2 + s() * .6, y = .06 + s() * .44, d = .0018 + s() * .0024;
+      ctx.globalAlpha = .55 + s() * .45; ctx.fillRect(x, y, d, d);
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+
+  if (opt.greens) {
+    ctx.fillStyle = C.panel;
+    GREEN_TIPS.forEach(i => {
+      const [a, len, w] = HAIR[i], at = shardAt(a, len), p = new Path2D();
+      addPoly(p, [at(.66, w * .32), at(.9, 0), at(.72, -w * .3)]);
+      ctx.fill(p);
+    });
+  }
+}
+
+// ---------- body ----------
+let INK = C.black, EDGE_INK = C.purple;
+function poly(ctx, pts, fill) { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+function panelPoly(ctx, pts) { poly(ctx, pts, C.body); ctx.strokeStyle = C.wine; ctx.lineWidth = .0014; ctx.stroke(); }
+
+function seg(ctx, a, b, wa, wb) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), px = -dy / l, py = dx / l;
+  poly(ctx, [[a[0] + px * wa, a[1] + py * wa], [b[0] + px * wb, b[1] + py * wb], [b[0] - px * wb, b[1] - py * wb], [a[0] - px * wa, a[1] - py * wa]], INK);
+}
+
+function hand(ctx, w, h, open, point) {
+  const d = [Math.cos(rad(h)), Math.sin(rad(h))];
+  const palm = [w[0] + d[0] * .011, w[1] + d[1] * .011];
+  seg(ctx, w, palm, .0055, .0062);
+  const fingers = point ? [[0, .024, .0028]] : [[-24, .017, .0024], [-8, .021, .0024], [8, .020, .0024], [24, .016, .0022]];
+  fingers.forEach(([off, len, wd]) => {
+    const a = rad(h + off * (point ? 1 : (.35 + open)));
+    const tip = [palm[0] + Math.cos(a) * len, palm[1] + Math.sin(a) * len];
+    const px = -Math.sin(a), py = Math.cos(a);
+    poly(ctx, [[palm[0] + px * wd, palm[1] + py * wd], tip, [palm[0] - px * wd, palm[1] - py * wd]], INK);
+  });
+  if (point) {  // curled fingers = a small knuckle block
+    poly(ctx, [[palm[0] - d[1] * .006, palm[1] + d[0] * .006], [palm[0] + d[0] * .008, palm[1] + d[1] * .008], [palm[0] + d[1] * .006, palm[1] - d[0] * .006]], INK);
+  }
+}
+
+function arm(ctx, side, a, lift) {
+  const s = [SH[side][0], SH[side][1] - lift];
+  seg(ctx, s, a.E, .0125, .0092);
+  // pointed elbow
+  const ex = a.E[0] - s[0], ey = a.E[1] - s[1], el = Math.hypot(ex, ey);
+  const out = side === 'L' ? -1 : 1;
+  poly(ctx, [[a.E[0] - ey / el * .0095 * out * -1, a.E[1] + ex / el * .0095 * out * -1], [a.E[0] + ex / el * .010, a.E[1] + ey / el * .010], [a.E[0] + ey / el * .0095 * out * -1, a.E[1] - ex / el * .0095 * out * -1]], C.black);
+  const fore = () => { seg(ctx, a.E, a.W, .0090, .0062); hand(ctx, a.W, a.h, a.open, a.point); };
+  // a forearm in front of her body gets the purple offset edge, or it vanishes black on black
+  if (a.front) { ctx.save(); ctx.translate(.0026, .0026); INK = EDGE_INK; fore(); INK = C.black; ctx.restore(); }
+  fore();
+}
+
+function drawBody(ctx, pose) {
+  const A = ARMS[pose.arms], lift = A.lift || 0;
+  // legs: straight, together, tapering to points on the ground line
+  poly(ctx, [[.461, .598], [.4975, .630], [.4955, .760], [.4975, .905], [.4935, .930], [.4875, .890], [.4745, .760]], C.black);
+  poly(ctx, [[.539, .598], [.5025, .630], [.5045, .760], [.5025, .905], [.5065, .930], [.5125, .890], [.5255, .760]], C.black);
+  panelPoly(ctx, [[.4635, .640], [.4790, .652], [.4770, .712], [.4690, .700]]);   // thigh patches
+  panelPoly(ctx, [[.5365, .640], [.5210, .652], [.5230, .712], [.5310, .700]]);
+  panelPoly(ctx, [[.4795, .800], [.4900, .812], [.4915, .862], [.4850, .856]]);   // shin patches
+  panelPoly(ctx, [[.5205, .800], [.5100, .812], [.5085, .862], [.5150, .856]]);
+
+  // torso with pointed shoulders
+  poly(ctx, [[.436, .404 - lift], [.449, .394 - lift], [.551, .394 - lift], [.564, .404 - lift], [.546, .426], [.526, .520], [.541, .596], [.5, .634], [.459, .596], [.474, .520], [.454, .426]], C.black);
+  panelPoly(ctx, [[.455, .433], [.545, .425], [.541, .449], [.459, .457]]);       // chest band
+  poly(ctx, [[.486, .461], [.514, .459], [.5, .489]], C.panel);                   // green chest V
+  panelPoly(ctx, [[.463, .584], [.537, .584], [.5, .630]]);                       // hip "brief"
+  poly(ctx, [[.519, .589], [.531, .589], [.524, .603]], C.panel);                 // small green hip mark
+
+  // neck
+  poly(ctx, [[.4885, .360], [.5115, .360], [.5095, .398 - lift], [.4905, .398 - lift]], C.black);
+
+  const order = A.order || ['L', 'R'];
+  order.forEach(side => arm(ctx, side, A[side], lift));
+}
+
+// ---------- head + face ----------
+function eyeShape(ctx, cx, cy, w, h, side) {
+  // side -1 = viewer-left eye, +1 = right. Outer corners sit a little higher (cat-eye).
+  const ox = cx + side * w / 2, ix = cx - side * w / 2;
+  ctx.beginPath();
+  ctx.moveTo(ox, cy - h * .14);
+  ctx.quadraticCurveTo(cx + side * w * .05, cy - h * 1.05, ix, cy + h * .12);
+  ctx.quadraticCurveTo(cx, cy + h * .95, ox, cy - h * .14);
+  ctx.closePath();
+}
+
+function drawEye(ctx, cx, cy, w, h, side, pose) {
+  const st = pose.eyes;
+  if (st === 'closed') {          // blink: eyes gone, one dark lid line each
+    ctx.beginPath(); ctx.moveTo(cx + side * w / 2, cy - h * .05);
+    ctx.quadraticCurveTo(cx, cy + h * .38, cx - side * w / 2, cy + h * .05);
+    ctx.strokeStyle = C.eye; ctx.lineWidth = .0026; ctx.lineCap = 'butt'; ctx.stroke(); return;
+  }
+  if (st === 'smug') {            // smug closed: drooping arcs with small spikes
+    ctx.beginPath(); ctx.moveTo(cx + side * w / 2, cy + h * .25);
+    ctx.quadraticCurveTo(cx + side * w * .1, cy - h * .45, cx - side * w / 2, cy + h * .05);
+    ctx.strokeStyle = C.eye; ctx.lineWidth = .0034; ctx.stroke();
+    poly(ctx, [[cx - side * w * .28, cy - h * .02], [cx - side * w * .36, cy + h * .32], [cx - side * w * .2, cy + h * .02]], C.eye);
+    return;
+  }
+  const big = st === 'wide' ? 1.08 : 1;
+  w *= big; h *= big;
+  ctx.save();
+  // lids: clip away the top for narrow / half / flat eyes
+  if (st === 'narrow' || st === 'half' || st === 'flat') {
+    ctx.beginPath();
+    const ox = cx + side * w / 2, ix = cx - side * w / 2;
+    if (st === 'narrow') { ctx.moveTo(ox, cy - h * .22); ctx.lineTo(ix, cy + h * .02); }
+    else if (st === 'half') { ctx.moveTo(ox, cy - h * .02); ctx.lineTo(ix, cy - h * .02); }
+    else { ctx.moveTo(ox, cy - h * .12); ctx.lineTo(ix, cy - h * .05); }
+    ctx.lineTo(ix, cy + h); ctx.lineTo(ox, cy + h); ctx.closePath(); ctx.clip();
+  }
+  // purple offset (lower-right), then the black eye
+  ctx.save(); ctx.translate(.0016, .0016); eyeShape(ctx, cx, cy, w, h, side); ctx.fillStyle = C.purple; ctx.fill(); ctx.restore();
+  eyeShape(ctx, cx, cy, w, h, side); ctx.fillStyle = C.eye; ctx.fill();
+  // spikes: one up from the top inner edge, one small one down
+  if (st === 'open' || st === 'wide') {
+    poly(ctx, [[cx - side * w * .30, cy - h * .36], [cx - side * w * .43, cy - h * .78], [cx - side * w * .18, cy - h * .44]], C.eye);
+  }
+  poly(ctx, [[cx + side * w * .02, cy + h * .44], [cx + side * w * .12, cy + h * .74], [cx + side * w * .20, cy + h * .40]], C.eye);
+  // ring, iris, pupil (clipped to the eye)
+  eyeShape(ctx, cx, cy, w, h, side); ctx.clip();
+  const shift = st === 'narrow' ? .15 : .25;
+  const ix = cx + pose.gx * w * shift + (st === 'narrow' ? Math.sign(pose.gx || 1) * w * .04 : 0);
+  const iy = cy + .0006 + pose.gy * h * .3;
+  const R = h * .40;
+  ctx.beginPath(); ctx.arc(ix, iy, R, 0, Math.PI * 2); ctx.strokeStyle = C.panel; ctx.lineWidth = .0011; ctx.stroke();
+  ctx.beginPath(); ctx.arc(ix + .0009, iy + .0009, R * .74, 0, Math.PI * 2); ctx.fillStyle = C.purple; ctx.fill();
+  ctx.beginPath(); ctx.arc(ix, iy, R * .74, 0, Math.PI * 2); ctx.fillStyle = C.iris; ctx.fill();
+  ctx.beginPath(); ctx.arc(ix, iy, R * .40, 0, Math.PI * 2); ctx.fillStyle = C.pupil; ctx.fill();
+  ctx.strokeStyle = C.eye; ctx.lineWidth = .0006; ctx.stroke();
+  ctx.restore();
+}
+
+function drawMouth(ctx, kind, mx, my) {
+  ctx.lineJoin = 'miter';
+  const zig = (pts, col, lw) => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(mx + q[0], my + q[1]) : ctx.moveTo(mx + q[0], my + q[1])); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke(); };
+  const shape = (pts, outline) => { poly(ctx, pts.map(q => [mx + q[0], my + q[1]]), C.mouth); if (outline) { ctx.strokeStyle = C.panel; ctx.lineWidth = .0009; ctx.stroke(); } };
+  switch (kind) {
+    case 'closed': zig([[-.011, 0], [-.0055, -.0022], [0, .0016], [.0055, -.0022], [.011, 0]], C.panel, .0019); break;
+    case 'flat':   zig([[-.008, .0004], [.008, -.0004]], C.panel, .0019); break;
+    case 'small':  shape([[-.011, -.0012], [.011, -.0012], [0, .0026]]); break;
+    case 'wide':   shape([[-.011, -.0034], [.011, -.0034], [0, .0078]], true); break;
+    case 'round':  shape([[0, -.0040], [.0058, 0], [0, .0050], [-.0058, 0]], true); break;
+    case 'smirk':  shape([[-.010, .0010], [.012, -.0046], [.0085, .0006], [.0055, -.0012], [.0025, .0030], [-.0010, .0004], [-.0045, .0040]]); break;
+    case 'smirkL': shape([[.010, .0010], [-.012, -.0046], [-.0085, .0006], [-.0055, -.0012], [-.0025, .0030], [.0010, .0004], [.0045, .0040]]); break;
+    case 'grin':   shape([[-.014, -.0032], [.014, -.0032], [.0105, .0040], [.007, .0006], [.0035, .0066], [0, .0012], [-.0035, .0066], [-.007, .0006], [-.0105, .0040]]); break;
+  }
+}
+
+function drawHead(ctx, pose) {
+  const t = pose.turn * .0065;
+  // black head with a spiky top that merges into the hair
+  poly(ctx, [[.453, .302], [.443, .262], [.468, .282], [.478, .250], [.493, .277], [.503, .244], [.513, .277], [.528, .252], [.536, .283], [.557, .263], [.547, .302],
+    [.546, .336], [.528, .359], [.5, .372], [.472, .359], [.454, .336]], C.black);
+  // face panel: inverted trapezoid with the purple offset on its lower-right edges
+  const pw = .104, pb = .076, top = .286, bot = .324, cx = .5 + t;
+  const panel = [[cx - pw / 2, top], [cx + pw / 2, top], [cx + pb / 2, bot], [cx - pb / 2, bot]];
+  poly(ctx, panel.map(q => [q[0] + .0022, q[1] + .0022]), C.purple);
+  poly(ctx, panel, C.panel);
+  // eyes (the one on the side she turns to gets narrower)
+  const ew = .044, eh = .024, ey = .3045;
+  drawEye(ctx, cx - .0228, ey, ew * (pose.turn < 0 ? .86 : 1), eh, -1, pose);
+  drawEye(ctx, cx + .0228, ey, ew * (pose.turn > 0 ? .86 : 1), eh, 1, pose);
+  drawMouth(ctx, pose.mouth, .5 + t * 1.2, .344);
+}
+
+// ---------- one frame ----------
+function renderFrame(name, S, opt) {
+  const pose = POSES[name];
+  EDGE_INK = opt.edge || C.purple;
+  const cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  // head + hair tilt together around the top of the neck
+  const tilted = (fn) => { ctx.save(); ctx.translate(.5, .372); ctx.rotate(rad(pose.tilt)); ctx.translate(-.5, -.372); fn(); ctx.restore(); };
+  tilted(() => drawHair(ctx, opt));
+
+  // body + head go on their own layer so the edge line can follow the whole silhouette
+  const layer = document.createElement('canvas'); layer.width = layer.height = S;
+  const lc = layer.getContext('2d'); lc.setTransform(S, 0, 0, S, 0, 0);
+  drawBody(lc, pose);
+  lc.save(); lc.translate(.5, .372); lc.rotate(rad(pose.tilt)); lc.translate(-.5, -.372); drawHead(lc, pose); lc.restore();
+  // her raised / thinking hand stays in front of the face
+  if (pose.arms === 'thinking') arm(lc, 'R', ARMS.thinking.R, 0);
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (opt.edge) {
+    const sil = document.createElement('canvas'); sil.width = sil.height = S;
+    const sc = sil.getContext('2d'); sc.drawImage(layer, 0, 0);
+    sc.globalCompositeOperation = 'source-in'; sc.fillStyle = opt.edge; sc.fillRect(0, 0, S, S);
+    const d = Math.max(1.5, S * .0034);
+    ctx.drawImage(sil, d, d);
+  }
+  ctx.drawImage(layer, 0, 0);
+  return cv;
+}
+
+// =====================================================================================
+// 9.4 take 3 (user, 2026-12-02): ANIME background style. She stands on a raised walkway; huge cel-shaded towers rise
+// close behind her: a glass tower (left), a crimson + teal block tower (behind her), a round tower with screen bands and
+// pink neon rings (right), hazy towers far off, a monorail beam with a train now and then. Billboard pole + street lamp
+// on the left, utility pole with transformers + lamp on the right, cables across. Puffy cel-shaded clouds.
+// Glow is allowed in the BACKGROUND only; Capri, clock and panels stay flat. All made up: no real logos, places or text.
+// =====================================================================================
+const TRACK = .6;                                           // monorail beam height (city coordinates)
+const WIN = ['#FFC46B', '#8EF5ED', '#EAF6FF', '#FF3C68', '#FF2A4F', '#19E07A'];
+const winColor = k => k < .42 ? WIN[0] : k < .62 ? WIN[1] : k < .76 ? WIN[2] : k < .87 ? WIN[3] : k < .95 ? WIN[4] : WIN[5];
+const ADS = [['#FF4F8B', '#FFB347'], ['#2BC4B4', '#1E3CFF'], ['#B36BFF', '#FF4F8B'], ['#FFD34A', '#FF6A3D'], ['#19E07A', '#1FA79A'], ['#EAF6FF', '#3F8CFF']];
+const M = {                                                 // materials in plain daylight; every scene tints them
+  glassLit: '#A8E6F7', glass: '#3F8FDB', glassDark: '#1F4F9E', glassFrame: '#2A5FA8',
+  crimson: '#C8243F', teal: '#1FA79A', teal2: '#2BC4B4', seam: '#2A1A22',
+  metal: '#DCE3EC', metalBand: '#7E8DA3',
+  concrete: '#C3C7CE', curb: '#A9AEB7', floor: '#B7BCC4', rail: '#8E99A8', pole: '#4A5262',
+};
+
+const SCENES = [
+  { id: 'dawn', name: 'Dawn', from: 5, to: 7, note: 'pink + violet morning, low sun in the clouds',
+    sky: [[0, '#2B2E5E'], [.22, '#5B4F8E'], [.42, '#C47FA6'], [.65, '#F6B89A']],
+    orb: { x: .66, y: .3, r: .045, c: '#FFF3DE', glow: '#FFB18A', ga: .75, gr: .9 },
+    clouds: { lit: '#FFC9B4', mid: '#C287A8', shadow: '#6A5590', n: 4 },
+    amb: ['#5B4F8E', .42], key: ['#FFB79A', .38], shade: '#2E2A5A', haze: '#C792B2',
+    lit: .18, neon: .5, stars: 6, beams: 0, cars: 2, birds: 2 },
+  { id: 'morning', name: 'Morning', from: 7, to: 11, note: 'clear blue, sun glare up right',
+    sky: [[0, '#2E7FE0'], [.3, '#5FA9F0'], [.55, '#A8D8F8'], [.65, '#E2F4FD']],
+    orb: { x: .7, y: .21, r: .04, c: '#FFFFFF', glow: '#FFFBE8', ga: .9, gr: 1, rays: true },
+    clouds: { lit: '#FFFFFF', mid: '#E3EEFB', shadow: '#A7C4E8', n: 4 },
+    amb: ['#8FB8E8', .1], key: ['#FFF8E0', .35], shade: '#33507E', haze: '#D2E8F8',
+    lit: 0, neon: .15, stars: 0, day: true, beams: 0, cars: 2, birds: 3 },
+  { id: 'noon', name: 'Noon', from: 11, to: 13, note: 'bright and sharp, sun high up',
+    sky: [[0, '#1F6FDB'], [.3, '#3D92EC'], [.55, '#8CCBF6'], [.65, '#D6F0FC']],
+    orb: { x: .6, y: .19, r: .04, c: '#FFFFFF', glow: '#FFFFFF', ga: .95, gr: .9, rays: true },
+    clouds: { lit: '#FFFFFF', mid: '#E6F1FC', shadow: '#AFCBEB', n: 3 },
+    amb: ['#9CC4EE', .06], key: ['#FFFFFF', .4], shade: '#2F4A78', haze: '#DAEFFA',
+    lit: 0, neon: .15, stars: 0, day: true, beams: 0, cars: 2, birds: 2 },
+  { id: 'afternoon', name: 'Afternoon', from: 13, to: 16, note: 'warm golden light',
+    sky: [[0, '#3C7FD0'], [.3, '#7FB0E0'], [.5, '#F2D9A8'], [.65, '#FFE7B8']],
+    orb: { x: .74, y: .29, r: .042, c: '#FFFDF0', glow: '#FFE0A0', ga: .9, gr: 1.1, rays: true },
+    clouds: { lit: '#FFF3D6', mid: '#F4D6AE', shadow: '#BFA08E', n: 4 },
+    amb: ['#E8C9A0', .16], key: ['#FFD58A', .45], shade: '#4A4060', haze: '#F2DCB6',
+    lit: .03, neon: .2, stars: 0, day: true, beams: 0, cars: 2, birds: 3 },
+  { id: 'sunset', name: 'Sunset', from: 16, to: 19, note: 'orange + pink sky, purple clouds',
+    sky: [[0, '#3A2E78'], [.2, '#7A4A9A'], [.38, '#E0708A'], [.52, '#FF9A6A'], [.65, '#FFC38A']],
+    orb: { x: .7, y: .3, r: .05, c: '#FFF4D8', glow: '#FF8A5A', ga: .95, gr: 1.2 },
+    clouds: { lit: '#FFB792', mid: '#CC779C', shadow: '#5E3E7E', n: 4 },
+    amb: ['#8A5A9A', .32], key: ['#FF9A6A', .5], shade: '#3A2A5E', haze: '#E89CA0',
+    lit: .22, neon: .8, stars: 2, beams: 0, cars: 3, birds: 4 },
+  { id: 'night', name: 'Night', from: 19, to: 23, note: 'big yellow moon between the towers',
+    sky: [[0, '#060B24'], [.3, '#0E1F4A'], [.55, '#1C3F78'], [.65, '#2C5A8E']],
+    orb: { x: .66, y: .26, r: .08, c: '#FFE39A', glow: '#FFD070', ga: .45, gr: .8, moon: true },
+    clouds: { lit: '#5A7AB0', mid: '#22386A', shadow: '#101C40', n: 3 },
+    amb: ['#0E1F4A', .7], key: ['#8FD8F0', .16], shade: '#050A1E', haze: '#1E4278',
+    lit: .45, neon: 1, stars: 14, beams: 2, beam: '#BFF6FF', cars: 4, birds: 0 },
+  { id: 'midnight', name: 'Midnight', from: 23, to: 1, note: 'teal glow, small moon, neon everywhere',
+    sky: [[0, '#02080C'], [.3, '#06222A'], [.55, '#0E4048'], [.65, '#155A5E']],
+    orb: { x: .7, y: .2, r: .035, c: '#EAFFF8', glow: '#BFFFF0', ga: .4, gr: .45, moon: true },
+    clouds: { lit: '#2E7070', mid: '#103438', shadow: '#04161A', n: 3 },
+    amb: ['#06222A', .76], key: ['#6FF0E0', .14], shade: '#010608', haze: '#0F4248',
+    lit: .36, neon: 1, stars: 6, beams: 2, beam: '#A8FFF0', cars: 4, birds: 0 },
+  { id: 'late', name: 'Late night', from: 1, to: 5, note: 'deep blue, quiet, pale moon',
+    sky: [[0, '#04061E'], [.3, '#0C1448'], [.55, '#18247A'], [.65, '#26358F']],
+    orb: { x: .62, y: .29, r: .04, c: '#EAD9A6', glow: '#C9B8FF', ga: .4, gr: .5, moon: true },
+    clouds: { lit: '#4248A6', mid: '#18205E', shadow: '#080C30', n: 3 },
+    amb: ['#0C1448', .7], key: ['#8C9CFF', .13], shade: '#03041A', haze: '#1A267C',
+    lit: .16, neon: .7, stars: 35, beams: 1, beam: '#B8C4FF', cars: 2, birds: 0 },
+];
+const pad = n => String(n).padStart(2, '0');
+const hhmm = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
+const HOURS = s => `${pad(s.from)}:00–${pad(s.to)}:00`;
+function sceneAt(min) {
+  const h = min / 60;
+  return SCENES.find(s => s.from < s.to ? h >= s.from && h < s.to : h >= s.from || h < s.to);
+}
+
+// ---------- small helpers ----------
+const hexRgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const q = hexRgb(b); return '#' + hexRgb(a).map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const rgba = (c, a) => `rgba(${hexRgb(c).join(',')},${Math.max(0, Math.min(1, a))})`;
+function hash(a, b) {                                   // stable 0..1 per (a, b), so the same window is lit in every scene
+  let h = Math.imul(a ^ 0x9E3779B9, 0x85EBCA6B) ^ Math.imul((b + 0x632BE5AB) | 0, 0xC2B2AE35);
+  h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 12; h = Math.imul(h, 0x297A2D39); h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+// cel shading: every material gets 3 flat tones per scene (mid, lit by the sun / moon, in shadow)
+const tone = (s, c) => mix(c, s.amb[0], s.amb[1]);
+const litT = (s, c) => mix(tone(s, c), s.key[0], s.key[1]);
+const shdT = (s, c) => mix(tone(s, c), s.shade, .42);
+
+// ---------- far towers (hazy, only seen in the gaps) ----------
+function farList(seed, t0, t1) {
+  const r = rng(seed), out = []; let x = -.03;
+  while (x < 1.03) { const w = .04 + r() * .07; out.push({ x, w, top: t0 + r() * (t1 - t0), ant: r() < .3, cap: r() < .4 }); x += w + r() * .012; }
+  return out;
+}
+const FAR2 = farList(33, .32, .52), FAR1 = farList(21, .25, .47);
+const TL = { fx0: -.03, fx1: .175, sx1: .215, top: .1 };    // glass tower, left (its right side shows)
+const TB = { x0: .22, x1: .5, side: .022, top: .2 };        // crimson + teal block tower, behind her
+const TR = { x0: .79, x1: .99, top: .3 };                    // round tower, right
+const BEACONS = [{ x: .1, y: .025, ph: .1 }, { x: .36, y: .13, ph: .55 }, { x: .89, y: .245, ph: .8 }];
+
+// ---------- back layer ----------
+function paintBack(ctx, s, W, H) {
+  const u = W / 360, o = s.orb, ox = o.x * W, oy = o.y * H;
+  const g = ctx.createLinearGradient(0, 0, 0, H * .65);
+  s.sky.forEach(([y, c]) => g.addColorStop(y / .65, c));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (s.stars) {
+    const r = rng(5);
+    for (let i = 0; i < s.stars; i++) {
+      const x = r() * W, y = r() * H * .4, d = (r() < .2 ? 2 : 1.2) * u;
+      ctx.fillStyle = rgba('#EAF6FF', .35 + r() * .6); ctx.fillRect(x, y, d, d);
+    }
+  }
+  ctx.save(); ctx.globalCompositeOperation = 'screen';
+  const rg = ctx.createRadialGradient(ox, oy, 0, ox, oy, o.gr * W);
+  rg.addColorStop(0, rgba(o.glow, o.ga)); rg.addColorStop(.15, rgba(o.glow, o.ga * .55));
+  rg.addColorStop(.45, rgba(o.glow, o.ga * .18)); rg.addColorStop(1, rgba(o.glow, 0));
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+  if (o.rays) {                                     // anime sun glare: long thin light rays
+    const r = rng(9);
+    for (let i = 0; i < 8; i++) {
+      const a = r() * Math.PI * 2, wd = .015 + r() * .03, L = W * (.8 + r() * .7);
+      const rg2 = ctx.createRadialGradient(ox, oy, 0, ox, oy, L);
+      rg2.addColorStop(0, rgba('#FFFFFF', .22)); rg2.addColorStop(1, rgba('#FFFFFF', 0));
+      ctx.fillStyle = rg2; ctx.beginPath(); ctx.moveTo(ox, oy);
+      ctx.lineTo(ox + Math.cos(a - wd) * L, oy + Math.sin(a - wd) * L); ctx.lineTo(ox + Math.cos(a + wd) * L, oy + Math.sin(a + wd) * L); ctx.fill();
+    }
+  }
+  ctx.restore();
+  paintOrb(ctx, s, W, H);
+  paintClouds(ctx, s, W, H);
+  paintBeams(ctx, s, W, H);
+  farTowers(ctx, s, W, H, FAR2, .25, 1);
+  farTowers(ctx, s, W, H, FAR1, .5, 2);
+  hazeBand(ctx, s, W, H, .45, .62, .7);
+  blockTower(ctx, s, W, H);
+  glassTower(ctx, s, W, H);
+  roundTower(ctx, s, W, H);
+  hazeBand(ctx, s, W, H, .54, .68, .55);            // the street far below disappears in haze
+  track(ctx, s, W, H);
+  hazeBand(ctx, s, W, H, .62, .74, .45);
+}
+
+function hazeBand(ctx, s, W, H, y0, y1, a) {
+  const g = ctx.createLinearGradient(0, H * y0, 0, H * y1);
+  g.addColorStop(0, rgba(s.haze, 0)); g.addColorStop(1, rgba(s.haze, a));
+  ctx.fillStyle = g; ctx.fillRect(0, H * y0, W, H * (1 - y0));
+}
+
+function paintOrb(ctx, s, W, H) {
+  const o = s.orb, x = o.x * W, y = o.y * H, r = o.r * W;
+  ctx.save(); ctx.globalCompositeOperation = 'screen';
+  const halo = ctx.createRadialGradient(x, y, r * .9, x, y, r * 2.4);
+  halo.addColorStop(0, rgba(o.c, .6)); halo.addColorStop(1, rgba(o.c, 0));
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = o.c; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  if (o.moon) {                                     // flat darker patches, anime style
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = rgba('#C9A85A', .35);
+    [[-.3, -.2, .28], [.25, .15, .22], [-.05, .4, .16], [.35, -.35, .12]].forEach(([dx, dy, k]) => { ctx.beginPath(); ctx.arc(x + dx * r, y + dy * r, k * r, 0, Math.PI * 2); ctx.fill(); });
+    ctx.restore();
+  }
+}
+
+// Puffy anime clouds: a flat-bottomed heap of circles in 3 flat tones (shadow, mid, lit toward the sun / moon).
+const CLOUDS = [{ x: .62, y: .3, w: .42 }, { x: .3, y: .16, w: .3 }, { x: .9, y: .2, w: .26 }, { x: .45, y: .36, w: .24 }];
+function paintClouds(ctx, s, W, H) {
+  const c = s.clouds, o = s.orb;
+  CLOUDS.slice(0, c.n).forEach((cl, ci) => {
+    const r = rng(100 + ci), cx = cl.x * W, base = cl.y * H, cw = cl.w * W, puffs = [];
+    for (let i = 0; i < 9; i++) {
+      const t = i / 8, pr = cw * (.1 + r() * .12) * (1.15 - Math.abs(t - .5) * 1.3);
+      puffs.push([cx + (t - .5) * cw, base - pr * (.35 + r() * .55), pr]);
+    }
+    const sx = o.x > cl.x ? 1 : -1;
+    const heap = (dx, dy, k, col) => {
+      ctx.fillStyle = col; ctx.beginPath();
+      puffs.forEach(([x, y, pr]) => { ctx.moveTo(x + dx + pr * k, y + dy); ctx.arc(x + dx, y + dy, pr * k, 0, Math.PI * 2); });
+      ctx.fill();
+    };
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, base); ctx.clip();
+    heap(0, 0, 1, c.shadow);
+    heap(sx * cw * .02, -cw * .025, .86, c.mid);
+    heap(sx * cw * .045, -cw * .05, .6, c.lit);
+    ctx.restore();
+  });
+}
+
+function paintBeams(ctx, s, W, H) {                // searchlights from behind the towers (still)
+  const B = [[.6, .18], [.3, -.25], [.85, -.1]];
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < s.beams; i++) {
+    const [bx, a] = B[i], x0 = bx * W, y0 = .6 * H, L = H * .7;
+    const x1 = x0 + Math.sin(a) * L, y1 = y0 - Math.cos(a) * L, h0 = W * .004, h1 = W * .07, px = Math.cos(a), py = Math.sin(a);
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, rgba(s.beam, .26)); g.addColorStop(1, rgba(s.beam, 0));
+    ctx.fillStyle = g; ctx.beginPath();
+    ctx.moveTo(x0 - px * h0, y0 - py * h0); ctx.lineTo(x1 - px * h1, y1 - py * h1); ctx.lineTo(x1 + px * h1, y1 + py * h1); ctx.lineTo(x0 + px * h0, y0 + py * h0);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function farTowers(ctx, s, W, H, list, k, seed) {
+  const u = W / 360, base = mix(s.haze, tone(s, M.glass), k), side = mix(base, s.shade, .22), lines = rgba(mix(base, s.shade, .3), .4);
+  list.forEach((t, i) => {
+    const x = t.x * W, w = t.w * W, top = t.top * H, sw = w * .24, left = t.x + t.w / 2 < .5;
+    ctx.fillStyle = base; ctx.fillRect(x, top, w, H - top);
+    if (t.cap) ctx.fillRect(x + w * .18, top - H * .012, w * .64, H * .012 + 1);
+    if (t.ant) ctx.fillRect(x + w * .5 - u * .5, top - H * .035, u, H * .035);
+    ctx.fillStyle = side; ctx.fillRect(left ? x + w - sw : x, top, sw, H - top);
+    ctx.fillStyle = lines;
+    for (let y = top + H * .012; y < H * .66; y += H * .012) ctx.fillRect(x, y, w, Math.max(1, u * .5));
+    if (!s.day && s.lit) {
+      let j = 0;
+      for (let y = top + H * .006; y < H * .66; y += H * .012)
+        for (let wx = x + w * .1; wx < x + w * .85; wx += w * .2, j++) {
+          const v = hash(seed * 1000 + i, j);
+          if (v < s.lit * .8) { ctx.fillStyle = rgba(winColor(v / (s.lit * .8)), .45 + k * .45); ctx.fillRect(wx, y, Math.max(1, w * .1), Math.max(1, H * .004)); }
+        }
+    }
+    ctx.fillStyle = rgba(s.key[0], .3 * k); ctx.fillRect(left ? x : x + w - Math.max(1, u * .7), top, Math.max(1, u * .7), H - top);
+  });
+}
+
+function glassTower(ctx, s, W, H) {                 // tall glass tower, cel shaded, sky reflected at the top
+  const u = W / 360, fx0 = TL.fx0 * W, fx1 = TL.fx1 * W, sx1 = TL.sx1 * W, top = TL.top * H;
+  ctx.fillStyle = tone(s, M.glassDark);
+  ctx.fillRect(W * .02, H * .072, W * .12, top - H * .072 + 1);
+  ctx.fillRect(W * .1 - u * .6, H * .025, u * 1.2, H * .05);
+  ctx.fillStyle = shdT(s, M.glassDark);
+  ctx.beginPath(); ctx.moveTo(fx1, top); ctx.lineTo(sx1, top + H * .014); ctx.lineTo(sx1, H); ctx.lineTo(fx1, H); ctx.fill();
+  const g = ctx.createLinearGradient(0, top, 0, H * .7);
+  g.addColorStop(0, litT(s, M.glassLit)); g.addColorStop(.45, tone(s, M.glass)); g.addColorStop(1, shdT(s, M.glass));
+  ctx.fillStyle = g; ctx.fillRect(fx0, top, fx1 - fx0, H - top);
+  ctx.save(); ctx.beginPath(); ctx.rect(fx0, top, fx1 - fx0, H - top); ctx.clip();
+  ctx.fillStyle = rgba('#FFFFFF', s.day ? .16 : .05);
+  [[.02, .05], [.1, .022]].forEach(([dx, w]) => {
+    ctx.beginPath(); ctx.moveTo(W * dx, top); ctx.lineTo(W * (dx + w), top); ctx.lineTo(W * (dx + w - .16), H * .7); ctx.lineTo(W * (dx - .16), H * .7); ctx.fill();
+  });
+  const fl = H * .016, cw = W * .034;
+  let j = 0;
+  for (let y = top + fl, f = 0; y < H * .72; y += fl, f++) {
+    ctx.fillStyle = f % 4 === 3 ? tone(s, M.glassFrame) : rgba(shdT(s, M.glassFrame), .6);
+    ctx.fillRect(fx0, y, fx1 - fx0, f % 4 === 3 ? H * .005 : Math.max(1, u * .8));
+    if (!s.day)
+      for (let x = fx0 + cw * .5; x < fx1 - cw * .3; x += cw, j++) {
+        const v = hash(555, j);
+        if (v < s.lit) { ctx.fillStyle = rgba(winColor(v / s.lit), .85); ctx.fillRect(x + u, y + u * 1.2, cw - u * 2, fl - u * 2.2); }
+      }
+  }
+  ctx.fillStyle = rgba(litT(s, M.glassLit), .22);
+  for (let x = fx0 + cw; x < fx1; x += cw) ctx.fillRect(x, top, Math.max(1, u * .6), H - top);
+  ctx.restore();
+  ctx.fillStyle = rgba(litT(s, M.glassLit), .9);
+  ctx.fillRect(fx1 - u * 1.2, top, u * 1.2, H - top); ctx.fillRect(fx0, top, fx1 - fx0, u * 1.2);
+}
+
+function blockTower(ctx, s, W, H) {                 // stacked blocks of crimson + teal panels with cut corners
+  const u = W / 360;
+  const shape = [];                                // outline, for the haze that pushes it back behind her
+  ctx.fillStyle = tone(s, M.seam);
+  ctx.fillRect(W * .3, H * (TB.top - .022), W * .12, H * .022 + 1);
+  ctx.fillRect(W * .36 - u * .6, H * (TB.top - .07), u * 1.2, H * .05);
+  let y = TB.top, i = 0;
+  while (y < .72) {
+    const bh = [.085, .1, .092, .105][i % 4], x0 = (TB.x0 + (i % 2 ? .012 : 0)) * W, x1 = (TB.x1 - (i % 2 ? 0 : .01)) * W;
+    const y0 = y * H, y1 = (y + bh) * H, c = u * 5;
+    ctx.fillStyle = shdT(s, M.seam); ctx.fillRect(x1, y0 + H * .006, TB.side * W, y1 - y0);
+    ctx.fillStyle = tone(s, M.seam);
+    shape.push([x0, y0, x1 - x0 + TB.side * W, y1 - y0 + H * .006]);
+    ctx.beginPath(); ctx.moveTo(x0 + c, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y1); ctx.lineTo(x0 + c, y1); ctx.lineTo(x0, y1 - c); ctx.lineTo(x0, y0 + c); ctx.closePath(); ctx.fill();
+    const cols = 4, rows = 2, gap = u * 1.6, ax = x0 + c, pw = (x1 - ax - gap) / cols, ph = (y1 - y0 - gap) / rows;
+    for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+      const pc = [M.crimson, M.teal, M.crimson, M.teal2, M.crimson][Math.floor(hash(i * 7 + r, k) * 5)];
+      const px = ax + gap + k * pw, py = y0 + gap + r * ph, w = pw - gap, h = ph - gap;
+      ctx.fillStyle = tone(s, pc); ctx.fillRect(px, py, w, h);
+      ctx.fillStyle = litT(s, pc); ctx.fillRect(px, py, w, h * .28);
+      ctx.fillStyle = shdT(s, pc); ctx.fillRect(px, py + h * .86, w, h * .14);
+      if (hash(i * 13 + r, k + 50) < .35) {          // a slot window, lit after dark
+        const v = hash(i * 17 + r, k + 90), on = !s.day && v < s.lit * 1.6;
+        ctx.save(); if (on) { ctx.shadowColor = '#FFC46B'; ctx.shadowBlur = 5 * u; }
+        ctx.fillStyle = on ? rgba(winColor(v / (s.lit * 1.6)), .95) : shdT(s, M.seam);
+        ctx.fillRect(px + w * .15, py + h * .45, w * .7, h * .14); ctx.restore();
+      }
+    }
+    ctx.fillStyle = rgba(s.key[0], .55);
+    ctx.fillRect(x0 + c, y0, x1 - x0 - c, Math.max(1, u)); ctx.fillRect(x1 - Math.max(1, u), y0, Math.max(1, u), y1 - y0);
+    y += bh + .006; i++;
+  }
+  ctx.save(); ctx.beginPath(); shape.forEach(([x, y, w, h]) => ctx.rect(x, y, w, h)); ctx.clip();
+  ctx.fillStyle = rgba(s.haze, s.day ? .32 : .14); ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+function roundTower(ctx, s, W, H) {                 // cylinder: screen bands, pink neon rings, hard cel-shaded steps
+  const u = W / 360, x0 = TR.x0 * W, x1 = TR.x1 * W, w = x1 - x0, top = TR.top * H, ry = w * .12;
+  ctx.fillStyle = tone(s, M.metalBand); ctx.fillRect(x0 + w * .5 - u * .6, top - H * .055, u * 1.2, H * .055);
+  ctx.fillStyle = litT(s, M.metal); ctx.beginPath(); ctx.ellipse(x0 + w / 2, top, w / 2, ry, 0, 0, Math.PI * 2); ctx.fill();
+  const g = ctx.createLinearGradient(x0, 0, x1, 0), dk = shdT(s, M.metal), md = tone(s, M.metal), lt = litT(s, M.metal);
+  [[0, dk], [.16, dk], [.16, md], [.32, md], [.32, lt], [.62, lt], [.62, md], [.84, md], [.84, dk], [1, dk]].forEach(([p, c]) => g.addColorStop(p, c));
+  ctx.fillStyle = g; ctx.fillRect(x0, top, w, H - top);
+  let y = top + ry + H * .012, i = 0;
+  while (y < H * .7) {
+    const sh = H * .034;
+    paintAd(ctx, x0 + w * .04, y, w * .92, sh, 300 + i, Math.max(.6, s.neon), u);
+    const cg = ctx.createLinearGradient(x0, 0, x1, 0);
+    cg.addColorStop(0, rgba('#000000', .45)); cg.addColorStop(.25, rgba('#000000', 0)); cg.addColorStop(.75, rgba('#000000', 0)); cg.addColorStop(1, rgba('#000000', .5));
+    ctx.fillStyle = cg; ctx.fillRect(x0 + w * .04, y, w * .92, sh);
+    ctx.save();
+    if (s.neon > .3) { ctx.shadowColor = '#FF5CB0'; ctx.shadowBlur = 6 * u; ctx.fillStyle = rgba('#FF5CB0', .5 + .5 * s.neon); }
+    else ctx.fillStyle = rgba(s.key[0], .5);
+    ctx.fillRect(x0, y + sh + H * .005, w, Math.max(1.5, u * 1.3));
+    ctx.restore();
+    y += sh + H * .014; i++;
+  }
+  ctx.fillStyle = rgba('#FFFFFF', s.day ? .25 : .08); ctx.fillRect(x0 + w * .36, top, w * .05, H - top);
+}
+
+function paintAd(ctx, x, y, w, h, seed, bright, u) { // made-up ad screen: color blocks, a shape, fake text bars
+  const r = rng(seed | 0), [c0, c1] = ADS[Math.floor(r() * ADS.length)];
+  ctx.save();
+  ctx.shadowColor = rgba(c0, .9 * bright); ctx.shadowBlur = 8 * u * bright;
+  const g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, c0); g.addColorStop(1, c1);
+  ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  const kind = r();
+  ctx.fillStyle = rgba(r() < .5 ? '#FFFFFF' : c1, .85);
+  if (kind < .34) { ctx.beginPath(); ctx.arc(x + w * (.55 + r() * .3), y + h * .5, h * (.32 + r() * .2), 0, Math.PI * 2); ctx.fill(); }
+  else if (kind < .67) for (let i = 0; i < 4; i++) { const sx = x + w * (.45 + i * .13); ctx.beginPath(); ctx.moveTo(sx, y + h); ctx.lineTo(sx + w * .06, y + h); ctx.lineTo(sx + w * .16, y); ctx.lineTo(sx + w * .1, y); ctx.fill(); }
+  else { ctx.beginPath(); ctx.moveTo(x + w * .55, y + h * .15); ctx.lineTo(x + w * .92, y + h * .3); ctx.lineTo(x + w * .8, y + h * .9); ctx.lineTo(x + w * .5, y + h * .75); ctx.fill(); }
+  ctx.fillStyle = rgba('#FFFFFF', .92);
+  for (let i = 0; i < 3; i++) ctx.fillRect(x + w * .07, y + h * (.2 + i * .24), w * (.18 + r() * .2) * (i ? .7 : 1), Math.max(1, h * (i ? .08 : .13)));
+  if (bright < 1) { ctx.fillStyle = rgba('#000000', (1 - bright) * .5); ctx.fillRect(x, y, w, h); }
+  ctx.restore();
+}
+
+function track(ctx, s, W, H) {                      // monorail beam on T pillars
+  const u = W / 360, y = TRACK * H;
+  [.1, .4, .7].forEach(x => {
+    const px = x * W;
+    ctx.fillStyle = tone(s, M.concrete); ctx.fillRect(px - W * .014, y + H * .02, W * .028, H - y);
+    ctx.fillStyle = litT(s, M.concrete); ctx.fillRect(px - W * .014, y + H * .02, W * .008, H - y);
+    ctx.fillStyle = shdT(s, M.concrete); ctx.fillRect(px - W * .03, y + H * .02, W * .06, H * .008);
+  });
+  ctx.fillStyle = litT(s, M.concrete); ctx.fillRect(0, y, W, H * .004);
+  ctx.fillStyle = tone(s, M.concrete); ctx.fillRect(0, y + H * .004, W, H * .013);
+  ctx.fillStyle = shdT(s, M.concrete); ctx.fillRect(0, y + H * .017, W, H * .004);
+  if (!s.day) {
+    ctx.save(); ctx.shadowColor = '#8EF5ED'; ctx.shadowBlur = 4 * u; ctx.fillStyle = rgba('#8EF5ED', .8);
+    for (let x = .03; x < 1; x += .06) ctx.fillRect(x * W, y + H * .009, u * 1.5, u * 1.5);
+    ctx.restore();
+  }
+}
+
+// ---------- a little motion: beacons, a train now and then, flying cars, birds (between the layers) ----------
+const CARS = [{ y: .19, z: .8, dir: 1, v: .05, ph: .1 }, { y: .245, z: .6, dir: -1, v: .035, ph: .55 }, { y: .29, z: .55, dir: 1, v: .025, ph: .8 }, { y: .5, z: .6, dir: -1, v: .03, ph: .3 }];
+const FLOCKS = [{ y: .185, v: .022, ph: .15, n: 3 }, { y: .27, v: -.016, ph: .62, n: 2 }, { y: .23, v: .012, ph: .4, n: 4 }, { y: .31, v: -.02, ph: .85, n: 1 }];
+const TRAIN_EVERY = 22000, TRAIN_PASS = 2600;
+
+function drawMid(ctx, s, W, H, now, still) {
+  const u = W / 360, t = still || reduce ? 0 : now / 1000;
+  BEACONS.forEach(bc => {
+    if (!(still || ((t + bc.ph * 2) % 1.8) < .32)) return;
+    ctx.save(); ctx.shadowColor = '#FF2340'; ctx.shadowBlur = 6 * u; ctx.fillStyle = s.day ? '#E0283C' : '#FF3A50';
+    ctx.beginPath(); ctx.arc(bc.x * W, bc.y * H, 1.4 * u, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  });
+  if (!still && !reduce) drawTrain(ctx, s, W, H, ((now + 6000) % TRAIN_EVERY) / TRAIN_PASS, u);
+  CARS.slice(0, s.cars).forEach(c => {
+    const span = 1.5, p = ((c.ph + t * c.v / span) % 1 + 1) % 1;
+    drawCar(ctx, s, ((c.dir > 0 ? p : 1 - p) * span - .25) * W, c.y * H, c.z, c.dir, u);
+  });
+  FLOCKS.slice(0, s.birds).forEach((f, fi) => {
+    const span = 1.4, p = ((f.ph + t * Math.abs(f.v) / span) % 1 + 1) % 1, bx = (f.v > 0 ? p : 1 - p) * span - .2;
+    ctx.strokeStyle = shdT(s, M.pole); ctx.lineWidth = Math.max(1, 1.2 * u);
+    for (let i = 0; i < f.n; i++) {
+      const x = (bx - Math.sign(f.v) * i * .025) * W, y = (f.y + (i % 2 ? .006 : -.002) * i) * H;
+      const up = still || reduce || Math.floor(now / 240 + i * .7 + fi) % 2 === 0;      // wings snap up / down
+      const sp = 4.2 * u, lift = up ? -2.6 * u : 1.2 * u;
+      ctx.beginPath(); ctx.moveTo(x - sp, y + lift); ctx.quadraticCurveTo(x - sp * .4, y + lift * .2, x, y);
+      ctx.quadraticCurveTo(x + sp * .4, y + lift * .2, x + sp, y + lift); ctx.stroke();
+    }
+  });
+}
+
+function drawTrain(ctx, s, W, H, p, u) {            // white monorail train with a teal stripe, left to right
+  if (p > 1) return;
+  const L = W * .95, x = -L + p * (W + L), h = H * .026, y0 = TRACK * H - h, cars = 3;
+  ctx.fillStyle = litT(s, '#E9EEF5');
+  ctx.beginPath(); ctx.moveTo(x, y0 + h * .25); ctx.lineTo(x + L - h * 1.4, y0); ctx.quadraticCurveTo(x + L, y0, x + L, y0 + h * .7);
+  ctx.lineTo(x + L, y0 + h); ctx.lineTo(x, y0 + h); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = shdT(s, '#E9EEF5'); ctx.fillRect(x, y0 + h * .82, L, h * .18);
+  ctx.fillStyle = tone(s, M.teal); ctx.fillRect(x, y0 + h * .64, L - h * .3, h * .12);
+  for (let k = 0; k < cars; k++) {
+    const cx = x + k * L / cars;
+    for (let wx = cx + L * .03; wx < cx + L / cars - L * .04; wx += L * .045) {
+      const on = !s.day && hash(4040, Math.round((wx - x) / (L * .045))) < .85;
+      ctx.fillStyle = on ? rgba('#FFE3A8', .95) : shdT(s, '#2A3550');
+      ctx.fillRect(wx, y0 + h * .22, L * .03, h * .3);
+    }
+    ctx.fillStyle = shdT(s, M.pole); ctx.fillRect(cx, y0 + h * .1, Math.max(1, u), h * .9);
+  }
+  ctx.fillStyle = rgba('#FFFFFF', .55); ctx.fillRect(x + h, y0 + h * .05, L - h * 2.5, Math.max(1, u * .7));
+}
+
+function drawCar(ctx, s, x, y, z, dir, u) {
+  const lights = s.day ? 0 : Math.max(.5, s.neon), L = 24 * u * z, h = 5.5 * u * z, P = (lx, ly) => [x + dir * lx * L, y + ly * h];
+  if (lights) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rgba('#8EF5ED', .35 * lights); ctx.fillRect(x - L * .4, y + h * .55, L * .8, Math.max(1, h * .25)); ctx.restore(); }
+  ctx.fillStyle = shdT(s, M.pole);
+  ctx.beginPath();
+  [[-.5, .4], [-.3, -.5], [.2, -.5], [.5, .15], [.5, .5], [-.5, .5]].forEach(([lx, ly], i) => i ? ctx.lineTo(...P(lx, ly)) : ctx.moveTo(...P(lx, ly)));
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = rgba(s.key[0], .7); ctx.lineWidth = Math.max(1, u * .7);
+  ctx.beginPath(); ctx.moveTo(...P(-.3, -.5)); ctx.lineTo(...P(.2, -.5)); ctx.stroke();
+  if (!lights) return;
+  ctx.save(); ctx.shadowBlur = 6 * u;
+  ctx.shadowColor = '#FF2340'; ctx.fillStyle = rgba('#FF3A50', lights);
+  const [rx, ry] = P(-.5, .15); ctx.fillRect(rx - u * 1.5, ry - u, u * 3, u * 2);
+  ctx.shadowColor = '#EAF6FF'; ctx.fillStyle = rgba('#EAF6FF', lights);
+  const [hx, hy] = P(.5, .25); ctx.fillRect(hx - u * 1.5, hy - u * .8, u * 3, u * 1.6);
+  ctx.restore();
+}
+
+// =====================================================================================
+// 9.4 take 4 (user, 2026-12-02): HER ROOM. An original cozy, dim room in the same anime cel style (not any game's room):
+// a big window behind her with the anime city outside (the city drawn small, still following the time of day, train /
+// cars / birds still moving), curtains, fairy lights, a slow ceiling fan, a low cabinet with plants, a low couch with
+// floating shelves on the left wall, her katakana sign + a poster on the right wall, a floor lamp, a rug, wooden floor.
+// Every material has 3 flat tones per scene (cel shading); only lamps, neon and window light glow.
+// =====================================================================================
+const RM = {
+  wall: '#E6D3BA', ceil: '#DCC7AA', wood: '#B07A50', cab: '#9B6A45', frame: '#F1E6D6', curtain: '#5FA8A6', couch: '#6C7FB8',
+  rug: '#2F7F86', rugEdge: '#B8344F', pot: '#C4693F', leaf: '#3E8E5A', shade: '#F2C27A', metal: '#3A3A44', shelf: '#7A5238', fan: '#6B4A35',
+};
+const BOOKS = ['#C8243F', '#1FA79A', '#E8B04A', '#3F6FB5', '#EADCC6', '#6A4A8A', '#2BC4B4', '#D9663A'];
+const ROOM = {                                     // inside light per scene: ambient tint, light through the window, lamps
+  dawn: { amb: ['#5B4F8E', .45], patch: ['#FFB79A', .2], lamp: .6 },
+  morning: { amb: ['#B79F86', .14], patch: ['#FFF4D6', .24], lamp: 0 },
+  noon: { amb: ['#B8A890', .1], patch: ['#FFFFFF', .2], lamp: 0 },
+  afternoon: { amb: ['#C89A6A', .2], patch: ['#FFD58A', .28], lamp: 0 },
+  sunset: { amb: ['#8A4A6A', .36], patch: ['#FF9A6A', .32], lamp: .5 },
+  night: { amb: ['#0E1A3E', .74], patch: ['#8FD8F0', .12], lamp: 1 },
+  midnight: { amb: ['#062028', .8], patch: ['#6FF0E0', .1], lamp: .8 },
+  late: { amb: ['#0C1448', .78], patch: ['#8C9CFF', .1], lamp: .45 },
+};
+const rT = (R, c) => mix(c, R.amb[0], R.amb[1]);          // base tone
+const rL = (R, c) => mix(rT(R, c), R.patch[0], .22);      // lit
+const rS = (R, c) => mix(rT(R, c), '#1A1020', .32);       // shade
+// The room as a simple box seen from the doorway: x = .5 + X / Z, y = .45 + Yd / Z (Yd = how far below eye height).
+// Back wall at Z = 1: x .14–.86, y .13 (ceiling) – .70 (floor). Side walls at X = ±.36, floor Yd .25, ceiling Yd -.32.
+const P = (X, Yd, Z) => [.5 + X / Z, .45 + Yd / Z];
+const BW = { x0: .14, x1: .86, y0: .13, y1: .70 };
+const wallY = (x, Yb) => .45 + (Yb - .45) * Math.abs(x - .5) / .36;   // a back-wall height, carried along a side wall to x
+const WINR = { x0: .19, x1: .81, y0: .17, y1: .62 }, VIEW_H = .66;   // the window; how much of the city shows in it
+const SIGN = { x: .885, y: .215, w: .05, h: .165 };                  // her blade sign, sticking out of the right wall
+const FAN = { x: .5, y: .205, rx: .2, ry: .045 };                    // ceiling fan blades (seen from below)
+const LOOPS = [[.2, .4], [.4, .6], [.6, .8]];
+const BULBS = LOOPS.flatMap(([a, b]) => [0, 1, 2, 3, 4, 5].map(k => { const t = (k + .5) / 6; return [a + (b - a) * t, .186 + Math.sin(Math.PI * t) * .028]; }));
+
+function paintRoomLayer(ctx, s, W, H) {
+  const R = ROOM[s.id], u = W / 360, X = x => x * W, Y = y => y * H;
+  const path = pts => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.closePath(); };
+  const poly = (pts, fill) => { path(pts); ctx.fillStyle = fill; ctx.fill(); };
+  const box = (pts, fill) => poly(pts.map(q => P(...q)), fill);       // a face given in room coordinates
+  const wp = (x, Yb) => [x, wallY(x, Yb)];
+  const glow = (x, y, r, c, a, clip) => {                              // the only soft light: lamps, neon, the window
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), r * W);
+    g.addColorStop(0, rgba(c, a)); g.addColorStop(1, rgba(c, 0));
+    ctx.fillStyle = g; if (clip) { path(clip); ctx.clip(); } ctx.fillRect(0, 0, W, H); ctx.restore();
+  };
+
+  // ---- ceiling, back wall, side walls, floor
+  poly([[0, 0], [1, 0], [1, wallY(1, BW.y0)], [BW.x1, BW.y0], [BW.x0, BW.y0], [0, wallY(0, BW.y0)]], rS(R, RM.ceil));
+  ctx.fillStyle = rT(R, RM.wall); ctx.fillRect(X(BW.x0), Y(BW.y0), X(BW.x1 - BW.x0), Y(BW.y1 - BW.y0));
+  poly([[0, wallY(0, BW.y0)], [BW.x0, BW.y0], [BW.x0, BW.y1], [0, wallY(0, BW.y1)]], rS(R, RM.wall));
+  poly([[1, wallY(1, BW.y0)], [BW.x1, BW.y0], [BW.x1, BW.y1], [1, wallY(1, BW.y1)]], mix(rT(R, RM.wall), rS(R, RM.wall), .5));
+  const floorPts = [[BW.x0, BW.y1], [BW.x1, BW.y1], [1, wallY(1, BW.y1)], [1, 1], [0, 1], [0, wallY(0, BW.y1)]];
+  poly(floorPts, rT(R, RM.wood));
+  ctx.save(); path(floorPts); ctx.clip();                              // planks running toward the window
+  for (let k = 0, x = -.1; x < 1.1; x += .048, k++) {
+    const Xr = (x - .5), a = P(Xr, .25, 1), b = P(Xr + .048, .25, 1), c = P(Xr + .048, .25, .45), d = P(Xr, .25, .45);
+    if (k % 2) poly([a, b, c, d], rgba(rS(R, RM.wood), .22));
+    ctx.strokeStyle = rgba(rS(R, RM.wood), .6); ctx.lineWidth = Math.max(1, u * .8);
+    ctx.beginPath(); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(d[0]), Y(d[1])); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.fillStyle = rgba('#000000', .16); ctx.fillRect(X(BW.x0), Y(BW.y1) - u * 3, X(BW.x1 - BW.x0), u * 3);       // baseboard shadow
+  ctx.fillStyle = rgba('#000000', .1); ctx.fillRect(X(BW.x0), Y(BW.y0), X(BW.x1 - BW.x0), u * 2);
+  ctx.fillStyle = rgba(rS(R, RM.wall), .8);
+  ctx.fillRect(X(BW.x0) - u * .5, Y(BW.y0), u, Y(BW.y1 - BW.y0)); ctx.fillRect(X(BW.x1) - u * .5, Y(BW.y0), u, Y(BW.y1 - BW.y0));
+
+  // ---- the window: cut a hole (the city shows through), faint glass streaks, frame, mullions, sill
+  const wx0 = X(WINR.x0), wy0 = Y(WINR.y0), ww = X(WINR.x1 - WINR.x0), wh = Y(WINR.y1 - WINR.y0), wr = u * 10;
+  ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.roundRect(wx0, wy0, ww, wh, wr); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.roundRect(wx0, wy0, ww, wh, wr); ctx.clip();
+  ctx.fillStyle = rgba('#FFFFFF', s.day ? .1 : .05);
+  [[.24, .07], [.36, .025], [.62, .05]].forEach(([x, w]) => { ctx.beginPath(); ctx.moveTo(X(x), wy0); ctx.lineTo(X(x + w), wy0); ctx.lineTo(X(x + w - .1), wy0 + wh); ctx.lineTo(X(x - .1), wy0 + wh); ctx.fill(); });
+  ctx.restore();
+  ctx.lineWidth = u * 5; ctx.strokeStyle = rL(R, RM.frame); ctx.beginPath(); ctx.roundRect(wx0, wy0, ww, wh, wr); ctx.stroke();
+  ctx.lineWidth = Math.max(1, u * 1.2); ctx.strokeStyle = rS(R, RM.frame); ctx.beginPath(); ctx.roundRect(wx0 + u * 2.5, wy0 + u * 2.5, ww - u * 5, wh - u * 5, wr * .8); ctx.stroke();
+  [.395, .605].forEach(x => { ctx.fillStyle = rT(R, RM.frame); ctx.fillRect(X(x) - u * 2, wy0, u * 4, wh); ctx.fillStyle = rL(R, RM.frame); ctx.fillRect(X(x) - u * 2, wy0, u, wh); });
+  ctx.fillStyle = rS(R, RM.wall); ctx.fillRect(X(.17), Y(.632), X(.66), Y(.006));
+  ctx.fillStyle = rT(R, RM.frame); ctx.fillRect(X(.17), Y(.62), X(.66), Y(.012));
+  ctx.fillStyle = rL(R, RM.frame); ctx.fillRect(X(.17), Y(.62), X(.66), Y(.004));
+  // fairy-light wire (bulbs are drawn on top each frame, so they can twinkle)
+  ctx.strokeStyle = rS(R, RM.metal); ctx.lineWidth = Math.max(1, u * .7);
+  LOOPS.forEach(([a, b]) => { ctx.beginPath(); for (let k = 0; k <= 20; k++) { const t = k / 20, x = X(a + (b - a) * t), y = Y(.186 + Math.sin(Math.PI * t) * .028); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); });
+  // curtain rod + curtains (folds in 3 flat tones, wavy hem)
+  ctx.fillStyle = rT(R, RM.metal); ctx.fillRect(X(.13), Y(.155), X(.74), u * 2);
+  [.13, .87].forEach(x => { ctx.beginPath(); ctx.arc(X(x), Y(.155) + u, u * 2.6, 0, Math.PI * 2); ctx.fill(); });
+  [[.135, .207], [.793, .865]].forEach(([a, b]) => {
+    const n = 5, fw = (b - a) / n;
+    for (let k = 0; k < n; k++) {
+      ctx.fillStyle = [rL(R, RM.curtain), rT(R, RM.curtain), rS(R, RM.curtain)][k % 3];
+      ctx.beginPath(); ctx.moveTo(X(a + k * fw), Y(.157)); ctx.lineTo(X(a + (k + 1) * fw), Y(.157));
+      ctx.lineTo(X(a + (k + 1) * fw), Y(.672)); ctx.quadraticCurveTo(X(a + (k + .5) * fw), Y(.68), X(a + k * fw), Y(.672)); ctx.closePath(); ctx.fill();
+    }
+  });
+
+  // ---- low cabinet under the window, two plants on it
+  ctx.fillStyle = rL(R, RM.cab); ctx.fillRect(X(.2), Y(.648), X(.6), Y(.007));
+  ctx.fillStyle = rT(R, RM.cab); ctx.fillRect(X(.2), Y(.655), X(.6), Y(.042));
+  ctx.fillStyle = rS(R, RM.cab); [.35, .5, .65].forEach(x => ctx.fillRect(X(x), Y(.658), Math.max(1, u), Y(.036)));
+  [.275, .425, .575, .725].forEach(x => ctx.fillRect(X(x) - u * 4, Y(.673), u * 8, u * 1.5));
+  const pot = (x, y, w, h) => { ctx.fillStyle = rT(R, RM.pot); ctx.fillRect(X(x - w / 2), Y(y - h), X(w), Y(h)); ctx.fillStyle = rL(R, RM.pot); ctx.fillRect(X(x - w / 2) - u, Y(y - h), X(w) + u * 2, Y(.006)); };
+  const leaf = (x, y, rx, ry, a, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(X(x), Y(y), rx * W, ry * H, a, 0, Math.PI * 2); ctx.fill(); };
+  const bush = (x, y, k) => [[-.8, 0], [-.3, -.012], [.25, -.014], [.8, -.004], [0, -.022]].forEach(([a, dy], i) => leaf(x + a * .02 * k, y + dy * k, .018 * k, .006 * k, a, i % 2 ? rT(R, RM.leaf) : rL(R, RM.leaf)));
+  bush(.25, .606, 1); pot(.25, .648, .036, .022);
+  for (let k = 0; k < 6; k++) {                                        // tall pointed leaves
+    const x = .74 + (k - 2.5) * .007, top = .565 + (k % 3) * .012;
+    ctx.fillStyle = k % 2 ? rT(R, RM.leaf) : rS(R, RM.leaf);
+    ctx.beginPath(); ctx.moveTo(X(x - .006), Y(.628)); ctx.lineTo(X(x + (k - 2.5) * .003), Y(top)); ctx.lineTo(X(x + .006), Y(.628)); ctx.fill();
+  }
+  pot(.74, .648, .03, .024);
+
+  // ---- left wall: two floating shelves (books, a little plant) above a low couch
+  [.38, .48].forEach((Yb, b) => {
+    for (let x = .02, i = 0; x < .108; i++) {
+      const w = .008 + hash(31 + b, i) * .006, hgt = .055 + hash(47 + b, i) * .03;
+      if (x + w > .109) break;
+      if (b === 1 && i === 2) {                                        // the plant takes this spot
+        const px = x + .012, py = wallY(px, Yb);
+        bush(px, py - .022, .6); pot(px, py, .018, .014); x += .026; continue;
+      }
+      const c = BOOKS[Math.floor(hash(59 + b, i) * BOOKS.length)];
+      poly([wp(x, Yb - hgt), wp(x + w, Yb - hgt), wp(x + w, Yb), wp(x, Yb)], hash(71 + b, i) < .5 ? rT(R, c) : rS(R, c));
+      x += w + .001;
+    }
+    poly([wp(.012, Yb), wp(.118, Yb), wp(.118, Yb + .008), wp(.012, Yb + .008)], rT(R, RM.shelf));
+    poly([wp(.012, Yb), wp(.118, Yb), wp(.118, Yb + .0025), wp(.012, Yb + .0025)], rL(R, RM.shelf));
+    poly([wp(.012, Yb + .008), wp(.118, Yb + .008), wp(.118, Yb + .016), wp(.012, Yb + .016)], rgba('#000000', .12));
+  });
+  const ZN = .68, ZF = .9, XB = -.36, XF = -.25, SEAT = .205, BACK = .14, ARM = .175, FL = .25;
+  ctx.fillStyle = rgba('#000000', .18); path([P(XB, FL, ZN), P(XF + .015, FL, ZN), P(XF + .015, FL, ZF), P(XB, FL, ZF)]); ctx.fill();   // its shadow
+  box([[XB, ARM, ZF - .04], [XF, ARM, ZF - .04], [XF, FL, ZF - .04], [XB, FL, ZF - .04]], rS(R, RM.couch));                            // far arm
+  box([[XB, ARM, ZF - .04], [XB, ARM, ZF], [XF, ARM, ZF], [XF, ARM, ZF - .04]], rL(R, RM.couch));
+  box([[XF, ARM, ZF - .04], [XF, ARM, ZF], [XF, FL, ZF], [XF, FL, ZF - .04]], rT(R, RM.couch));
+  box([[XB + .04, BACK, ZN], [XB + .04, BACK, ZF - .04], [XB + .04, SEAT, ZF - .04], [XB + .04, SEAT, ZN]], rT(R, RM.couch));            // backrest
+  box([[XB, BACK, ZN], [XB, BACK, ZF - .04], [XB + .04, BACK, ZF - .04], [XB + .04, BACK, ZN]], rL(R, RM.couch));
+  box([[XB + .04, SEAT, ZN], [XB + .04, SEAT, ZF - .04], [XF, SEAT, ZF - .04], [XF, SEAT, ZN]], rL(R, RM.couch));                      // seat
+  box([[XF, SEAT, ZN], [XF, SEAT, ZF - .04], [XF, FL - .012, ZF - .04], [XF, FL - .012, ZN]], rT(R, RM.couch));
+  box([[XF, FL - .012, ZN], [XF, FL - .012, ZF], [XF, FL, ZF], [XF, FL, ZN]], rS(R, RM.couch));
+  ctx.strokeStyle = rS(R, RM.couch); ctx.lineWidth = Math.max(1, u);                                                                     // cushion seam
+  { const a = P(XF, SEAT, (ZN + ZF - .04) / 2), b = P(XB + .04, SEAT, (ZN + ZF - .04) / 2); ctx.beginPath(); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(b[0]), Y(b[1])); ctx.stroke(); }
+  [[.75, '#C8243F', .07], [.8, '#E8B04A', .06]].forEach(([z, c, w]) => {                                                                // two pillows
+    box([[XB + .045, BACK + .012, z], [XB + .045, BACK + .008, z + w], [XB + .06, SEAT, z + w + .005], [XB + .06, SEAT, z - .005]], rT(R, c));
+    box([[XB + .045, BACK + .012, z], [XB + .045, BACK + .008, z + w], [XB + .05, BACK + .018, z + w], [XB + .05, BACK + .02, z]], rL(R, c));
+  });
+  box([[XB, ARM, ZN], [XF, ARM, ZN], [XF, ARM, ZN + .04], [XB, ARM, ZN + .04]], rL(R, RM.couch));                                       // near arm
+  box([[XF, ARM, ZN], [XF, ARM, ZN + .04], [XF, FL, ZN + .04], [XF, FL, ZN]], rT(R, RM.couch));
+  box([[XB, ARM, ZN], [XF, ARM, ZN], [XF, FL, ZN], [XB, FL, ZN]], rS(R, RM.couch));
+
+  // ---- right wall: poster (made-up art, no text) + the bracket of her sign
+  const pp = [wp(.888, .53), wp(.968, .53), wp(.968, .65), wp(.888, .65)];
+  poly(pp, rS(R, RM.metal));
+  ctx.save(); path(pp); ctx.clip();
+  ctx.fillStyle = rT(R, '#F2E3C6'); ctx.fillRect(X(.892), 0, X(.072), H);
+  ctx.fillStyle = rT(R, RM.rugEdge); ctx.beginPath(); ctx.arc(X(.928), Y(.585), X(.026), 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = rT(R, RM.rug); [0, 1, 2].forEach(k => ctx.fillRect(X(.892), Y(.615 + k * .012), X(.08), Y(.005)));
+  ctx.restore();
+  ctx.fillStyle = rT(R, RM.metal);
+  ctx.fillRect(X(SIGN.x + SIGN.w), Y(SIGN.y + .015), X(.958 - SIGN.x - SIGN.w), u * 2); ctx.fillRect(X(SIGN.x + SIGN.w), Y(SIGN.y + SIGN.h - .017), X(.958 - SIGN.x - SIGN.w), u * 2);
+
+  // ---- light through the window: a faint shaft + a patch on the floor, pushed away from the sun / moon side
+  const sh = (.5 - s.orb.x) * .18, patch = [[.26 + sh * .4, BW.y1], [.74 + sh * .4, BW.y1], [.84 + sh, .9], [.3 + sh, .9]];
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  poly([[.22, .62], [.78, .62], patch[2], patch[3]], rgba(R.patch[0], R.patch[1] * .18));
+  poly(patch, rgba(R.patch[0], R.patch[1]));
+  ctx.restore();
+
+  // ---- rug (she stands on it) + floor lamp
+  ctx.fillStyle = rT(R, RM.rugEdge); ctx.beginPath(); ctx.ellipse(X(.5), Y(.765), X(.34), Y(.04), 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = rT(R, RM.rug); ctx.beginPath(); ctx.ellipse(X(.5), Y(.765), X(.31), Y(.033), 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = rL(R, RM.rugEdge); ctx.lineWidth = Math.max(1, u * 1.2); ctx.beginPath(); ctx.ellipse(X(.5), Y(.765), X(.25), Y(.024), 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = rS(R, RM.metal); ctx.beginPath(); ctx.ellipse(X(.83), Y(.786), X(.03), Y(.006), 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = rT(R, RM.metal); ctx.fillRect(X(.83) - u, Y(.425), u * 2, Y(.36));
+  const on = R.lamp > 0;
+  poly([[.808, .38], [.852, .38], [.868, .428], [.792, .428]], on ? mix(rL(R, RM.shade), '#FFE7B0', .7 * R.lamp) : rT(R, RM.shade));
+  ctx.fillStyle = on ? rgba('#FFF4D6', .9) : rS(R, RM.shade); ctx.fillRect(X(.792), Y(.426), X(.076), Y(.004));
+  if (on) {                                                            // warm lamp light on the room, a pool on the floor
+    glow(.83, .43, .5, '#FFC98A', .42 * R.lamp);
+    glow(.8, .8, .35, '#FFC98A', .22 * R.lamp, [[0, BW.y1], [1, BW.y1], [1, 1], [0, 1]]);
+  }
+  if (s.neon > .3) glow(SIGN.x + SIGN.w / 2, SIGN.y + SIGN.h / 2, .22, '#FF3C68', .3 * s.neon, [[.7, 0], [1, 0], [1, 1], [.7, 1]]);   // her sign on the right wall
+}
+
+// The city through the window: the anime city (sky, towers, train, cars, birds), drawn small.
+function drawWindowView(ctx, s, W, H, now, still) {
+  const wx0 = WINR.x0 * W, wy0 = WINR.y0 * H, ww = (WINR.x1 - WINR.x0) * W, wh = (WINR.y1 - WINR.y0) * H;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(wx0, wy0, ww, wh); ctx.clip();
+  ctx.translate(wx0, wy0); ctx.scale(ww / W, wh / (H * VIEW_H));
+  ctx.drawImage(layer('back', s, W, H), 0, 0);
+  drawMid(ctx, s, W, H, now, still);
+  ctx.restore();
+}
+
+// On top each frame: fairy lights twinkle, the ceiling fan turns slowly, her sign flickers.
+const FX = { flickAt: -1e9, who: -1, nextFlick: 2500, tw: -1, twUntil: 0, nextTw: 1500 };
+function drawTop(ctx, s, W, H, now, still) {
+  const u = W / 360, n = s.neon, R = ROOM[s.id], lights = R.lamp > 0, moving = !still && !reduce;
+  if (moving) {
+    if (now > FX.nextFlick) { FX.flickAt = now; FX.who = Math.random() < .35 ? 3 : Math.floor(Math.random() * 3); FX.nextFlick = now + 2500 + Math.random() * 5500; }
+    if (now > FX.nextTw) { FX.tw = Math.floor(Math.random() * BULBS.length); FX.twUntil = now + 300; FX.nextTw = now + 900 + Math.random() * 2200; }
+  }
+  BULBS.forEach(([x, y], i) => {
+    const dim = moving && i === FX.tw && now < FX.twUntil;
+    ctx.save();
+    if (lights && !dim) { ctx.shadowColor = '#FFD58A'; ctx.shadowBlur = 7 * u; ctx.fillStyle = '#FFE2A0'; }
+    else ctx.fillStyle = lights ? '#8A6A40' : rT(R, '#F4E8D0');
+    ctx.beginPath(); ctx.arc(x * W, y * H + u * 1.5, u * 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  });
+
+  // ceiling fan: 4 blades, one turn every 5 s; a small light under it glows when the lamps are on
+  const th = moving ? now / 5000 * Math.PI * 2 : .4, cx = FAN.x * W, cy = FAN.y * H, rx = FAN.rx * W, ry = FAN.ry * H;
+  const at = (r, a) => [cx + rx * r * Math.cos(a), cy + ry * r * Math.sin(a)];
+  const blade = a => {
+    const p = [at(.16, a - .2), at(.95, a - .2), at(1.04, a), at(.95, a + .2), at(.16, a + .2)];
+    ctx.beginPath(); p.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
+    ctx.fillStyle = Math.sin(a) < 0 ? rS(R, RM.fan) : mix(rS(R, RM.fan), rT(R, RM.fan), .5); ctx.fill();
+  };
+  const blades = [0, 1, 2, 3].map(k => th + k * Math.PI / 2);
+  ctx.fillStyle = rS(R, RM.metal); ctx.fillRect(cx - u * 1.2, H * .074, u * 2.4, cy - u * 4 - H * .074);   // down rod from the ceiling (mostly behind the clock)
+  blades.filter(a => Math.sin(a) < 0).forEach(blade);
+  ctx.fillStyle = rT(R, RM.metal); ctx.beginPath(); ctx.ellipse(cx, cy, u * 9, u * 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  blades.filter(a => Math.sin(a) >= 0).forEach(blade);
+  ctx.save();
+  if (lights) { ctx.shadowColor = '#FFD58A'; ctx.shadowBlur = 10 * u; ctx.fillStyle = mix('#FFE2A0', rT(R, '#F4E8D0'), 1 - R.lamp); }
+  else ctx.fillStyle = rL(R, '#F4E8D0');
+  ctx.beginPath(); ctx.ellipse(cx, cy + u * 4, u * 5.5, u * 3, 0, 0, Math.PI); ctx.fill();
+  ctx.restore();
+
+  // her katakana sign: off 70 / on 60 / off 90 ms now and then
+  const ft = still ? 1e9 : now - FX.flickAt, off = ft < 70 || (ft >= 130 && ft < 220);
+  const sx = SIGN.x * W, sy = SIGN.y * H, sw = SIGN.w * W, sh = SIGN.h * H;
+  ctx.fillStyle = '#07070C'; ctx.fillRect(sx, sy, sw, sh);
+  ctx.save();
+  const frameOn = n > .2 && !(off && FX.who === 3);
+  ctx.lineWidth = Math.max(1, 1.2 * u);
+  ctx.strokeStyle = frameOn ? rgba('#8EF5ED', .5 + .5 * n) : '#3A4A52';
+  if (frameOn) { ctx.shadowColor = '#8EF5ED'; ctx.shadowBlur = 7 * u; }
+  ctx.strokeRect(sx + 2 * u, sy + 2 * u, sw - 4 * u, sh - 4 * u);
+  ctx.font = `700 ${Math.round(sw * .6)}px "Yu Gothic", "Meiryo", "Noto Sans JP", "Hiragino Sans", sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ['カ', 'プ', 'リ'].forEach((ch, i) => {
+    const lit = n > .2 && !(off && (FX.who === i || FX.who === 3));
+    ctx.shadowColor = '#FF3C68'; ctx.shadowBlur = lit ? 9 * u : 0;
+    ctx.fillStyle = lit ? rgba('#FF5C80', .55 + .45 * n) : '#5A2A38';
+    ctx.fillText(ch, sx + sw / 2, sy + sh * (.22 + i * .28));
+  });
+  ctx.restore();
+}
+
+// ---------- the layers, cached per scene and size ----------
+const layers = new Map();
+function layer(kind, s, W, H) {
+  const k = `${kind}:${s.id}:${W}x${H}`;
+  if (!layers.has(k)) {
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    (kind === 'back' ? paintBack : paintRoomLayer)(cv.getContext('2d'), s, W, H);
+    layers.set(k, cv);
+  }
+  return layers.get(k);
+}
+function paintRoom(ctx, s, W, H, now, still) {       // the city through the window, then her room around it
+  ctx.clearRect(0, 0, W, H);
+  drawWindowView(ctx, s, W, H, now, still);
+  ctx.drawImage(layer('room', s, W, H), 0, 0);
+  drawTop(ctx, s, W, H, now, still);
+}
+
+// Stand-in for "your phone's wallpaper" (the app shows your real one).
+function paintPhoneWall(ctx, W, H) {
+  ctx.fillStyle = '#0B1430'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#16275A'; ctx.beginPath(); ctx.arc(W * -.15, H * 1.02, W * 1.05, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#21387A'; ctx.beginPath(); ctx.arc(W * -.15, H * 1.02, W * .8, 0, Math.PI * 2); ctx.fill();
+}
+
+const bgCache = new Map();                          // still pictures, used for the glitch switch
+function bgCanvas(id, W, H) {
+  const k = `${id}:${W}x${H}`;
+  if (!bgCache.has(k)) {
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d');
+    if (id === 'phone') paintPhoneWall(c, W, H); else paintRoom(c, SCENES.find(s => s.id === id), W, H, 0, true);
+    bgCache.set(k, cv);
+  }
+  return bgCache.get(k);
+}
+
+// ---------- home screen parts on top (panels at MEDIUM 65%, like the app's start setting) ----------
+function cutRect(ctx, x, y, w, h, c) {
+  ctx.beginPath(); ctx.moveTo(x + c, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + h - c);
+  ctx.lineTo(x + w - c, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + c); ctx.closePath();
+}
+function drawHome(ctx, W, H, min) {
+  const panel = 'rgba(12, 26, 34, .65)', u = W / 360;
+  ctx.lineWidth = 1.5 * u;
+  cutRect(ctx, W * .05, H * .045, W * .9, H * .12, 10 * u); ctx.fillStyle = panel; ctx.fill(); ctx.strokeStyle = '#1B2E38'; ctx.stroke();
+  ctx.fillStyle = '#F4ED75'; ctx.font = `600 ${9 * u}px "JetBrains Mono", monospace`; ctx.fillText('// LOCAL TIME', W * .09, H * .078);
+  ctx.fillStyle = '#E6F4F4'; ctx.font = `${36 * u}px "Russo One", sans-serif`; ctx.fillText(hhmm(min), W * .09, H * .145);
+  cutRect(ctx, W * .06, H * .845, W * .88, H * .045, 7 * u); ctx.fillStyle = panel; ctx.fill(); ctx.strokeStyle = '#F4ED75'; ctx.stroke();
+  ctx.fillStyle = '#7E949C'; ctx.font = `${11 * u}px "Exo 2", sans-serif`; ctx.fillText('what do you want to do?', W * .1, H * .873);
+  cutRect(ctx, W * .12, H * .9, W * .76, H * .06, 9 * u); ctx.fillStyle = panel; ctx.fill();
+  ['#2F6FE4', '#E34234', '#3C8DF0', '#E0245E'].forEach((c, i) => {
+    ctx.fillStyle = c; ctx.beginPath(); ctx.arc(W * (.24 + i * .173), H * .93, W * .045, 0, Math.PI * 2); ctx.fill();
+  });
+}
+
+// ---------- state ----------
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const opt = { sparkle: true, greens: true, edge: '#6A3BE4' };          // the approved 9.1 look
+const fcache = new Map();
+const frame = (name, S) => { const k = name + S; if (!fcache.has(k)) fcache.set(k, renderFrame(name, S, opt)); return fcache.get(k); };
+
+const stage = document.getElementById('stage'), sctx = stage.getContext('2d');
+const tagEl = document.getElementById('tag'), slider = document.getElementById('time'), readout = document.getElementById('readout');
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+let live = true, timeMin = nowMin(), sceneId = sceneAt(timeMin).id, bgMode = 'sky';
+let prevId = null, switchAt = -1e9, slow = 1;
+const shownId = () => bgMode === 'phone' ? 'phone' : sceneId;
+{ const s0 = SCENES.find(s => s.id === location.hash.slice(1)); if (s0) { live = false; timeMin = (s0.from * 60 + 30) % 1440; sceneId = s0.id; } }
+
+function change(fn) {                       // any change of what's behind her glitches over
+  const before = shownId(); fn(); const after = shownId();
+  if (before !== after) { prevId = before; switchAt = performance.now(); }
+  refresh();
+}
+function setTime(min, byUser) {
+  if (byUser) live = false;
+  change(() => { timeMin = min; sceneId = sceneAt(min).id; });
+}
+
+// ---------- drawing ----------
+function drawBackground(now, W, H) {
+  if (shownId() === 'phone') sctx.drawImage(bgCanvas('phone', W, H), 0, 0);
+  else paintRoom(sctx, SCENES.find(s => s.id === sceneId), W, H, now, false);
+  const t = (now - switchAt) / slow;
+  if (!prevId || t >= 250 || reduce) return;
+  // 3 steps of 83 ms: fewer old strips each step (60 / 30 / 10%), bars at 1 / 0.6 / 0.3
+  const step = Math.min(2, Math.floor(t / 83)), keep = [.6, .3, .1][step], strength = [1, .6, .3][step];
+  const old = bgCanvas(prevId, W, H), rows = 16, sh = H / rows, rr = rng(step * 97 + (switchAt | 0));
+  for (let i = 0; i < rows; i++) {
+    if (rr() >= keep) continue;
+    const off = (rr() - .5) * W * .08;
+    sctx.drawImage(old, 0, i * sh, W, sh, off, i * sh, W, sh);
+  }
+  for (let i = 0; i < 14 * strength; i++) {
+    sctx.fillStyle = rr() < .5 ? C.panel : C.hair;
+    sctx.fillRect(rr() * W * .8, rr() * H, W * (.1 + rr() * .35), Math.max(2, H * .004));
+  }
+}
+
+let pose = 'neutral', changedAt = -1e9, blinkUntil = 0, nextBlink = performance.now() + 2500, doubleAt = 0, nextIdle = performance.now() + 5000;
+function drawCapri(now, W, H) {
+  if (now > nextBlink && pose === 'neutral') {
+    blinkUntil = now + 83; if (Math.random() < .3) doubleAt = now + 333;
+    nextBlink = now + 2500 + Math.random() * 4500;
+  }
+  if (doubleAt && now > doubleAt) { blinkUntil = now + 83; doubleAt = 0; }
+  if (!reduce && now > nextIdle) {
+    pose = pose === 'neutral' ? IDLE[Math.floor(Math.random() * IDLE.length)] : 'neutral'; changedAt = now;
+    nextIdle = now + (pose === 'neutral' ? 4000 + Math.random() * 4000 : 3500 + Math.random() * 3000);
+  }
+  const name = pose !== 'neutral' ? pose : now < blinkUntil ? 'idle_blink_closed' : 'neutral';
+  const size = Math.round(W * 1.02), x = Math.round((W - size) / 2), y = Math.round(H * .74 - size * .93);
+  const img = frame(name, Math.min(900, size));
+  const t = now - changedAt;
+  if (t < 250 && !reduce) {
+    // pose glitch, same as the app: 150 ms of torn strips with a crimson split, then bars in 3 steps of 83 ms
+    if (t < 150) {
+      const rows = 14, sh = size / rows, rr = rng(Math.floor(t / 42) * 31 + 7);
+      for (let i = 0; i < rows; i++) {
+        const off = (rr() - .5) * size * .09;
+        sctx.globalAlpha = .65; sctx.drawImage(img, 0, i * img.height / rows, img.width, img.height / rows, x + off + size * .018, y + i * sh, size, sh);
+        sctx.globalAlpha = 1; sctx.drawImage(img, 0, i * img.height / rows, img.width, img.height / rows, x + off, y + i * sh, size, sh);
+      }
+    } else sctx.drawImage(img, x, y, size, size);
+    const strength = t < 83 ? 1 : t < 166 ? .6 : .3, rr = rng(Math.floor(t / 83) + changedAt | 0);
+    for (let i = 0; i < 9 * strength; i++) {
+      sctx.fillStyle = rr() < .5 ? C.panel : C.hair;
+      sctx.fillRect(x + rr() * size * .7, y + size * (.08 + rr() * .85), size * (.08 + rr() * .3), Math.max(2, size * .006));
+    }
+  } else sctx.drawImage(img, x, y, size, size);
+}
+
+function resize() {
+  const r = stage.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  stage.width = Math.round(r.width * dpr); stage.height = Math.round(r.height * dpr);
+  for (const k of [...layers.keys()]) if (!k.endsWith(':180x390')) layers.delete(k);
+  bgCache.clear();
+}
+function draw(now) {
+  if (stage.width < 8) { resize(); requestAnimationFrame(draw); return; }   // page not laid out yet
+  if (live) { const m = nowMin(); if (m !== timeMin) setTime(m, false); }
+  const W = stage.width, H = stage.height;
+  drawBackground(now, W, H);
+  drawCapri(now, W, H);
+  drawHome(sctx, W, H, timeMin);
+  requestAnimationFrame(draw);
+}
+
+// ---------- controls ----------
+const scenesEl = document.getElementById('scenes'), bgEl = document.getElementById('bg'), gridEl = document.getElementById('grid');
+const liveBtn = document.getElementById('live'), playBtn = document.getElementById('play'), slowBtn = document.getElementById('slow');
+const jump = s => { if (bgMode === 'phone') bgMode = 'sky'; setTime((s.from * 60 + 30) % 1440, true); };
+
+SCENES.forEach(s => {
+  const b = document.createElement('button'); b.textContent = s.name; b.dataset.id = s.id;
+  b.onclick = () => { stopPlay(); jump(s); };
+  scenesEl.append(b);
+
+  const cell = document.createElement('button'); cell.className = 'cell'; cell.dataset.id = s.id;
+  const cv = document.createElement('canvas'); cv.width = 180; cv.height = 390;
+  paintRoom(cv.getContext('2d'), s, 180, 390, 0, true);
+  const label = document.createElement('span');
+  label.innerHTML = `<em>${s.name}</em> · ${HOURS(s)}<br>${s.note}`;
+  cell.append(cv, label);
+  cell.onclick = () => { stopPlay(); jump(s); };
+  gridEl.append(cell);
+});
+[['sky', 'Her room'], ['phone', 'Phone wallpaper']].forEach(([id, label]) => {
+  const b = document.createElement('button'); b.textContent = label; b.dataset.id = id;
+  b.onclick = () => { stopPlay(); change(() => { bgMode = id; }); };
+  bgEl.append(b);
+});
+
+function refresh() {
+  const s = sceneAt(timeMin);
+  slider.value = Math.round(timeMin / 15) * 15 % 1440;
+  readout.textContent = `${hhmm(timeMin)} · ${s.name} · ${HOURS(s)}`;
+  tagEl.textContent = bgMode === 'phone' ? 'phone wallpaper (stand-in)' : `${s.name} · ${HOURS(s)}`;
+  scenesEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', bgMode === 'sky' && b.dataset.id === s.id));
+  gridEl.querySelectorAll('.cell').forEach(b => b.classList.toggle('on', bgMode === 'sky' && b.dataset.id === s.id));
+  bgEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.id === bgMode));
+  liveBtn.classList.toggle('on', live);
+  liveBtn.textContent = live ? 'Live time: on' : 'Live time';
+}
+
+slider.addEventListener('input', () => { stopPlay(); setTime(+slider.value, true); });
+liveBtn.onclick = () => { stopPlay(); live = true; setTime(nowMin(), false); };
+slowBtn.onclick = () => { slow = slow === 1 ? 4 : 1; slowBtn.textContent = `Slow ×4: ${slow === 4 ? 'on' : 'off'}`; slowBtn.classList.toggle('on', slow === 4); };
+
+// "Play a day": jumps to the next scene every 1.6 s, once round the clock
+let playTimer = null;
+function stopPlay() {
+  if (!playTimer) return;
+  clearInterval(playTimer); playTimer = null;
+  playBtn.textContent = 'Play a day'; playBtn.classList.remove('act');
+}
+playBtn.onclick = () => {
+  if (playTimer) return stopPlay();
+  let i = SCENES.indexOf(sceneAt(timeMin)), n = 0;
+  playBtn.textContent = 'Stop'; playBtn.classList.add('act');
+  const step = () => {
+    i = (i + 1) % SCENES.length; jump(SCENES[i]);
+    if (++n >= SCENES.length) stopPlay();
+  };
+  step(); playTimer = setInterval(step, 1600);
+};
+
+addEventListener('resize', resize);
+refresh();
+requestAnimationFrame(draw);
+</script>

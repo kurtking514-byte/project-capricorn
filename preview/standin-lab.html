@@ -70,7 +70,7 @@
   </div>
 
   <div class="side">
-    <p class="note">Drawn in code from the measured show reference: a <b>tiny thin black body</b> with crimson panels, standing straight under a <b>huge crimson shard-hair fan</b>; one green trapezoid face panel, almond eyes with spikes, blue iris, grey pupil, and the mouth below. She holds still and <b>snaps</b>: blinks are 83 ms, the mouth flips between 3 shapes, and pose changes tear in with green + crimson bars. On your own phone your skin still replaces all of this.</p>
+    <p class="note"><b>Closer to the show</b> (your pictures, 2026-12-02): colors measured from them (hot crimson hair <b>#F00A55</b>, bright green <b>#1CEB6D</b>, purple <b>#7E2CC4</b>, blue <b>#1B5EAF</b>). The hair is one <b>huge jagged mass</b> of lightning-shaped shards, much wider than tall, with <b>dense white glitter</b> (thickest at the top), a <b>purple edge</b> on the outside, <b>black spikes</b> from her head, and long sharp shards hanging past her shoulders (<b>green</b> on the left). <b>Round eyes</b> with little spikes, a face panel with pointed corners, a <b>crimson body</b> with black notches, green shoulder and hip pieces, a crimson right leg and a hatched left leg. Same standing poses, same snaps and glitches. On your own phone your skin still replaces all of this.</p>
 
     <div class="group">
       <h2>Poses (the app uses all of these)</h2>
@@ -89,8 +89,8 @@
     <div class="group">
       <h2>Hair</h2>
       <div class="row">
-        <button id="sparkle" class="on">Sparkle static: on</button>
-        <button id="greens" class="on">Green shards: on</button>
+        <button id="sparkle" class="on">Glitter: on</button>
+        <button id="greens" class="on">Green side shards: on</button>
       </div>
     </div>
 
@@ -112,12 +112,12 @@
 </div>
 
 <script>
-// ---------- palette (CAPRI_REFERENCE.md) ----------
+// ---------- palette: measured from the user's show pictures (2026-12-02); CAPRI_REFERENCE.md for the rest ----------
 const C = {
-  panel: '#00B144', eye: '#00030D', black: '#0E0A16', iris: '#0040A0', pupil: '#B3B3B3', mouth: '#B2B4B4',
-  purple: '#37197B', hair: '#BC002B', hairD1: '#9E0027', hairD2: '#77122F', body: '#BB003D', wine: '#640327',
+  panel: '#1CEB6D', green: '#0FF56C', eye: '#05030C', black: '#0E0A16', iris: '#1B5EAF', pupil: '#EEF1F2', mouth: '#ECEEEE',
+  purple: '#7E2CC4', hair: '#F00A55', hairD1: '#C4003F', hairD2: '#8C0533', body: '#EE0548', wine: '#5A0322',
 };
-const EDGES = { 'Show purple': '#37197B', 'Brighter violet': '#6A3BE4', 'Off': null };
+const EDGES = { 'Show purple': '#7E2CC4', 'Brighter violet': '#8F4BEA', 'Off': null };
 const WALLS = {
   'Dark': ['#0B0D16', '#0B0D16'],
   'Blue night': ['#1B2440', '#0A0F1E'],
@@ -159,91 +159,94 @@ const POSES = {
 const FULL = ['neutral', 'idle_smirk', 'hand_on_hip_smirk', 'arms_crossed_annoyed', 'idle_shrug', 'idle_thinking', 'idle_look_left', 'idle_look_right', 'idle_wave_raise'];
 const IDLE = ['idle_smirk', 'hand_on_hip_smirk', 'idle_shrug', 'idle_thinking', 'idle_look_left', 'idle_look_right'];
 
-// ---------- hair: one fixed fan of shards (rigid, identical in every frame) ----------
-const HC = [0.5, 0.292];   // hair center, behind the head
-// Big blades: angle (0 = right, 90 = down, 180 = left, 270 = up), length, half width, which side the notch is on, tone (0 crimson, 1/2 darker accent).
-// A sideways fan: short at the top, wide at the sides, the two longest hang down past her shoulders. Left and right differ on purpose.
-const HAIR = [
-  [127, .300, .026, 1, 0], [145, .262, .044, -1, 1], [163, .250, .050, 1, 0], [181, .232, .048, -1, 0],
-  [198, .246, .046, 1, 2], [216, .200, .044, -1, 0], [233, .214, .040, 1, 0], [250, .178, .038, -1, 1], [266, .196, .036, 1, 0],
-  [53, .286, .028, -1, 0], [36, .254, .044, 1, 0], [18, .262, .050, -1, 2], [1, .226, .048, 1, 0],
-  [344, .242, .046, -1, 0], [327, .196, .044, 1, 1], [310, .212, .040, -1, 0], [293, .172, .038, 1, 0], [279, .188, .036, -1, 2],
-];
-// Long thin triangles poking out between the blades.
-const NEEDLES = [[136, .318, .012], [172, .286, .014], [207, .262, .012], [241, .230, .011], [272, .212, .011],
-  [301, .236, .011], [335, .262, .012], [10, .292, .014], [45, .312, .012]];
-const GREEN_TIPS = [2, 11, 14];
-
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const rad = d => d * Math.PI / 180;
-
-// Point along a shard: t = 0..1 from the center outward, s = sideways offset.
-function shardAt(a, len) {
-  if (Math.sin(rad(a)) < .6) len *= .92;
-  const dx = Math.cos(rad(a)), dy = Math.sin(rad(a));
-  return (t, s) => [HC[0] + dx * len * t - dy * s, HC[1] + dy * len * t + dx * s];
-}
 function addPoly(p, pts) { p.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) p.lineTo(...pts[i]); p.closePath(); }
 
-// A blade: straight edges, wider in the middle, one notch cut into one side.
-function bladePath(a, len, w, side, p) {
-  const at = shardAt(a, len), n = side;
-  addPoly(p, [at(.12, w * .8 * n), at(.38, w * 1.15 * n), at(.52, w * .55 * n), at(.64, w * .8 * n), at(1, 0),
-    at(.6, -w * .62 * n), at(.34, -w * 1.05 * n), at(.12, -w * .8 * n)]);
+// ---------- hair: one big fixed mass of jagged "lightning" shards (rigid, identical in every frame) ----------
+// Show look (user's pictures 2026-12-02): a huge crimson mass, much wider than tall, with broken-glass zig-zag edges,
+// dense white glitter specks (thickest at the top), a purple offset edge on the outside, black spikes from her head,
+// long zig-zag strands hanging past her shoulders (green ones on the viewer-left side).
+const HC = [0.5, 0.268];   // hair center, behind the head
+const ray = (a, len, o = HC) => { const dx = Math.cos(rad(a)), dy = Math.sin(rad(a)); return (t, s) => [o[0] + dx * len * t - dy * s, o[1] + dy * len * t + dx * s]; };
+
+// A lightning blade: straight edges with two notches per side, the tip leaning a little (o = where it starts).
+function boltBlade(p, a, len, w, lean, j, o = HC) {
+  const at = ray(a, len, o);
+  addPoly(p, [at(.04, w * .7), at(.3, w * 1.1 * j[0]), at(.42, w * .42), at(.58, w * .88 * j[1]), at(.69, w * .3), at(.83, w * .46 * j[2]),
+    at(1, lean * w), at(.8, -w * .22), at(.7, -w * .66 * j[3]), at(.53, -w * .34), at(.4, -w * 1.02 * j[4]), at(.22, -w * .5), at(.04, -w * .78)]);
+}
+// A long shard hanging from p0 toward p1: the same jagged blade, narrow and sharp.
+function boltStrand(p, p0, p1, w, lean) {
+  const a = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) * 180 / Math.PI, len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+  boltBlade(p, a, len, w, lean, [1.15, .95, 1.1, .9, 1.05], p0);
+}
+
+const MASS = (() => {                      // 26 wide blades, from a bit below left, over the top, to a bit below right
+  const r = rng(7), out = [];
+  for (let k = 0; k < 26; k++) {
+    const a = 140 + k * (260 / 25) + (r() - .5) * 6, up = -Math.sin(rad(a));
+    const len = (up > 0 ? .37 - .15 * up : .37 - .1 * -up) * (.86 + r() * .24);
+    out.push({ a, len, w: .05 + r() * .03, lean: (r() - .5) * 1.2, j: [0, 0, 0, 0, 0].map(() => .8 + r() * .4), tone: k % 6 === 2 ? 1 : k === 15 ? 2 : 0 });
+  }
+  return out;
+})();
+const STRANDS = [                          // [from, to, half width, tip lean, green?]
+  [[.38, .33], [.25, .6], .024, .8, true], [[.33, .32], [.16, .52], .02, -.6, true], [[.42, .36], [.345, .64], .017, .5, true], [[.3, .3], [.12, .44], .016, .7, true],
+  [[.62, .33], [.765, .6], .024, -.8, false], [[.67, .32], [.845, .52], .02, .6, false], [[.58, .36], [.66, .63], .017, -.5, false], [[.7, .3], [.88, .43], .016, -.7, false],
+];
+const HEAD_SPIKES = [[205, .075, .011], [232, .1, .013], [254, .118, .012], [276, .1, .012], [298, .125, .013], [322, .095, .012], [345, .07, .011]];
+
+function hairPaths(opt) {
+  const mass = new Path2D(), greens = new Path2D(), shadow = new Path2D();
+  MASS.forEach(b => boltBlade(mass, b.a, b.len, b.w, b.lean, b.j));
+  MASS.forEach((b, i) => { if (i % 3 === 1) boltBlade(shadow, b.a + 7, b.len * .92, b.w * .6, -b.lean, b.j); });
+  const r = rng(11), core = [];           // jagged core so the blades read as one mass behind her head
+  for (let k = 0; k < 16; k++) {
+    const ang = rad(k * 22.5 - 90), rr = (k % 2 ? .19 : .16) + r() * .02;
+    core.push([HC[0] + Math.cos(ang) * rr * 1.25, HC[1] + Math.sin(ang) * rr * .78]);
+  }
+  addPoly(mass, core);
+  STRANDS.forEach(([p0, p1, w, lean, green]) => boltStrand(green && opt.greens ? greens : mass, p0, p1, w, lean));
+  return { mass, greens, shadow };
 }
 
 function drawHair(ctx, opt) {
-  // black shadow blades peek out between the crimson ones
-  const shadow = new Path2D();
-  HAIR.forEach(([a, len, w, side], i) => { if (i % 3 !== 1) bladePath(a + 8 * side, len * .86, w * .7, -side, shadow); });
+  const { mass, greens, shadow } = hairPaths(opt);
+  // purple offset edge: the whole mass a touch bigger and lower, peeking out along the outer edges
+  const edge = (path, col) => { ctx.save(); ctx.translate(HC[0], HC[1] + .0045); ctx.scale(1.014, 1.014); ctx.translate(-HC[0], -HC[1]); ctx.fillStyle = col; ctx.fill(path); ctx.restore(); };
   ctx.fillStyle = C.black; ctx.fill(shadow);
-
-  const mass = new Path2D();
-  HAIR.forEach(([a, len, w, side]) => bladePath(a, len, w, side, mass));
-  NEEDLES.forEach(([a, len, w]) => { const at = shardAt(a, len); addPoly(mass, [at(.15, w), at(1, 0), at(.15, -w)]); });
-  // uneven core so the blades read as one mass behind her head
-  const r = rng(11), core = [];
-  for (let k = 0; k < 12; k++) {
-    const ang = rad(k * 30 - 90), rr = .072 + r() * .022;
-    core.push([HC[0] + Math.cos(ang) * rr * 1.25, HC[1] + Math.sin(ang) * rr * .95]);
-  }
-  addPoly(mass, core);
+  edge(mass, C.purple); edge(greens, C.purple);
   ctx.fillStyle = C.hair; ctx.fill(mass);
+  ctx.fillStyle = C.green; ctx.fill(greens);
 
-  // darker accent slivers along one edge of a few blades, kept inside the hair
+  // darker slivers inside a few blades, and black shadow shards showing between blades near the head
   ctx.save(); ctx.clip(mass);
-  HAIR.forEach(([a, len, w, side, tone]) => {
-    if (!tone) return;
-    const p = new Path2D(), at = shardAt(a, len);
-    addPoly(p, [at(.3, -w * .25 * side), at(.9, -w * .05 * side), at(.6, -w * .6 * side), at(.34, -w * 1.0 * side)]);
-    ctx.fillStyle = tone === 1 ? C.hairD1 : C.hairD2; ctx.fill(p);
+  MASS.forEach(b => {
+    if (!b.tone) return;
+    const p = new Path2D(), at = ray(b.a, b.len);
+    addPoly(p, [at(.32, -b.w * .2), at(.88, -b.w * .04), at(.62, -b.w * .58), at(.36, -b.w * .9)]);
+    ctx.fillStyle = b.tone === 1 ? C.hairD1 : C.hairD2; ctx.fill(p);
   });
   ctx.restore();
 
-  if (opt.sparkle) {
+  if (opt.sparkle) {                       // dense white glitter, thickest at the top, thinning toward the edges and down
     ctx.save(); ctx.clip(mass);
     const s = rng(42); ctx.fillStyle = '#FFFFFF';
-    for (let k = 0; k < 340; k++) {
-      const x = .2 + s() * .6, y = .06 + s() * .44, d = .0018 + s() * .0024;
-      ctx.globalAlpha = .55 + s() * .45; ctx.fillRect(x, y, d, d);
+    for (let k = 0; k < 26000; k++) {
+      const x = .06 + s() * .88, y = .03 + s() * .46;
+      const dens = 1.15 - (y - .03) / .46 * 1.05 - Math.abs(x - .54) * .75;
+      if (s() > dens) continue;
+      const d = .0006 + s() * s() * s() * .0026;          // mostly fine grain, a few bigger flecks
+      ctx.globalAlpha = .4 + s() * .6; ctx.beginPath(); ctx.arc(x, y, d, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore(); ctx.globalAlpha = 1;
-  }
-
-  if (opt.greens) {
-    ctx.fillStyle = C.panel;
-    GREEN_TIPS.forEach(i => {
-      const [a, len, w] = HAIR[i], at = shardAt(a, len), p = new Path2D();
-      addPoly(p, [at(.66, w * .32), at(.9, 0), at(.72, -w * .3)]);
-      ctx.fill(p);
-    });
   }
 }
 
 // ---------- body ----------
 let INK = C.black, EDGE_INK = C.purple;
 function poly(ctx, pts, fill) { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
-function panelPoly(ctx, pts) { poly(ctx, pts, C.body); ctx.strokeStyle = C.wine; ctx.lineWidth = .0014; ctx.stroke(); }
 
 function seg(ctx, a, b, wa, wb) {
   const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), px = -dy / l, py = dx / l;
@@ -273,6 +276,10 @@ function arm(ctx, side, a, lift) {
   const ex = a.E[0] - s[0], ey = a.E[1] - s[1], el = Math.hypot(ex, ey);
   const out = side === 'L' ? -1 : 1;
   poly(ctx, [[a.E[0] - ey / el * .0095 * out * -1, a.E[1] + ex / el * .0095 * out * -1], [a.E[0] + ex / el * .010, a.E[1] + ey / el * .010], [a.E[0] + ey / el * .0095 * out * -1, a.E[1] - ex / el * .0095 * out * -1]], C.black);
+  // green shoulder piece on her viewer-left shoulder (big), a small one on the other
+  const ux = ex / el, uy = ey / el;
+  if (side === 'L') poly(ctx, [[s[0] - uy * .014 - ux * .004, s[1] + ux * .014 - uy * .004], [s[0] + uy * .012 - ux * .006, s[1] - ux * .012 - uy * .006], [s[0] + uy * .009 + ux * .036, s[1] - ux * .009 + uy * .036], [s[0] - uy * .011 + ux * .03, s[1] + ux * .011 + uy * .03]], C.green);
+  else poly(ctx, [[s[0] - uy * .009, s[1] + ux * .009], [s[0] + uy * .009, s[1] - ux * .009], [s[0] + ux * .02, s[1] + uy * .02]], C.green);
   const fore = () => { seg(ctx, a.E, a.W, .0090, .0062); hand(ctx, a.W, a.h, a.open, a.point); };
   // a forearm in front of her body gets the purple offset edge, or it vanishes black on black
   if (a.front) { ctx.save(); ctx.translate(.0026, .0026); INK = EDGE_INK; fore(); INK = C.black; ctx.restore(); }
@@ -284,17 +291,26 @@ function drawBody(ctx, pose) {
   // legs: straight, together, tapering to points on the ground line
   poly(ctx, [[.461, .598], [.4975, .630], [.4955, .760], [.4975, .905], [.4935, .930], [.4875, .890], [.4745, .760]], C.black);
   poly(ctx, [[.539, .598], [.5025, .630], [.5045, .760], [.5025, .905], [.5065, .930], [.5125, .890], [.5255, .760]], C.black);
-  panelPoly(ctx, [[.4635, .640], [.4790, .652], [.4770, .712], [.4690, .700]]);   // thigh patches
-  panelPoly(ctx, [[.5365, .640], [.5210, .652], [.5230, .712], [.5310, .700]]);
-  panelPoly(ctx, [[.4795, .800], [.4900, .812], [.4915, .862], [.4850, .856]]);   // shin patches
-  panelPoly(ctx, [[.5205, .800], [.5100, .812], [.5085, .862], [.5150, .856]]);
+  // viewer-left leg: black with thin crimson hatching; viewer-right leg: crimson thigh + shin
+  ctx.save(); ctx.beginPath(); ctx.moveTo(.463, .61); ctx.lineTo(.4965, .636); ctx.lineTo(.4958, .735); ctx.lineTo(.4755, .735); ctx.closePath(); ctx.clip();
+  ctx.strokeStyle = C.body; ctx.lineWidth = .0016;
+  for (let k = 0; k < 7; k++) { ctx.beginPath(); ctx.moveTo(.458 + k * .007, .62); ctx.lineTo(.47 + k * .007, .74); ctx.stroke(); }
+  ctx.restore();
+  poly(ctx, [[.5345, .614], [.5065, .638], [.507, .728], [.5265, .728]], C.body);
+  poly(ctx, [[.5245, .784], [.5068, .784], [.5052, .868], [.5112, .874]], C.body);
+  poly(ctx, [[.5232, .748], [.5185, .748], [.5212, .766]], C.green);               // small green knee mark
 
   // torso with pointed shoulders
   poly(ctx, [[.436, .404 - lift], [.449, .394 - lift], [.551, .394 - lift], [.564, .404 - lift], [.546, .426], [.526, .520], [.541, .596], [.5, .634], [.459, .596], [.474, .520], [.454, .426]], C.black);
-  panelPoly(ctx, [[.455, .433], [.545, .425], [.541, .449], [.459, .457]]);       // chest band
-  poly(ctx, [[.486, .461], [.514, .459], [.5, .489]], C.panel);                   // green chest V
-  panelPoly(ctx, [[.463, .584], [.537, .584], [.5, .630]]);                       // hip "brief"
-  poly(ctx, [[.519, .589], [.531, .589], [.524, .603]], C.panel);                 // small green hip mark
+  // chest: crimson, narrowing to the waist, with black notches (a V under the neck, two fangs from the sides)
+  poly(ctx, [[.452, .409 - lift], [.548, .409 - lift], [.537, .438], [.521, .512], [.5, .521], [.479, .512], [.463, .438]], C.body);
+  poly(ctx, [[.489, .409 - lift], [.511, .409 - lift], [.5, .432]], C.black);
+  poly(ctx, [[.466, .452], [.494, .47], [.477, .49]], C.black);
+  poly(ctx, [[.534, .452], [.506, .47], [.523, .49]], C.black);
+  poly(ctx, [[.492, .5], [.508, .5], [.5, .515]], C.black);
+  // hips: a crimson diamond under the waist, green triangle on the viewer-left side
+  poly(ctx, [[.5, .53], [.53, .566], [.536, .592], [.5, .626], [.464, .592], [.47, .566]], C.body);
+  poly(ctx, [[.466, .59], [.479, .566], [.486, .6]], C.green);
 
   // neck
   poly(ctx, [[.4885, .360], [.5115, .360], [.5095, .398 - lift], [.4905, .398 - lift]], C.black);
@@ -304,94 +320,85 @@ function drawBody(ctx, pose) {
 }
 
 // ---------- head + face ----------
-function eyeShape(ctx, cx, cy, w, h, side) {
-  // side -1 = viewer-left eye, +1 = right. Outer corners sit a little higher (cat-eye).
-  const ox = cx + side * w / 2, ix = cx - side * w / 2;
-  ctx.beginPath();
-  ctx.moveTo(ox, cy - h * .14);
-  ctx.quadraticCurveTo(cx + side * w * .05, cy - h * 1.05, ix, cy + h * .12);
-  ctx.quadraticCurveTo(cx, cy + h * .95, ox, cy - h * .14);
-  ctx.closePath();
-}
-
-function drawEye(ctx, cx, cy, w, h, side, pose) {
+function drawEye(ctx, cx, cy, r, side, pose) {
   const st = pose.eyes;
   if (st === 'closed') {          // blink: eyes gone, one dark lid line each
-    ctx.beginPath(); ctx.moveTo(cx + side * w / 2, cy - h * .05);
-    ctx.quadraticCurveTo(cx, cy + h * .38, cx - side * w / 2, cy + h * .05);
+    ctx.beginPath(); ctx.moveTo(cx + side * r, cy - r * .05);
+    ctx.quadraticCurveTo(cx, cy + r * .5, cx - side * r, cy + r * .05);
     ctx.strokeStyle = C.eye; ctx.lineWidth = .0026; ctx.lineCap = 'butt'; ctx.stroke(); return;
   }
   if (st === 'smug') {            // smug closed: drooping arcs with small spikes
-    ctx.beginPath(); ctx.moveTo(cx + side * w / 2, cy + h * .25);
-    ctx.quadraticCurveTo(cx + side * w * .1, cy - h * .45, cx - side * w / 2, cy + h * .05);
+    ctx.beginPath(); ctx.moveTo(cx + side * r, cy + r * .35);
+    ctx.quadraticCurveTo(cx + side * r * .1, cy - r * .6, cx - side * r, cy + r * .1);
     ctx.strokeStyle = C.eye; ctx.lineWidth = .0034; ctx.stroke();
-    poly(ctx, [[cx - side * w * .28, cy - h * .02], [cx - side * w * .36, cy + h * .32], [cx - side * w * .2, cy + h * .02]], C.eye);
+    poly(ctx, [[cx - side * r * .55, cy - r * .02], [cx - side * r * .72, cy + r * .45], [cx - side * r * .4, cy + r * .04]], C.eye);
     return;
   }
-  const big = st === 'wide' ? 1.08 : 1;
-  w *= big; h *= big;
+  if (st === 'wide') r *= 1.1;
   ctx.save();
   // lids: clip away the top for narrow / half / flat eyes
   if (st === 'narrow' || st === 'half' || st === 'flat') {
     ctx.beginPath();
-    const ox = cx + side * w / 2, ix = cx - side * w / 2;
-    if (st === 'narrow') { ctx.moveTo(ox, cy - h * .22); ctx.lineTo(ix, cy + h * .02); }
-    else if (st === 'half') { ctx.moveTo(ox, cy - h * .02); ctx.lineTo(ix, cy - h * .02); }
-    else { ctx.moveTo(ox, cy - h * .12); ctx.lineTo(ix, cy - h * .05); }
-    ctx.lineTo(ix, cy + h); ctx.lineTo(ox, cy + h); ctx.closePath(); ctx.clip();
+    const ox = cx + side * r * 1.3, ix = cx - side * r * 1.3;
+    if (st === 'narrow') { ctx.moveTo(ox, cy - r * .45); ctx.lineTo(ix, cy + r * .05); }
+    else if (st === 'half') { ctx.moveTo(ox, cy - r * .02); ctx.lineTo(ix, cy - r * .02); }
+    else { ctx.moveTo(ox, cy - r * .25); ctx.lineTo(ix, cy - r * .1); }
+    ctx.lineTo(ix, cy + r * 2); ctx.lineTo(ox, cy + r * 2); ctx.closePath(); ctx.clip();
   }
-  // purple offset (lower-right), then the black eye
-  ctx.save(); ctx.translate(.0016, .0016); eyeShape(ctx, cx, cy, w, h, side); ctx.fillStyle = C.purple; ctx.fill(); ctx.restore();
-  eyeShape(ctx, cx, cy, w, h, side); ctx.fillStyle = C.eye; ctx.fill();
-  // spikes: one up from the top inner edge, one small one down
-  if (st === 'open' || st === 'wide') {
-    poly(ctx, [[cx - side * w * .30, cy - h * .36], [cx - side * w * .43, cy - h * .78], [cx - side * w * .18, cy - h * .44]], C.eye);
-  }
-  poly(ctx, [[cx + side * w * .02, cy + h * .44], [cx + side * w * .12, cy + h * .74], [cx + side * w * .20, cy + h * .40]], C.eye);
-  // ring, iris, pupil (clipped to the eye)
-  eyeShape(ctx, cx, cy, w, h, side); ctx.clip();
-  const shift = st === 'narrow' ? .15 : .25;
-  const ix = cx + pose.gx * w * shift + (st === 'narrow' ? Math.sign(pose.gx || 1) * w * .04 : 0);
-  const iy = cy + .0006 + pose.gy * h * .3;
-  const R = h * .40;
-  ctx.beginPath(); ctx.arc(ix, iy, R, 0, Math.PI * 2); ctx.strokeStyle = C.panel; ctx.lineWidth = .0011; ctx.stroke();
-  ctx.beginPath(); ctx.arc(ix + .0009, iy + .0009, R * .74, 0, Math.PI * 2); ctx.fillStyle = C.purple; ctx.fill();
-  ctx.beginPath(); ctx.arc(ix, iy, R * .74, 0, Math.PI * 2); ctx.fillStyle = C.iris; ctx.fill();
-  ctx.beginPath(); ctx.arc(ix, iy, R * .40, 0, Math.PI * 2); ctx.fillStyle = C.pupil; ctx.fill();
-  ctx.strokeStyle = C.eye; ctx.lineWidth = .0006; ctx.stroke();
+  // round black eye with a few small spikes, purple offset to the lower right
+  const shape = () => {
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.moveTo(cx - side * r * .55, cy - r * .7); ctx.lineTo(cx - side * r * .95, cy - r * 1.55); ctx.lineTo(cx - side * r * .2, cy - r * .9);   // up from the top inner edge
+    ctx.moveTo(cx + side * r * .85, cy + r * .4); ctx.lineTo(cx + side * r * 1.45, cy + r * .95); ctx.lineTo(cx + side * r * .45, cy + r * .85);   // down from the outer edge
+    ctx.moveTo(cx - side * r * .3, cy + r * .9); ctx.lineTo(cx - side * r * .2, cy + r * 1.4); ctx.lineTo(cx + side * r * .1, cy + r * .95);       // a small one under it
+  };
+  ctx.save(); ctx.translate(.0016, .0016); shape(); ctx.fillStyle = C.purple; ctx.fill(); ctx.restore();
+  shape(); ctx.fillStyle = C.eye; ctx.fill();
+  // ring, iris, pupil (kept inside the eye)
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+  const ix = cx + pose.gx * r * .32, iy = cy + pose.gy * r * .3;
+  ctx.beginPath(); ctx.arc(ix, iy, r * .8, 0, Math.PI * 2); ctx.strokeStyle = C.panel; ctx.lineWidth = .0011; ctx.stroke();
+  ctx.beginPath(); ctx.arc(ix + .0008, iy + .0008, r * .6, 0, Math.PI * 2); ctx.fillStyle = C.purple; ctx.fill();
+  ctx.beginPath(); ctx.arc(ix, iy, r * .6, 0, Math.PI * 2); ctx.fillStyle = C.iris; ctx.fill();
+  ctx.beginPath(); ctx.arc(ix, iy, r * .2, 0, Math.PI * 2); ctx.fillStyle = C.pupil; ctx.fill();
   ctx.restore();
 }
 
 function drawMouth(ctx, kind, mx, my) {
   ctx.lineJoin = 'miter';
   const zig = (pts, col, lw) => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(mx + q[0], my + q[1]) : ctx.moveTo(mx + q[0], my + q[1])); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke(); };
-  const shape = (pts, outline) => { poly(ctx, pts.map(q => [mx + q[0], my + q[1]]), C.mouth); if (outline) { ctx.strokeStyle = C.panel; ctx.lineWidth = .0009; ctx.stroke(); } };
+  const shape = pts => poly(ctx, pts.map(q => [mx + q[0], my + q[1]]), C.mouth);
   switch (kind) {
     case 'closed': zig([[-.011, 0], [-.0055, -.0022], [0, .0016], [.0055, -.0022], [.011, 0]], C.panel, .0019); break;
     case 'flat':   zig([[-.008, .0004], [.008, -.0004]], C.panel, .0019); break;
-    case 'small':  shape([[-.011, -.0012], [.011, -.0012], [0, .0026]]); break;
-    case 'wide':   shape([[-.011, -.0034], [.011, -.0034], [0, .0078]], true); break;
-    case 'round':  shape([[0, -.0040], [.0058, 0], [0, .0050], [-.0058, 0]], true); break;
+    case 'small':  shape([[-.011, -.0012], [-.0045, .0002], [0, -.0014], [.0045, .0002], [.011, -.0012], [0, .0034]]); break;
+    case 'wide':   shape([[-.014, -.0036], [-.0065, .0002], [0, -.004], [.0065, .0002], [.014, -.0036], [0, .0105]]); break;   // jagged teeth top, point down
+    case 'round':  shape([[0, -.0040], [.0058, 0], [0, .0050], [-.0058, 0]]); break;
     case 'smirk':  shape([[-.010, .0010], [.012, -.0046], [.0085, .0006], [.0055, -.0012], [.0025, .0030], [-.0010, .0004], [-.0045, .0040]]); break;
     case 'smirkL': shape([[.010, .0010], [-.012, -.0046], [-.0085, .0006], [-.0055, -.0012], [-.0025, .0030], [.0010, .0004], [.0045, .0040]]); break;
-    case 'grin':   shape([[-.014, -.0032], [.014, -.0032], [.0105, .0040], [.007, .0006], [.0035, .0066], [0, .0012], [-.0035, .0066], [-.007, .0006], [-.0105, .0040]]); break;
+    case 'grin':   shape([[-.016, -.0036], [-.008, .0004], [0, -.0042], [.008, .0004], [.016, -.0036], [.0045, .0075], [0, .0125], [-.0045, .0075]]); break;
   }
 }
 
 function drawHead(ctx, pose) {
   const t = pose.turn * .0065;
-  // black head with a spiky top that merges into the hair
-  poly(ctx, [[.453, .302], [.443, .262], [.468, .282], [.478, .250], [.493, .277], [.503, .244], [.513, .277], [.528, .252], [.536, .283], [.557, .263], [.547, .302],
+  // black spikes from her head, reaching up into the hair (in front of it)
+  HEAD_SPIKES.forEach(([a, len, w], i) => {
+    const at = ray(a, len, [.5, .29]);
+    poly(ctx, [at(0, w), at(.45, w * .75), at(.52, w * 1.3 * (i % 2 ? 1 : -1)), at(1, 0), at(.6, -w * .5), at(.45, -w * .9), at(0, -w)], C.black);
+  });
+  // black head with a spiky top
+  poly(ctx, [[.451, .304], [.44, .262], [.466, .28], [.476, .246], [.492, .274], [.503, .238], [.514, .274], [.53, .248], [.537, .281], [.56, .262], [.549, .304],
     [.546, .336], [.528, .359], [.5, .372], [.472, .359], [.454, .336]], C.black);
-  // face panel: inverted trapezoid with the purple offset on its lower-right edges
-  const pw = .104, pb = .076, top = .286, bot = .324, cx = .5 + t;
-  const panel = [[cx - pw / 2, top], [cx + pw / 2, top], [cx + pb / 2, bot], [cx - pb / 2, bot]];
+  // face panel: pointed top corners, a black notch in the middle of its top, purple offset on the lower right
+  const cx = .5 + t;
+  const panel = [[cx - .059, .274], [cx - .045, .287], [cx - .009, .287], [cx, .296], [cx + .009, .287], [cx + .045, .287], [cx + .059, .274], [cx + .041, .326], [cx - .041, .326]];
   poly(ctx, panel.map(q => [q[0] + .0022, q[1] + .0022]), C.purple);
   poly(ctx, panel, C.panel);
-  // eyes (the one on the side she turns to gets narrower)
-  const ew = .044, eh = .024, ey = .3045;
-  drawEye(ctx, cx - .0228, ey, ew * (pose.turn < 0 ? .86 : 1), eh, -1, pose);
-  drawEye(ctx, cx + .0228, ey, ew * (pose.turn > 0 ? .86 : 1), eh, 1, pose);
+  // round eyes (the one on the side she turns to gets a little smaller)
+  const er = .0128, ey = .3075;
+  drawEye(ctx, cx - .0235, ey, er * (pose.turn < 0 ? .88 : 1), -1, pose);
+  drawEye(ctx, cx + .0235, ey, er * (pose.turn > 0 ? .88 : 1), 1, pose);
   drawMouth(ctx, pose.mouth, .5 + t * 1.2, .344);
 }
 
@@ -426,9 +433,10 @@ function renderFrame(name, S, opt) {
   return cv;
 }
 
+
 // ---------- state ----------
-const opt = { sparkle: true, greens: true, edge: EDGES['Brighter violet'] };
-let edgeName = 'Brighter violet', wallName = 'Blue night';
+const opt = { sparkle: true, greens: true, edge: EDGES['Show purple'] };
+let edgeName = 'Show purple', wallName = 'Blue night';
 let cache = new Map();
 const frame = (name, S) => { const k = name + S + JSON.stringify(opt); if (!cache.has(k)) cache.set(k, renderFrame(name, S, opt)); return cache.get(k); };
 
@@ -515,8 +523,8 @@ function toggle(id, label, get, set) {
   const b = document.getElementById(id);
   b.onclick = () => { set(!get()); b.classList.toggle('on', get()); b.textContent = label + ': ' + (get() ? 'on' : 'off'); cache.clear(); buildSheet(); };
 }
-toggle('sparkle', 'Sparkle static', () => opt.sparkle, v => opt.sparkle = v);
-toggle('greens', 'Green shards', () => opt.greens, v => opt.greens = v);
+toggle('sparkle', 'Glitter', () => opt.sparkle, v => opt.sparkle = v);
+toggle('greens', 'Green side shards', () => opt.greens, v => opt.greens = v);
 const idleBtn = document.getElementById('idle');
 idleBtn.onclick = () => { idleOn = !idleOn; idleBtn.classList.toggle('on', idleOn); idleBtn.textContent = 'Idle moves: ' + (idleOn ? 'on' : 'off'); };
 document.getElementById('talk').onclick = () => { setPose('neutral'); const n = performance.now(); talkUntil = n + 2600; mouthUntil = 0; mouth = 'neutral'; nextIdle = n + 6000; };
