@@ -28,8 +28,8 @@ android {
         applicationId = "io.github.kurtking514_byte.capricorn"
         minSdk = 28
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         // 6.1: Vosk's native libraries only for real phones (drops the x86 emulator ones, ~half the size)
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") + (if (emulator) listOf("x86_64") else emptyList()) }
     }

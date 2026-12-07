@@ -17,7 +17,7 @@ Her voice recognition and her "brain" run on the phone itself.
 ## Status
 
 🚧 **In development.** Everything below is built; testing on a real phone is ongoing.
-The first release APK is next.
+Beta APKs are on the [Releases](https://github.com/kurtking514-byte/project-capricorn/releases) page.
 
 ## What she does
 
