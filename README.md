@@ -12,7 +12,7 @@ Her voice recognition and her "brain" run on the phone itself.
 | <img src="docs/screenshots/home.png" width="200" alt="Home screen: Capri, clock, speech bubble, chatbox and dock"> | <img src="docs/screenshots/app-list.png" width="200" alt="Swipe-up app list as a fan of hair strands with a letter ring"> | <img src="docs/screenshots/status-scan.png" width="200" alt="Two-finger hold status readout: battery, classes, alarm, notifications, screen time, weather"> | <img src="docs/screenshots/setup.png" width="200" alt="Setup checklist with a line from Capri under each permission"> |
 | Chat with her | Her hair is the app list | Two-finger hold | Permissions, in character |
 
-*Screenshots show the built-in stand-in figure. The repo contains no character art (see [SKINS.md](SKINS.md)).*
+*Capri's sprites are the author's own drawings (see [Art & skins](#art--skins)).*
 
 ## Status
 
@@ -100,8 +100,9 @@ No account, no analytics, no cloud AI. Your chats, voice, notifications and usag
 
 ## Art & skins
 
-This repo contains **no character artwork**. Out of the box Capri is a simple stand-in drawn in code.
-To use your own sprites on your own phone, see the **[skin guide](SKINS.md)**.
+Capri's sprites (`app/src/main/assets/skin/`) are **drawn by the author** of this repo and released under the
+same [MIT License](LICENSE) as the code. No art from the show or the game is included. To swap in your own frames,
+see the **[skin guide](SKINS.md)**.
 
 ## Credits
 

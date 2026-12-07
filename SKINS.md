@@ -1,23 +1,22 @@
 # Skin guide
 
-Out of the box Capri is a simple stand-in drawn in code (the one in the README screenshots).
-This repo contains **no character artwork**, and it never will. If you have sprites you're allowed to use,
-you can give her a **skin** on your own phone: a folder of PNG frames that replaces the stand-in.
+Capri is drawn from a **skin**: a folder of PNG frames. The repo ships the author's own Capri sprites
+(the ones in the README screenshots), under the same MIT license as the code. You can swap in your own frames
+the same way. If the folder is missing, she falls back to a simple figure drawn in code.
 
 ## Where the frames go
 
 ```
-app/src/debug/assets/skin/
+app/src/main/assets/skin/
     neutral.png
     idle_smirk.png
     ...
     meta.json        (optional)
 ```
 
-- The folder is **git-ignored**, so your frames never end up on GitHub.
-- Only **debug builds** pack it (Android Studio's **Run**, or `./gradlew installDebug`).
-  Release builds never contain a skin and always show the stand-in.
-- `./gradlew assembleDebug -Pstandin` makes a debug build without the skin (used for the README screenshots).
+- Every build packs it: debug (Android Studio's **Run**) and release alike.
+- `./gradlew assembleDebug -Pstandin` makes a build without the skin, showing the code-drawn figure.
+- `-Pemulator` adds the x86_64 libraries so the app runs on a PC emulator (never ship that build).
 
 ## The frames
 
@@ -74,13 +73,13 @@ Tells the app where the top of her head (including hair) is in each frame, from 
 
 ## Check it
 
-1. Put the frames in `app/src/debug/assets/skin/` and press **Run** in Android Studio.
+1. Put the frames in `app/src/main/assets/skin/` and press **Run** in Android Studio.
 2. In her chatbox, type `poses`: she shows every pose once, 2 seconds each.
 3. If something jumps when she changes pose, that frame's scale or position is off.
 
 ## Art rules
 
 - Only use art you made yourself or have permission to use.
-- **A debug APK contains your skin.** Don't share debug builds that hold art you can't redistribute.
-  Share release builds (they have no skin), or point people to this guide.
-- Never commit frames to the repo, even in another folder.
+- **Every APK contains the skin.** If you swap in frames you're not allowed to share, keep that build to yourself
+  and don't commit those frames.
+- Never commit official show art or anyone else's sprites.

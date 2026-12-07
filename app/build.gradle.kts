@@ -6,9 +6,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// 8.1: `./gradlew assembleDebug -Pstandin` = the README screenshot build: no skin frames (only the code-drawn
-// stand-in, never your sprites) + x86_64 libraries so it also runs on the PC's emulator
+// `-Pemulator` adds x86_64 libraries so the app also runs on the PC's emulator (never ship it).
+// `-Pstandin` = the same, plus no sprite frames: Capri is the code-drawn stand-in ([StandIn]).
 val standin = project.hasProperty("standin")
+val emulator = standin || project.hasProperty("emulator")
 
 // 8.2: the release signing key. keystore.properties (git-ignored) says where your key is and holds its password;
 // without it, release builds come out unsigned. Never commit the key or that file.
@@ -30,7 +31,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         // 6.1: Vosk's native libraries only for real phones (drops the x86 emulator ones, ~half the size)
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") + (if (standin) listOf("x86_64") else emptyList()) }
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") + (if (emulator) listOf("x86_64") else emptyList()) }
     }
 
     // 7.1: the AI library's 32-bit copy (19 MB) is left out: its 0.5B model can't run on 32-bit phones anyway
@@ -56,7 +57,8 @@ android {
             )
         }
     }
-    if (standin) sourceSets.getByName("debug").assets.setSrcDirs(emptyList<String>())
+    // the only app assets are her sprite frames (app/src/main/assets/skin/); -Pstandin leaves them out
+    if (standin) sourceSets.getByName("main").assets.setSrcDirs(emptyList<String>())
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

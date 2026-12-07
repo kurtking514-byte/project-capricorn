@@ -15,7 +15,7 @@ The user wants **small steps**. One prompt = one step from the checklist below, 
 - Before starting, say which step you're doing in one line. After finishing, tick it here and stop.
 - Keep context small:
   - Read only the files the step needs. Use Grep or read a line range instead of whole files when you can.
-  - **Never open the sprite PNGs** in `app/src/debug/assets/skin/` (33 big frames — reading images fills context fast).
+  - **Never open the sprite PNGs** in `app/src/main/assets/skin/` (33 big frames — reading images fills context fast).
   - Don't run a full build after every tiny edit; build once at the end of the step.
   - Don't spawn sub-agents unless the user asks.
 - Design changes (how Capri looks or moves): change the **web preview first**
@@ -45,7 +45,7 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`
 
 Release: bump `versionCode` + `versionName` in `app/build.gradle.kts`, then `./gradlew assembleRelease` (same JAVA_HOME) -> `app/build/outputs/apk/release/app-release.apk`, signed with the key in `keystore.properties`. Publish with `"/c/Program Files/GitHub CLI/gh.exe" release create vX.Y.Z <apk> --notes-file ...`.
 
-README screenshots: add `-Pstandin` (no skin frames, adds x86_64 for the emulator). Rebuild without it afterwards.
+Emulator: add `-Pemulator` (adds x86_64 libraries; never ship it). `-Pstandin` = the same without her sprites (code-drawn figure). Rebuild without them afterwards.
 
 ## Key files
 
@@ -191,7 +191,7 @@ Then:
   - [x] 9.3a (2026-12-07, builds; not seen on phone; `capri/PowerMode.kt`, `power()` / `powerWant()` in `CapriBrain`, POWER MODE row in a PHONE section of `ui/GestureScreen.kt`, `MainActivity.setPower`, POWER line under BATTERY in `ui/StatusScan.kt` via `PhoneStatus.power`) Battery saver = Settings.Global `low_power`, needs WRITE_SECURE_SETTINGS (in the manifest; Android never asks, it's granted once with `adb shell pm grant io.github.kurtking514_byte.capricorn android.permission.WRITE_SECURE_SETTINGS`). Without it she opens the battery saver page. Chat: `power` (next mode), `power saving` / `saver` / `eco` / `low power`, `power normal` / `balanced` / `saver off` (plain "normal" stays the ringer's), `performance` / `turbo` / `full power`. Lines bubbly, red hit on every switch. PERFORMANCE = saver off + opens the battery page until Realme's key is known (`PowerMode.PERF` is null)
   - [ ] 9.3b Phone plugged in by USB: run the grant above, then find Realme's high performance switch (`adb shell settings list global/secure/system` before and after flipping it in Settings, compare), put it in `PowerMode.PERF`, test all three modes on the phone
 - [ ] ~~9.4 Time-of-day background drawn by Capri~~ dropped by the user (2026-12-07): none of the 4 takes felt right and a portrait background is hard to design. Home keeps the phone's own wallpaper (4.6a; chat `wallpaper` opens the picker, `panels` keeps it readable). Never start a drawn background again without the user asking. Old notes: `preview/sky-lab.html` (takes 1–4, last = her own room, https://claude.ai/artifact/XdCasuurxagEAkJaXsbegq) and the private `app/src/debug/sky-local.html` stay as they are; nothing in the app uses them
-- [ ] 9.5 Retake the README screenshots: they are from 8.1 (29 Nov) and still show the OLD built-in figure and the old app-list head. Take them over a normal phone wallpaper (9.4 was dropped)
+- [x] 9.5 (2026-12-07; emulator, `-Pemulator` build) README screenshots retaken with her real sprites (user said 2026-12-07 they are their own drawings; moved from the git-ignored `app/src/debug/assets/skin/` to `app/src/main/assets/skin/`, so every build and release packs them, MIT). New `home.png`, `app-list.png`, `status-scan.png` over the emulator's own wallpaper; `setup.png` kept (she isn't on it). The app list's head (`hf`, `figureTop` in HairFan) sits low and big on this screen: tune it when seen on the phone. Emulator trick: `pm disable-user com.google.android.inputmethod.latin` stops the keyboard popping up (read-only emulator, nothing saved)
 - [x] 9.6 (2026-12-01, builds; not seen on phone; `capri/CapriRingtone.kt`, chat `ringtone` in `CapriBrain`, RINGTONE row in a CALLS section of `ui/GestureScreen.kt`, `MainActivity.setRingtone` + permission return in `onResume`) Her call ringtone. The user's own copy of the show / game ringtone (`Downloads/cyberpunk-2077-phone-call.mp3`, 17 s) looped with ffmpeg: end silence cut to 0.4 s, 4 plays = 63 s, 192 kbps, title "Capri call". It is copyrighted: it lives ONLY in the git-ignored `app/src/debug/assets/ringtone/call.mp3` (like the skin), so it is in the user's debug build but NEVER in the repo, a release or the `-Pstandin` build. User picks: **chat + settings row** (`ringtone` flips it, `ringtone on/off`, `default ringtone`; row CAPRI / DEFAULT), **red hit + her line + first 2 s played** at ringtone volume, **hidden in builds without the file** (row gone, chat says this build has none; not in the help line). CAPRI copies it into the phone's Ringtones folder once (MediaStore, Android 10+) and sets it as the call ringtone, remembering yours (prefs "ringtone"); DEFAULT puts yours back. Needs "Modify system settings" (WRITE_SETTINGS): the first time she opens that page and finishes the switch when you come back. If you pick another ringtone in Settings, the row shows DEFAULT
 
 ## Ideas backlog (not scheduled yet; the user picks what becomes a step)
@@ -207,7 +207,7 @@ Making her feel alive:
 
 ## Rules that never change
 
-- Never bundle official or CapriCore art in the repo. Real sprites live only in the git-ignored `app/src/debug/assets/skin/`.
+- Her sprites in `app/src/main/assets/skin/` (all 33 frames + meta.json) are **the user's own drawings** (user said so 2026-12-07; the hair difference is on purpose, their watermark). They ship in every build and are MIT like the code. Still never bundle official show/game art or CapriCore art, and the ringtone stays private in the git-ignored `app/src/debug/`.
 - **Safe standing poses only, forever.** The app uses only the frames in `CapriSkin.ALLOWED` (`ui/CapriSprite.kt`):
   neutral, smirk, hand on hip, arms crossed, shrug, thinking, look left/right, wave (+ blink/mouth/wave building blocks).
   Never add sitting, crouching, lying-down, leaning or chin-rest poses, or frames with odd eyes

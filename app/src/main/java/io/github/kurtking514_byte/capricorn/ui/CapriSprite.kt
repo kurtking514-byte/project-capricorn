@@ -75,11 +75,11 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Capri's frames: an optional sprite skin, else the built-in figure drawn in code ([StandIn]).
+ * Capri's frames: her sprite skin, else the built-in figure drawn in code ([StandIn]).
  *
- * If the app's assets contain a `skin/` folder of PNG frames, Capri is drawn from those
- * instead of [StandIn]. The repo ships no character art: put your own
- * frames in `app/src/debug/assets/skin/` (git-ignored) to use them on your own phone.
+ * The app's assets hold a `skin/` folder of PNG frames (`app/src/main/assets/skin/`, drawn by the
+ * repo's author, MIT like the code); Capri is drawn from those. Builds without it (`-Pstandin`)
+ * use [StandIn].
  *
  * All frames share one square canvas with the ground line 93% of the way down.
  * Only `neutral` is required; the only frames ever loaded are [CapriSkin.ALLOWED].
