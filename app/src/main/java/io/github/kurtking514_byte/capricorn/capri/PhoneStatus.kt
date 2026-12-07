@@ -39,6 +39,8 @@ data class PhoneStatus(
     /** 3.9e: last fetched weather (may be old), and whether rough location is allowed. */
     val weather: Weather.Info? = null,
     val weatherAllowed: Boolean = false,
+    /** 9.3: SAVING / NORMAL / PERFORMANCE ([PowerMode]). */
+    val power: String = "NORMAL",
 ) {
     companion object {
         fun read(context: Context): PhoneStatus {
@@ -76,6 +78,7 @@ data class PhoneStatus(
                 screenTime = ScreenTime.today(context),
                 weather = Weather.cached(context),
                 weatherAllowed = Weather.allowed(context),
+                power = PowerMode.check(context).label,
             )
         }
     }

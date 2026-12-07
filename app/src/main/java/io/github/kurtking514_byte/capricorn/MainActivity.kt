@@ -40,6 +40,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.kurtking514_byte.capricorn.capri.CapriBrain
 import io.github.kurtking514_byte.capricorn.capri.CapriRingtone
+import io.github.kurtking514_byte.capricorn.capri.PowerMode
 import io.github.kurtking514_byte.capricorn.data.AppEntry
 import io.github.kurtking514_byte.capricorn.data.AppRepository
 import io.github.kurtking514_byte.capricorn.data.Prefs
@@ -314,6 +315,13 @@ class MainActivity : ComponentActivity() {
 
     /** Gestures screen RINGTONE row: same as chat "ringtone on / off" (red hit, her line, 2 s preview). */
     private fun setRingtone(on: Boolean) = chat(if (on) "ringtone on" else "ringtone off")
+
+    /** 9.3: Gestures screen POWER MODE row: same as chat (red hit + her line). */
+    private fun setPower(mode: PowerMode.Mode) = chat(when (mode) {
+        PowerMode.Mode.SAVING -> "power saving"
+        PowerMode.Mode.NORMAL -> "power normal"
+        PowerMode.Mode.PERFORMANCE -> "performance"
+    })
 
     // ---- 6.3 "Hey Capri" ----
 
@@ -803,7 +811,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     if (classesOpen) ClassGrid(onClose = { classesOpen = false })
-                    if (gesturesOpen) GestureScreen(onClose = { gesturesOpen = false }, onWake = ::setWake, onRingtone = ::setRingtone)
+                    if (gesturesOpen) GestureScreen(onClose = { gesturesOpen = false }, onWake = ::setWake, onRingtone = ::setRingtone, onPower = ::setPower)
                     if (setupOpen) SetupScreen(onAllow = ::setupAllow, onClose = ::closeSetup)
                     focusPickFor?.let { min ->
                         FocusPick(apps = apps, minutes = min, onCancel = { focusPickFor = null }, onDone = { set ->
@@ -851,6 +859,7 @@ class MainActivity : ComponentActivity() {
         val backupLine = backupJustNow.also { backupJustNow = false }     // 5.7: keep her backup line
         // 9.6: you may have picked another ringtone in Settings; or you're back from "Modify system settings"
         CapriRingtone.check(this)
+        PowerMode.check(this)                       // 9.3: you may have switched it in Settings / quick panel
         val rang = CapriRingtone.pending?.let { want ->
             CapriRingtone.pending = null
             if (CapriRingtone.canWrite(this)) chat(if (want) "ringtone on" else "ringtone off") else say(brain.ringtoneNoPermission())

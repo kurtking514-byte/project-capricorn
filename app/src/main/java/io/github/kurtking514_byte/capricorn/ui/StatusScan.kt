@@ -93,6 +93,7 @@ private fun classRows(c: Timetable.Status): List<Row> {
 
 private fun rows(s: PhoneStatus): List<Row> = listOf(
     Row("BATTERY", "${s.battery}%", bad = s.battery <= 15 && !s.charging, bar = true, sub = s.batteryLeft),
+    Row("POWER", s.power, dim = s.power == "NORMAL"),                     // 9.3
 ) + classRows(s.classes) + listOf(
     when {
         s.alarm == null -> Row("ALARM", "NONE", dim = true)

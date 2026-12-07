@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kurtking514_byte.capricorn.capri.CapriRingtone
+import io.github.kurtking514_byte.capricorn.capri.PowerMode
 import io.github.kurtking514_byte.capricorn.data.Gesture
 import io.github.kurtking514_byte.capricorn.data.GestureJob
 import io.github.kurtking514_byte.capricorn.data.Gestures
@@ -44,7 +45,7 @@ import io.github.kurtking514_byte.capricorn.ui.theme.CapriColors
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun GestureScreen(onClose: () -> Unit, onWake: (Boolean) -> Unit, onRingtone: (Boolean) -> Unit) {
+fun GestureScreen(onClose: () -> Unit, onWake: (Boolean) -> Unit, onRingtone: (Boolean) -> Unit, onPower: (PowerMode.Mode) -> Unit) {
     val ctx = LocalContext.current
     val hasRingtone = remember { CapriRingtone.available(ctx) }   // 9.6: only builds with her ringtone file
     Column(
@@ -83,6 +84,13 @@ fun GestureScreen(onClose: () -> Unit, onWake: (Boolean) -> Unit, onRingtone: (B
             )
             Box(Modifier.fillMaxWidth().height(2.dp).background(GLITCH_CRIMSON))
             PanelsRow()
+            // 9.3: power mode
+            Text(
+                "PHONE", Modifier.padding(top = 14.dp, bottom = 6.dp),
+                fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 2.sp, color = GLITCH_CRIMSON,
+            )
+            Box(Modifier.fillMaxWidth().height(2.dp).background(GLITCH_CRIMSON))
+            PowerRow(onPower)
             if (hasRingtone) {
                 Text(
                     "CALLS", Modifier.padding(top = 14.dp, bottom = 6.dp),
@@ -166,6 +174,29 @@ private fun PanelsRow() {
         )
         FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Panels.LEVELS.forEachIndexed { i, label -> Chip(label, i == Panels.level) { Panels.set(ctx, i) } }
+        }
+    }
+}
+
+/** 9.3: SAVING / NORMAL / PERFORMANCE, same as chat "power saving" etc. (MainActivity.setPower). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PowerRow(onPower: (PowerMode.Mode) -> Unit) {
+    val ctx = LocalContext.current
+    val now = PowerMode.current
+    val self = remember { PowerMode.canSwitch(ctx) }
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+        Text("POWER MODE", fontFamily = FAN_FONT, fontSize = 15.sp, color = CapriColors.Text)
+        Text(
+            when {
+                !self -> "Opens the phone's battery page (a one-time USB setup lets her flip it herself)"
+                !PowerMode.performanceKnown() -> "She flips battery saver herself · PERFORMANCE opens the battery page for now"
+                else -> "She flips it herself, no Settings"
+            },
+            fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = CapriColors.Dim,
+        )
+        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (m in PowerMode.Mode.entries) Chip(m.label, m == now) { onPower(m) }
         }
     }
 }

@@ -501,6 +501,41 @@ class CapriBrain(private val context: Context) {
     private var acted = false
     fun consumeActed(): Boolean = acted.also { acted = false }
 
+    // ---- 9.3 power mode ----
+    private val POWER_CYCLE = Regex("^(?:power|battery) ?mode$|^power$")
+    private val POWER_SAVE = Regex("^(?:(?:power|battery) ?(?:saving|saver|save)|saver|low power|eco|(?:power|battery)(?: mode)? (?:saving|saver|save|low|eco))(?: mode)?(?: on)?$")
+    private val POWER_NORMAL = Regex("^(?:(?:power|battery)(?: mode)? (?:normal|balanced)|normal power|balanced|(?:(?:power|battery) ?(?:saving|saver|save)|saver|performance|turbo)(?: mode)? off)(?: mode)?$")
+    private val POWER_PERF = Regex("^(?:(?:high )?performance|perf|turbo|full power|(?:power|battery)(?: mode)? (?:performance|perf|high|turbo|max))(?: mode)?(?: on)?$")
+
+    /** null = not a power command; a Result holding null = "power" on its own (next mode). */
+    private fun powerWant(t: String): Result<PowerMode.Mode?>? = when {
+        POWER_NORMAL.matches(t) -> Result.success(PowerMode.Mode.NORMAL)
+        POWER_SAVE.matches(t) -> Result.success(PowerMode.Mode.SAVING)
+        POWER_PERF.matches(t) -> Result.success(PowerMode.Mode.PERFORMANCE)
+        POWER_CYCLE.matches(t) -> Result.success(null)
+        else -> null
+    }
+
+    private fun power(want: PowerMode.Mode?): String {
+        val mode = want ?: PowerMode.next(context)
+        return when (PowerMode.set(context, mode)) {
+            PowerMode.Result.DONE -> when (mode) {
+                PowerMode.Mode.SAVING -> done(pick("Power saving! Slow and cozy. We both need a rest.", "Saver mode on! I'll take it easy, buddy."), "smirk")
+                PowerMode.Mode.NORMAL -> done(pick("Normal mode! Nice and balanced. Like me. Mostly!", "Back to normal. Comfy!"), "smirk")
+                PowerMode.Mode.PERFORMANCE -> done(pick("Performance mode! Zoom zoom, buddy!", "Full power! Watch me go!"), "smug")
+            }
+            PowerMode.Result.NO_PERMISSION -> {
+                start(if (mode == PowerMode.Mode.PERFORMANCE) PowerMode.batteryIntent() else PowerMode.saverIntent())
+                done("Flip it there, buddy! I can't reach that switch myself yet.", "shrug")
+            }
+            PowerMode.Result.NO_PERFORMANCE -> {
+                start(PowerMode.batteryIntent())
+                done("Saver's off! Realme hides the performance switch, so flip it there, buddy.", "shrug")
+            }
+            PowerMode.Result.FAILED -> "Huh. Android said no. Try again?".also { mood = "shrug" }
+        }
+    }
+
     private fun done(line: String, pose: String = "happy"): String {
         acted = true
         mood = pose
@@ -626,6 +661,9 @@ class CapriBrain(private val context: Context) {
                 CapriRingtone.Result.FAILED -> "Huh. Android wouldn't let me. Try again?".also { mood = "shrug" }
             }
         }
+
+        // 9.3: power mode (capri/PowerMode.kt). Before the ringer, which owns plain "normal".
+        powerWant(t)?.let { want -> return power(want.getOrNull()) }
 
         // 3.13: ringer: silent / vibrate / sound on
         Regex("^(silent|silence|mute|vibrate|vibration|sound on|sound|unmute|ring|ringer on|loud|normal)(?: mode)?$").find(t)?.let { m ->
@@ -819,7 +857,7 @@ class CapriBrain(private val context: Context) {
             ), "sass")
         }
         if (Regex("\\b(help|what can you do)\\b").containsMatchIn(t)) {
-            return done("Say an app's name and I open it. Also: alarm 7:30, timer 10 min, photo, flashlight, screenshot, lock, apps, notifs, call mom, pause / next, wifi, bluetooth, silent / vibrate / sound on, classes, focus 25, weather, gestures, backup / restore, voice, brain, talk on / off (then hold me and speak), wake on / off (then say \"Hey Capri\"). Drag an app onto me and I'll handle it. Say \"overlay\" and I follow you into other apps.", "neutral")
+            return done("Say an app's name and I open it. Also: alarm 7:30, timer 10 min, photo, flashlight, screenshot, lock, apps, notifs, call mom, pause / next, wifi, bluetooth, silent / vibrate / sound on, power saving / performance, classes, focus 25, weather, gestures, backup / restore, voice, brain, talk on / off (then hold me and speak), wake on / off (then say \"Hey Capri\"). Drag an app onto me and I'll handle it. Say \"overlay\" and I follow you into other apps.", "neutral")
         }
 
         // apps
