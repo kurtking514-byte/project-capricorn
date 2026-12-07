@@ -18,9 +18,12 @@ import androidx.core.content.ContextCompat
  * `adb shell pm grant io.github.kurtking514_byte.capricorn android.permission.WRITE_SECURE_SETTINGS`.
  * Without it she opens the battery saver page instead.
  *
- * Realme's "high performance" switch lives somewhere in Settings too, but where is only found with the
- * phone plugged in (flip it in Settings and see which value changes). Until [PERF] is filled in (9.3b),
- * PERFORMANCE turns battery saver off and opens Realme's battery page.
+ * Realme's "high performance" switch is Settings.System "high_performance_mode_on" (1 / 0), found on the
+ * Realme 12 Pro+ (9.3b: flipped in Settings, compared `settings list` before and after; writing it from adb
+ * flips the mode). On phones without it, or if Android refuses the write, PERFORMANCE turns battery saver
+ * off and opens the battery page.
+ *
+ * Realme / ColorOS blocks the adb grant until Developer options -> "Disable permission monitoring" is on.
  */
 object PowerMode {
     enum class Mode(val label: String) { SAVING("SAVING"), NORMAL("NORMAL"), PERFORMANCE("PERFORMANCE") }
@@ -29,8 +32,20 @@ object PowerMode {
     /** Where a switch lives: Settings table ("global" / "secure" / "system"), key, and its on / off values. */
     private class Key(val table: String, val name: String, val on: Int, val off: Int)
 
-    /** Realme's high performance switch. Unknown until it's found on the phone (9.3b). */
-    private val PERF: Key? = null
+    /** Realme's high performance switch (9.3b). Only used on phones that have the setting. */
+    private val REALME_PERF = Key("system", "high_performance_mode_on", 1, 0)
+
+    /** The performance switch on this phone, or null if it has none. */
+    private var perf: Key? = null
+    private var looked = false
+
+    private fun perfKey(context: Context): Key? {
+        if (!looked) {
+            perf = REALME_PERF.takeIf { read(context, it) != null }
+            looked = true
+        }
+        return perf
+    }
 
     private const val SECURE = "android.permission.WRITE_SECURE_SETTINGS"
 
@@ -41,11 +56,11 @@ object PowerMode {
     /** She can flip the switches herself (the one-time USB grant was done). */
     fun canSwitch(context: Context) = ContextCompat.checkSelfPermission(context, SECURE) == PackageManager.PERMISSION_GRANTED
 
-    fun performanceKnown() = PERF != null
+    fun performanceKnown(context: Context) = perfKey(context) != null
 
     fun check(context: Context): Mode {
         val saver = context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
-        val perf = PERF?.let { read(context, it) == it.on } == true
+        val perf = perfKey(context)?.let { read(context, it) == it.on } == true
         current = when {
             saver -> Mode.SAVING
             perf -> Mode.PERFORMANCE
@@ -56,7 +71,7 @@ object PowerMode {
 
     /** Chat "power" on its own: the next mode (performance is skipped while it can't be switched). */
     fun next(context: Context): Mode = when (check(context)) {
-        Mode.NORMAL -> if (PERF != null) Mode.PERFORMANCE else Mode.SAVING
+        Mode.NORMAL -> if (perfKey(context) != null) Mode.PERFORMANCE else Mode.SAVING
         Mode.PERFORMANCE -> Mode.SAVING
         Mode.SAVING -> Mode.NORMAL
     }
@@ -70,8 +85,9 @@ object PowerMode {
             false
         }
         if (!ok) return Result.FAILED
-        PERF?.let { write(context, it, if (mode == Mode.PERFORMANCE) it.on else it.off) }
-        if (mode == Mode.PERFORMANCE && PERF == null) {
+        val key = perfKey(context)
+        val perfOk = key?.let { write(context, it, if (mode == Mode.PERFORMANCE) it.on else it.off) } == true
+        if (mode == Mode.PERFORMANCE && !perfOk) {
             current = Mode.NORMAL
             return Result.NO_PERFORMANCE
         }

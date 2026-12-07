@@ -190,7 +190,7 @@ private fun PowerRow(onPower: (PowerMode.Mode) -> Unit) {
         Text(
             when {
                 !self -> "Opens the phone's battery page (a one-time USB setup lets her flip it herself)"
-                !PowerMode.performanceKnown() -> "She flips battery saver herself · PERFORMANCE opens the battery page for now"
+                !PowerMode.performanceKnown(ctx) -> "She flips battery saver herself · this phone has no performance switch she knows"
                 else -> "She flips it herself, no Settings"
             },
             fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = CapriColors.Dim,
