@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capri calm home</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap">
+<style>
+/* VOICE everyday: a phone home screen that feels like a shipped product, calm and quiet
+   IDEA an iPhone-style home: frosted glass, soft springy motion, Capri standing on the wallpaper
+   PICTURE the phone itself, fully working: chat button, type box, keyboard, swipe-left app pages
+   COLOUR dusk wallpaper (plum to coral), frosted white glass, crimson #F00A55 only as the accent
+   TYPE Inter 200 for the big time, Inter 400/500 for everything else
+   LAYOUT phone centred with a short note column beside it on a laptop; note under the phone on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#ebe8ef,#0e0d12);--ink:light-dark(#1b1820,#ece9f1);--dim:light-dark(#5d5866,#a29cab);--slow:1;--ease:cubic-bezier(.32,.72,0,1);--acc:#F00A55}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 16px 40px;display:grid;grid-template-columns:minmax(0,410px) minmax(0,300px);gap:40px;justify-content:center;align-items:start}
+.box{width:100%;display:flex;justify-content:center}
+.fit{position:relative}
+.phone{position:absolute;left:10px;top:10px;width:390px;height:844px;border-radius:54px;overflow:hidden;transform-origin:0 0;box-shadow:0 0 0 10px #111,0 0 0 11px #333;user-select:none;-webkit-user-select:none;touch-action:none;font-family:Inter,system-ui,sans-serif;color:#fff}
+.wall{position:absolute;inset:0;background:radial-gradient(circle at 20% 18%,#7a3f9b 0,transparent 42%),radial-gradient(circle at 85% 60%,#ff7a59 0,transparent 45%),radial-gradient(circle at 30% 85%,#c42f63 0,transparent 50%),linear-gradient(165deg,#24123a,#4d1a48 45%,#a8325a 78%,#e9825c)}
+.status{position:absolute;left:0;right:0;top:0;height:50px;display:flex;justify-content:space-between;align-items:center;padding:6px 30px 0 34px;font-size:15px;font-weight:600;z-index:5}
+.status svg{display:block}
+.track{position:absolute;inset:0;display:flex;will-change:transform}
+.track.anim{transition:transform calc(.5s*var(--slow)) var(--ease)}
+.page{position:relative;flex:0 0 390px;height:100%}
+.clock{position:absolute;top:84px;left:0;right:0;text-align:center;transition:opacity calc(.35s*var(--slow)) ease,transform calc(.5s*var(--slow)) var(--ease)}
+.clock b{display:block;font-size:84px;font-weight:200;line-height:1;letter-spacing:-.02em}
+.clock span{display:block;margin-top:8px;font-size:17px;font-weight:400;opacity:.85}
+.capri{position:absolute;left:50%;bottom:150px;width:200px;height:360px;margin-left:-100px;transform-origin:50% 100%;transition:transform calc(.55s*var(--slow)) var(--ease);cursor:pointer}
+.capri svg{width:100%;height:100%;display:block;overflow:visible}
+.bubble{position:absolute;left:50%;bottom:520px;max-width:250px;padding:10px 16px;border-radius:20px;font-size:15px;line-height:1.35;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.22);transform:translate(-50%,8px);opacity:0;transition:opacity calc(.35s*var(--slow)) ease,transform calc(.5s*var(--slow)) var(--ease),left calc(.55s*var(--slow)) var(--ease),bottom calc(.55s*var(--slow)) var(--ease);pointer-events:none;text-align:center;width:max-content}
+.bubble.on{opacity:1;transform:translate(-50%,0)}
+.grid{position:absolute;top:70px;left:16px;right:16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:22px}
+.app{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;cursor:pointer;transition:transform .15s ease}
+.app:active{transform:scale(.92)}
+.ic{width:60px;height:60px;border-radius:15px;display:grid;place-items:center;font-size:26px;font-weight:500;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.app span{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.dots{position:absolute;left:0;right:0;bottom:114px;display:flex;justify-content:center;gap:8px;transition:opacity calc(.3s*var(--slow)) ease}
+.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.38);transition:background .3s}
+.dots i.on{background:#fff}
+.glass{background:rgba(255,255,255,.17);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);border:1px solid rgba(255,255,255,.2)}
+.dock{position:absolute;left:14px;right:14px;bottom:14px;height:88px;border-radius:34px;display:flex;justify-content:space-around;align-items:center;padding:0 10px;transition:transform calc(.5s*var(--slow)) var(--ease),opacity calc(.3s*var(--slow)) ease}
+.dock .app span{display:none}
+.slot{width:60px;height:60px}
+.shade{position:absolute;inset:0;display:none}
+.typing .shade{display:block}
+.typing .clock{opacity:0;transform:translateY(-14px)}
+.typing .capri{transform:translate(-92px,-384px) scale(.44)}
+.typing .bubble{left:262px;bottom:600px}
+.typing .dots{opacity:0}
+.typing .dock{transform:translateY(130px);opacity:0}
+.tb{position:absolute;left:165px;bottom:28px;width:60px;height:60px;border-radius:30px;border:1.5px solid var(--acc);background:rgba(30,10,24,.35);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);overflow:hidden;cursor:pointer;z-index:6;transition:left calc(.55s*var(--slow)) var(--ease),bottom calc(.55s*var(--slow)) var(--ease),width calc(.55s*var(--slow)) var(--ease),height calc(.55s*var(--slow)) var(--ease),border-radius calc(.55s*var(--slow)) var(--ease),background calc(.4s*var(--slow)) ease}
+.tb .mark{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;transition:opacity calc(.25s*var(--slow)) ease}
+.tb .row{position:absolute;inset:0;display:flex;align-items:center;gap:8px;padding:0 6px 0 18px;opacity:0;pointer-events:none;transition:opacity calc(.3s*var(--slow)) ease}
+.tb input{flex:1;height:100%;border:0;background:none;color:#fff;font:16px Inter,system-ui,sans-serif;outline:none}
+.tb input::placeholder{color:rgba(255,255,255,.6)}
+.tb button{width:38px;height:38px;flex:none;border:0;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;cursor:pointer}
+.typing .tb{left:12px;bottom:298px;width:366px;height:52px;border-radius:26px;background:rgba(255,255,255,.18);cursor:default}
+.typing .tb .mark{opacity:0}
+.typing .tb .row{opacity:1;pointer-events:auto;transition-delay:calc(.15s*var(--slow))}
+.kb{position:absolute;left:0;right:0;bottom:0;height:288px;padding:10px 4px 30px;background:rgba(30,22,36,.55);-webkit-backdrop-filter:blur(30px) saturate(150%);backdrop-filter:blur(30px) saturate(150%);border-top:1px solid rgba(255,255,255,.12);transform:translateY(100%);transition:transform calc(.55s*var(--slow)) var(--ease);z-index:5;display:flex;flex-direction:column;gap:11px}
+.typing .kb{transform:none}
+.kr{display:flex;justify-content:center;gap:6px}
+.kr button{height:44px;flex:0 0 32px;border:0;border-radius:7px;background:rgba(255,255,255,.22);color:#fff;font:20px Inter,system-ui,sans-serif;cursor:pointer;padding:0}
+.kr button:active{background:rgba(255,255,255,.4)}
+.kr .w{flex:0 0 48px;font-size:14px;background:rgba(255,255,255,.12)}
+.kr .sp{flex:0 0 200px;font-size:14px}
+.kr .go{flex:0 0 88px;font-size:14px;background:var(--acc)}
+.zoom{position:absolute;z-index:9;border-radius:15px;display:none;overflow:hidden;transition:left calc(.5s*var(--slow)) var(--ease),top calc(.5s*var(--slow)) var(--ease),width calc(.5s*var(--slow)) var(--ease),height calc(.5s*var(--slow)) var(--ease),border-radius calc(.5s*var(--slow)) var(--ease)}
+.zoom .in{position:absolute;inset:0;background:#f4f2f6;color:#1b1820;display:grid;place-content:center;text-align:center;gap:6px;opacity:0;transition:opacity calc(.3s*var(--slow)) ease}
+.zoom.full .in{opacity:1;transition-delay:calc(.18s*var(--slow))}
+.zoom .in b{font-size:28px;font-weight:600}
+.zoom .in small{font-size:14px;color:#6b6574}
+.note h1{font-size:32px;line-height:1.05;letter-spacing:-.02em;margin:8px 0 10px;font-weight:600}
+.note p{margin:0 0 14px;color:var(--dim)}
+.note ul{margin:0 0 18px;padding-left:18px}
+.note li{margin-bottom:6px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px}
+.ctl button,.ctl label{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:none;color:var(--ink);font:15px Inter,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.ctl input{width:18px;height:18px;accent-color:var(--acc)}
+.ctl button:focus-visible,.ctl label:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.small{font-size:13px;color:var(--dim);margin-top:16px}
+@media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr);gap:22px}.note{order:2}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="box" id="box"><div class="fit" id="fit">
+    <div class="phone" id="ph">
+      <div class="wall"></div>
+      <div class="status"><span id="st">20:41</span>
+        <svg width="70" height="13" viewBox="0 0 70 13" fill="#fff"><rect x="0" y="8" width="3" height="5" rx="1"/><rect x="5" y="5.5" width="3" height="7.5" rx="1"/><rect x="10" y="3" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1"/><path d="M31 3.5a10 10 0 0 1 13 0l-1.6 1.7a7.6 7.6 0 0 0-9.8 0zM34 6.7a5.6 5.6 0 0 1 7 0L37.5 10.6z"/><rect x="47.5" y=".5" width="19" height="12" rx="3.5" fill="none" stroke="#fff" stroke-opacity=".5"/><rect x="49.5" y="2.5" width="12" height="8" rx="2"/><rect x="67.5" y="4.5" width="2" height="4" rx="1" fill-opacity=".5"/></svg>
+      </div>
+      <div class="track" id="track">
+        <section class="page" id="home">
+          <div class="clock"><b id="tm">20:41</b><span id="dt">Monday 7 December</span></div>
+          <div class="bubble" id="bub"></div>
+          <div class="capri" id="capri"><svg id="fig" viewBox="0 0 200 360" aria-label="Capri (stand-in drawing)"></svg></div>
+        </section>
+      </div>
+      <div class="dots" id="dots"></div>
+      <div class="dock glass" id="dock"></div>
+      <div class="shade" id="shade"></div>
+      <div class="kb" id="kb"></div>
+      <div class="tb" id="tb" role="button" aria-label="Talk to Capri">
+        <svg class="mark" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4.5c-5 0-9 3.2-9 7.3 0 2.3 1.3 4.4 3.3 5.7L6.5 21.5l4.6-2.4c.6.1 1.3.2 1.9.2 5 0 9-3.3 9-7.4S18 4.5 13 4.5z"/></svg>
+        <form class="row" id="form"><input id="msg" autocomplete="off" placeholder="Say something to Capri"><button type="submit" aria-label="Send"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15V3M4 8l5-5 5 5"/></svg></button></form>
+      </div>
+      <div class="zoom" id="zoom"><div class="in"><b id="zn"></b><small>Tap anywhere to go back home</small></div></div>
+    </div>
+  </div></div>
+  <div class="note">
+    <h1>Calm home</h1>
+    <p>Preview 10.1: frosted glass, smooth motion, no flashes or glitches. The clock is a stand-in until your demo. Capri here is a simple drawing; her real sprites show in the app.</p>
+    <ul>
+      <li>Tap the round button at the bottom: the type box grows out of it and Capri moves up.</li>
+      <li>Type and press Enter: she answers. Tap above the box or press Esc to close it.</li>
+      <li>Swipe left (drag, trackpad or arrow keys) for the app pages; swipe right to go back.</li>
+      <li>Tap an app to see it open; tap Capri to poke her.</li>
+    </ul>
+    <div class="ctl">
+      <label for="slow"><input type="checkbox" id="slow">Slow motion ×4</label>
+      <button id="reset" type="button">Reset</button>
+    </div>
+    <p class="small">The app names and her answers are examples.</p>
+  </div>
+</div>
+<script>
+{
+const ph=document.getElementById('ph'),track=document.getElementById('track'),tb=document.getElementById('tb'),msg=document.getElementById('msg'),bub=document.getElementById('bub'),zoom=document.getElementById('zoom');
+const W=390;
+let scale=1,page=0,typing=false,bubT=0,zoomed=null;
+
+/* fit the phone to the space */
+const fit=document.getElementById('fit'),box=document.getElementById('box');
+const doFit=()=>{scale=Math.min(1,box.clientWidth/410,(innerHeight-24)/864);ph.style.transform=`scale(${scale})`;fit.style.width=410*scale+'px';fit.style.height=864*scale+'px'};
+const ro=new ResizeObserver(doFit);ro.observe(box);addEventListener('resize',doFit);
+
+/* clock */
+const pad=n=>String(n).padStart(2,'0'),hhmm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const tick=()=>{const d=new Date(),t=hhmm();document.getElementById('st').textContent=t;document.getElementById('tm').textContent=t;document.getElementById('dt').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}).replace(',','')};
+tick();setInterval(tick,10000);
+
+/* Capri stand-in drawing */
+{
+let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
+const cx=100,cy=78;let h='';
+for(let i=0;i<26;i++){const a=(-180+i*(180/25))*Math.PI/180+(r()-.5)*.12,L=58+r()*62*(1-Math.abs(Math.cos(a))*.3),w=9+r()*5;
+const tx=cx+Math.cos(a)*L,ty=cy+Math.sin(a)*L*.9,px=-Math.sin(a)*w,py=Math.cos(a)*w;
+const col=i<5&&i%2==0?'#22F07A':(i%3==0?'#B0063E':'#F00A55');
+h+=`<polygon points="${cx+px},${cy+py} ${tx},${ty} ${cx-px},${cy-py}" fill="${col}"/>`}
+h+=`<path d="M78 70l-6-14 14 6 4-14 8 12 8-12 4 14 14-6-6 14 8 8-10 4 2 20H78l2-20-10-4z" fill="#0b0b0f"/>`;
+h+=`<path d="M82 74h36l-5 32H87z" fill="#1CEB6D"/><path d="M96 74l4 6 4-6z" fill="#0b0b0f"/>`;
+h+=`<g class="eyes"><circle cx="92" cy="88" r="5.4" fill="#0b0b0f"/><circle cx="108" cy="88" r="5.4" fill="#0b0b0f"/><circle cx="92" cy="88" r="3.6" fill="#1B5EAF"/><circle cx="108" cy="88" r="3.6" fill="#1B5EAF"/><circle cx="92.8" cy="87.2" r="1.3" fill="#fff"/><circle cx="108.8" cy="87.2" r="1.3" fill="#fff"/></g>`;
+h+=`<path d="M95 99q5 3 10 0" stroke="#0b0b0f" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+h+=`<path d="M93 106h14l2 12h-18z" fill="#0b0b0f"/><path d="M80 118h40l-6 70 6 34H80l6-34z" fill="#0b0b0f"/><path d="M84 122h32l-16 26z" fill="#EE0548"/><path d="M80 118l-10 4 8 6zM120 118l10 4-8 6z" fill="#0FF56C"/>`;
+h+=`<path d="M78 124l-12 52 6 46 5-1-4-45 11-46zM122 124l12 52-6 46-5-1 4-45-11-46z" fill="#0b0b0f"/>`;
+h+=`<path d="M100 196l10 10-10 10-10-10z" fill="#EE0548"/>`;
+h+=`<path d="M82 220h16l-3 70 2 62h-12l-2-62zM102 220h16l-2 70-1 62h-12l2-62z" fill="#0b0b0f"/><path d="M104 224h12l-2 54h-9z" fill="#EE0548"/><path d="M106 296h8l-1 40h-6z" fill="#EE0548"/>`;
+h+=`<ellipse cx="100" cy="356" rx="34" ry="4" fill="#000" opacity=".25"/>`;
+document.getElementById('fig').innerHTML=h;
+}
+
+/* apps */
+const NAMES=['Alarm','Art','Banking','Books','Browser','Budget','Calculator','Calendar','Camera','Cards','Chat','Chess','Clock','Cloud','Code','Compass','Contacts','Docs','Files','Fitness','Flashlight','Food','Gallery','Games','Garden','Health','Home','Journal','Learn','Lens','Mail','Maps','Messages','Movies','Music','News','Notes','Paint','Phone','Photos','Planner','Podcasts','Puzzle','Quiz','Radio','Recorder','Reminders','Scanner','Settings','Shop','Sleep','Study','Tasks','Timer','Translate','Travel','TV','Video','Wallet','Weather','Wiki','Words'];
+const hue=n=>{let x=0;for(const c of n)x=(x*31+c.charCodeAt(0))%360;return x};
+const icon=n=>{const h=hue(n);return `<div class="app" data-n="${n}"><div class="ic" style="background:linear-gradient(160deg,hsl(${h} 70% 62%),hsl(${(h+24)%360} 72% 44%))">${n[0]}</div><span>${n}</span></div>`};
+const PER=24,pages=Math.ceil(NAMES.length/PER);
+for(let p=0;p<pages;p++){const sec=document.createElement('section');sec.className='page';sec.innerHTML=`<div class="grid">${NAMES.slice(p*PER,p*PER+PER).map(icon).join('')}</div>`;track.appendChild(sec)}
+const DOCK=['Phone','Messages','Camera','Browser'];
+document.getElementById('dock').innerHTML=icon(DOCK[0])+icon(DOCK[1])+'<div class="slot"></div>'+icon(DOCK[2])+icon(DOCK[3]);
+const total=pages+1,dots=document.getElementById('dots');
+dots.innerHTML=Array.from({length:total},()=>'<i></i>').join('');
+
+const setPage=(p,anim=true)=>{page=Math.max(0,Math.min(total-1,p));track.classList.toggle('anim',anim);track.style.transform=`translateX(${-page*W}px)`;[...dots.children].forEach((d,i)=>d.classList.toggle('on',i==page))};
+setPage(0,false);
+
+/* her lines */
+const say=(t)=>{clearTimeout(bubT);bub.classList.remove('on');setTimeout(()=>{bub.textContent=t;bub.classList.add('on');bubT=setTimeout(()=>bub.classList.remove('on'),4200*(+getComputedStyle(ph).getPropertyValue('--slow')||1))},bub.textContent?180:0)};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const POKE=['Hey! Poke poke.','Heehee, that tickles my code!','Yes, buddy?','Careful, I bruise like a pixel.'];
+const REPLIES=[[/^(hi|hey|hello|yo)\b/i,()=>'Hiii buddy! Missed me?'],[/time/i,()=>`It's ${hhmm()}! You're welcome.`],[/open|launch/i,()=>'Ooh, on it! Opening that for you.'],[/thank/i,()=>'Hehe, anytime, buddy!'],[/who are you|your name/i,()=>"Capri! The best thing on your phone. Obviously."]];
+const MEH=['Hmm! Say that again but cooler.','Ooh, fun! Tell me more.','Bzzt, processing... nope, no clue! Hehe.'];
+document.getElementById('capri').addEventListener('click',()=>{if(!moved)say(pick(POKE))});
+
+/* type box */
+const coarse=matchMedia('(pointer:coarse)').matches;if(coarse)msg.setAttribute('inputmode','none');
+const open=()=>{if(typing||zoomed)return;typing=true;ph.classList.add('typing');setTimeout(()=>msg.focus({preventScroll:true}),200)};
+const close=()=>{if(!typing)return;typing=false;ph.classList.remove('typing');msg.blur()};
+tb.addEventListener('click',()=>{if(!typing&&!moved)open()});
+document.getElementById('shade').addEventListener('click',close);
+document.getElementById('form').addEventListener('submit',e=>{e.preventDefault();const t=msg.value.trim();if(!t)return;msg.value='';const m=REPLIES.find(([re])=>re.test(t));say(m?m[1]():pick(MEH))});
+addEventListener('keydown',e=>{if(e.key=='Escape'){if(zoomed)unzoom();else close()}else if(!typing&&!zoomed&&e.key=='ArrowRight')setPage(page+1);else if(!typing&&!zoomed&&e.key=='ArrowLeft')setPage(page-1)});
+
+/* mock keyboard */
+{
+const kb=document.getElementById('kb'),rows=['qwertyuiop','asdfghjkl','zxcvbnm'];
+kb.innerHTML=rows.map((r,i)=>`<div class="kr">${i==2?'<button class="w" data-k="shift">⇧</button>':''}${[...r].map(c=>`<button data-k="${c}">${c}</button>`).join('')}${i==2?'<button class="w" data-k="del">⌫</button>':''}</div>`).join('')+'<div class="kr"><button class="w" data-k="123">123</button><button class="sp" data-k=" ">space</button><button class="go" data-k="go">send</button></div>';
+kb.addEventListener('pointerdown',e=>e.preventDefault());
+kb.addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(!k||k=='shift'||k=='123')return;if(k=='del')msg.value=msg.value.slice(0,-1);else if(k=='go')document.getElementById('form').requestSubmit();else msg.value+=k});
+}
+
+/* app open: the icon grows into the app */
+const rectIn=el=>{const a=el.getBoundingClientRect(),b=ph.getBoundingClientRect();return{l:(a.left-b.left)/scale,t:(a.top-b.top)/scale,w:a.width/scale,h:a.height/scale}};
+const place=r=>{zoom.style.left=r.l+'px';zoom.style.top=r.t+'px';zoom.style.width=r.w+'px';zoom.style.height=r.h+'px'};
+const openApp=el=>{const ic=el.querySelector('.ic'),r=rectIn(ic);zoomed={ic,r};zoom.style.background=ic.style.background;document.getElementById('zn').textContent=el.dataset.n;zoom.style.display='block';zoom.style.borderRadius='15px';place(r);zoom.offsetWidth;zoom.classList.add('full');place({l:0,t:0,w:W,h:844});zoom.style.borderRadius='54px'};
+const unzoom=()=>{if(!zoomed)return;const r=rectIn(zoomed.ic);zoom.classList.remove('full');place(r);zoom.style.borderRadius='15px';const z=zoomed;zoomed=null;setTimeout(()=>{if(!zoomed)zoom.style.display='none'},520*(+getComputedStyle(ph).getPropertyValue('--slow')||1))};
+zoom.addEventListener('click',unzoom);
+ph.addEventListener('click',e=>{const a=e.target.closest('.app');if(a&&!moved&&!typing&&!zoomed)openApp(a)});
+
+/* swipe between pages */
+let sx=0,sy=0,st=0,down=false,drag=false,moved=false;
+ph.addEventListener('pointerdown',e=>{if(typing||zoomed)return;down=true;drag=false;moved=false;sx=e.clientX;sy=e.clientY;st=performance.now()});
+addEventListener('pointermove',e=>{if(!down)return;const dx=(e.clientX-sx)/scale,dy=(e.clientY-sy)/scale;
+if(!drag&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){drag=true;moved=true;track.classList.remove('anim')}
+if(!drag&&Math.hypot(dx,dy)>10)moved=true;
+if(drag){let x=-page*W+dx;const min=-(total-1)*W;if(x>0)x=x*.3;if(x<min)x=min+(x-min)*.3;track.style.transform=`translateX(${x}px)`}});
+addEventListener('pointerup',e=>{if(!down)return;down=false;if(!drag)return;const dx=(e.clientX-sx)/scale,v=dx/(performance.now()-st);
+if(dx<-W*.18||v<-.45)setPage(page+1);else if(dx>W*.18||v>.45)setPage(page-1);else setPage(page);drag=false});
+let wheelAcc=0,wheelLock=0;
+ph.addEventListener('wheel',e=>{if(typing||zoomed||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;e.preventDefault();if(performance.now()<wheelLock)return;wheelAcc+=e.deltaX;if(Math.abs(wheelAcc)>60){setPage(page+(wheelAcc>0?1:-1));wheelAcc=0;wheelLock=performance.now()+450}},{passive:false});
+
+/* controls */
+document.getElementById('slow').addEventListener('change',e=>ph.style.setProperty('--slow',e.target.checked?4:1));
+document.getElementById('reset').addEventListener('click',()=>{close();if(zoomed)unzoom();setPage(0);bub.classList.remove('on')});
+setTimeout(()=>say('Hiii buddy! Tap the button down there.'),600);
+}
+</script>
+</body>
+</html>
