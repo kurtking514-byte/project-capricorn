@@ -55,6 +55,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kurtking514_byte.capricorn.data.AppEntry
@@ -155,6 +156,7 @@ internal fun AppPagesLayer(
     onLaunch: (AppEntry, Rect) -> Unit,
     onTogglePin: (AppEntry) -> Unit,
     onAppInfo: (AppEntry) -> Unit,
+    library: @Composable (Modifier) -> Unit,            // 10.10: page 2, right beside home
 ) {
     val scope = rememberCoroutineScope()
     if (width <= 0f) return
@@ -186,8 +188,11 @@ internal fun AppPagesLayer(
         }
     } else Modifier
     Box(Modifier.fillMaxSize().then(drag)) {
+        if (width + x.value < width && width + x.value > -width) {
+            library(Modifier.graphicsLayer { translationX = width + x.value })
+        }
         pages.forEachIndexed { i, apps ->
-            val left = (i + 1) * width
+            val left = (i + 2) * width                     // 10.10: the A-Z icon pages come after the library
             if (left + x.value >= width || left + x.value <= -width) return@forEachIndexed   // off screen
             Column(
                 Modifier
@@ -200,7 +205,7 @@ internal fun AppPagesLayer(
                 apps.chunked(COLS).forEach { row ->
                     Row(Modifier.fillMaxWidth()) {
                         row.forEach { app ->
-                            AppTile(app, app.key in pinned, onLaunch, onTogglePin, onAppInfo, Modifier.weight(1f))
+                            AppTile(app, onLaunch, pinMenu(app, app.key in pinned, onTogglePin, onAppInfo), Modifier.weight(1f))
                         }
                         repeat(COLS - row.size) { Spacer(Modifier.weight(1f)) }
                     }
@@ -223,15 +228,27 @@ internal fun PageDots(count: Int, x: () -> Float, width: Float, modifier: Modifi
     }
 }
 
-/** One app: 56 dp icon, white label with a soft shadow, shrinks a little while pressed; hold = menu. */
+/** The usual hold menu: pin to the front / unpin, app info. */
+internal fun pinMenu(app: AppEntry, pinned: Boolean, onTogglePin: (AppEntry) -> Unit, onAppInfo: (AppEntry) -> Unit) =
+    listOf<Pair<String, () -> Unit>>(
+        (if (pinned) "Unpin from the front" else "Pin to the front") to { onTogglePin(app) },
+        "App info" to { onAppInfo(app) },
+    )
+
+/** One app: its icon ([size], 56 dp on the pages), white label with a soft shadow, shrinks a little while pressed; hold = [menu]. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AppTile(
-    app: AppEntry, pinned: Boolean,
-    onLaunch: (AppEntry, Rect) -> Unit, onTogglePin: (AppEntry) -> Unit, onAppInfo: (AppEntry) -> Unit,
+internal fun AppTile(
+    app: AppEntry,
+    onLaunch: (AppEntry, Rect) -> Unit,
+    menu: List<Pair<String, () -> Unit>>,
     modifier: Modifier = Modifier,
+    size: Dp = 56.dp,
+    corner: Dp = 14.dp,
+    label: Boolean = true,
 ) {
-    var menu by remember { mutableStateOf(false) }
+    val items = menu
+    var open by remember { mutableStateOf(false) }
     var bounds by remember { mutableStateOf(Rect.Zero) }
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
@@ -243,13 +260,13 @@ private fun AppTile(
                 .graphicsLayer { scaleX = scale; scaleY = scale }
                 .combinedClickable(
                     interactionSource = press, indication = null,
-                    onLongClick = { menu = true },
+                    onLongClick = { open = true },
                     onClick = { onLaunch(app, bounds) },
                 ),
         ) {
-            AppIcon(app, 56.dp, 14.dp, Modifier.onGloballyPositioned { bounds = it.boundsInRoot() })   // crystal icon
-            Spacer(Modifier.height(6.dp))
-            Text(
+            AppIcon(app, size, corner, Modifier.onGloballyPositioned { bounds = it.boundsInRoot() })   // crystal icon
+            if (label) Spacer(Modifier.height(6.dp))
+            if (label) Text(
                 app.label, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                 style = TextStyle(
                     color = Color.White, fontSize = 12.sp,
@@ -258,12 +275,10 @@ private fun AppTile(
                 modifier = Modifier.widthIn(max = 76.dp),
             )
         }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            DropdownMenuItem(
-                text = { Text(if (pinned) "Unpin from the front" else "Pin to the front") },
-                onClick = { menu = false; onTogglePin(app) },
-            )
-            DropdownMenuItem(text = { Text("App info") }, onClick = { menu = false; onAppInfo(app) })
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            items.forEach { (name, act) ->
+                DropdownMenuItem(text = { Text(name) }, onClick = { open = false; act() })
+            }
         }
     }
 }

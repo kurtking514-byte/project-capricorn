@@ -11,7 +11,10 @@ import android.graphics.PorterDuffColorFilter
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.os.Build
 import androidx.compose.runtime.mutableStateMapOf
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -42,16 +45,22 @@ object Crystals {
     fun known(app: AppEntry): Boolean = cache.containsKey(app.key)
     fun get(app: AppEntry): Crystal? = cache[app.key]
 
-    suspend fun build(context: Context, app: AppEntry) {
+    /** Every build runs to the end, even if its icon scrolls or slides away meanwhile (else it would never be retried). */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    fun build(context: Context, app: AppEntry) {
         if (cache.containsKey(app.key) || !pending.add(app.key)) return
-        val made = withContext(worker) {
-            runCatching {
-                val d = context.packageManager.getActivityIcon(ComponentName(app.packageName, app.activityName))
-                symbolOf(d, (48 * context.resources.displayMetrics.density).toInt())
-            }.getOrNull()
+        val ctx = context.applicationContext
+        scope.launch {
+            val made = withContext(worker) {
+                runCatching {
+                    val d = ctx.packageManager.getActivityIcon(ComponentName(app.packageName, app.activityName))
+                    symbolOf(d, (48 * ctx.resources.displayMetrics.density).toInt())
+                }.getOrNull()
+            }
+            cache[app.key] = made
+            pending.remove(app.key)
         }
-        cache[app.key] = made
-        pending.remove(app.key)
     }
 
     /**

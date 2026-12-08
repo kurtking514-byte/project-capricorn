@@ -83,6 +83,7 @@ import kotlinx.coroutines.withContext
 import io.github.kurtking514_byte.capricorn.capri.Suggest
 import io.github.kurtking514_byte.capricorn.ui.NotifCards
 import io.github.kurtking514_byte.capricorn.ui.Vault
+import io.github.kurtking514_byte.capricorn.ui.Library
 import io.github.kurtking514_byte.capricorn.ui.MusicTap
 import io.github.kurtking514_byte.capricorn.ui.BackupUi
 import io.github.kurtking514_byte.capricorn.ui.VoiceUi
@@ -708,7 +709,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CapriTheme {
                 // A launcher never "goes back" past home; back just closes the drawer.
-                BackHandler { if (BackupUi.asking) restoreCancel() else if (Vault.isOpen) Vault.close() else if (Widgets.open) closeWidgets() else if (focusPickFor != null) focusPickFor = null else if (setupOpen) closeSetup(true) else if (gesturesOpen) gesturesOpen = false else if (classesOpen) classesOpen = false else drawerOpen = false }
+                BackHandler { if (BackupUi.asking) restoreCancel() else if (Vault.isOpen) Vault.close() else if (Library.folder != null) { if (Library.closeFolder()) say(brain.vaultClosed()) } else if (Library.searching) Library.endSearch() else if (Widgets.open) closeWidgets() else if (focusPickFor != null) focusPickFor = null else if (setupOpen) closeSetup(true) else if (gesturesOpen) gesturesOpen = false else if (classesOpen) classesOpen = false else drawerOpen = false }
 
                 val byKey = remember(apps) { apps.associateBy { it.key } }
                 val dockApps = remember(byKey, dockKeys) { dockKeys.mapNotNull { byKey[it] } }
@@ -792,6 +793,7 @@ class MainActivity : ComponentActivity() {
                             say(brain.vaultUnhid(app.label, hidden.size))
                         },
                         onVaultClosed = { say(brain.vaultClosed()) },
+                        onHidden = { unlockVault(toLibrary = true) },          // 10.10: the App Library's Hidden folder
                         onFocusStart = ::startFocus,
                         onFocusQuit = ::quitFocus,
                         onFocusApps = { openFocusPick(0) },
@@ -912,6 +914,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         runCatching { widgetHost.stopListening() }
         Vault.lockNow()                           // 5.3: every visit to the vault needs the unlock again
+        Library.lock()                            // 10.10: the Hidden folder too
         Talk.sleep()                              // 6.2: stop listening, free the voice model
         Brain.sleep()                             // 7.3: free her brain too (it loads again when needed)
         BackupUi.clear()                          // 5.7: a RESTORE question doesn't wait while you're away
@@ -937,6 +940,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         Vault.lockNow()
+        Library.lock()
         if (Widgets.open) Widgets.show(false)     // 5.5: Home = back to the home screen
         drawerOpen = false
         classesOpen = false
@@ -1257,10 +1261,19 @@ class MainActivity : ComponentActivity() {
 
     private fun openVaultNow() {
         commandId++
-        window.decorView.postDelayed({ if (onHome()) { Vault.open(); say(brain.vaultOpen(hiddenApps.size)) } }, 110)
+        val toLibrary = vaultToLibrary
+        window.decorView.postDelayed({
+            if (onHome()) {
+                if (toLibrary) Library.openHidden() else Vault.open()   // 10.10: the hidden apps open as a library folder
+                say(brain.vaultOpen(hiddenApps.size))
+            }
+        }, 110)
     }
 
-    private fun unlockVault() {
+    private var vaultToLibrary = false
+
+    private fun unlockVault(toLibrary: Boolean = false) {
+        vaultToLibrary = toLibrary
         // after the PIN screen the success can arrive before Capri is back on screen: then it opens on resume
         val openIt = { if (onHome()) openVaultNow() else vaultPending = true }
         if (!getSystemService(KeyguardManager::class.java).isDeviceSecure) {

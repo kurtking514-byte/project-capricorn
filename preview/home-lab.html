@@ -117,6 +117,49 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .ctl input{width:18px;height:18px;accent-color:var(--acc)}
 .ctl button:focus-visible,.ctl label:focus-within{outline:2px solid var(--acc);outline-offset:2px}
 .small{font-size:13px;color:var(--dim);margin-top:16px}
+/* 10.10 App Library: page 2, right beside Capri */
+.libtop{position:absolute;left:24px;right:24px;top:62px;display:flex;gap:12px;align-items:center;z-index:2}
+.lsearch{flex:1;height:40px;border-radius:20px;display:flex;align-items:center;gap:8px;padding:0 14px;color:rgba(255,255,255,.75);background:var(--t-glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--rim);cursor:text}
+.lsearch svg{flex:none}
+.lsearch input{flex:1;height:100%;border:0;background:none;color:#fff;font:15px Inter,system-ui,sans-serif;outline:none}
+.lsearch input::placeholder{color:rgba(255,255,255,.72)}
+.lcancel{border:0;background:none;color:#fff;font:15px Inter,system-ui,sans-serif;cursor:pointer;padding:0;max-width:0;opacity:0;overflow:hidden;white-space:nowrap;transition:max-width calc(.4s*var(--slow)) var(--ease),opacity calc(.3s*var(--slow)) ease}
+.searching .lcancel{max-width:70px;opacity:1}
+.lscroll{position:absolute;left:0;right:0;top:114px;bottom:132px;overflow-y:auto;scrollbar-width:none;padding:8px 24px 28px;-webkit-mask-image:linear-gradient(transparent 0,#000 16px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(transparent 0,#000 16px,#000 calc(100% - 16px),transparent)}
+.lscroll::-webkit-scrollbar{display:none}
+.folders{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px;transition:opacity calc(.3s*var(--slow)) ease}
+.fd{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:13px}
+.fd>span{text-shadow:0 1px 2px rgba(0,0,0,.35);white-space:nowrap}
+.ft{width:100%;aspect-ratio:1;border-radius:28px;padding:12px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;place-items:center;background:var(--t-glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--rim);cursor:pointer}
+.ft .app{gap:0}.ft .app span{display:none}
+.ft .ic{width:56px;height:56px;border-radius:14px;font-size:24px}
+.ft .more{width:56px;height:56px;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:1px}
+.ft .more .ic{width:25px;height:25px;border-radius:7px;font-size:10px}
+.ft.lock{grid-template-columns:1fr;grid-template-rows:1fr}
+.ft.lock svg{opacity:.85;filter:drop-shadow(0 0 8px var(--tint))}
+.azl{display:none}
+.searching .folders{display:none}
+.searching .azl{display:block}
+.searching .lscroll{bottom:296px}
+.azl h4{margin:12px 0 2px;font-size:13px;font-weight:600;color:rgba(255,255,255,.6)}
+.azl .app{flex-direction:row;justify-content:flex-start;gap:14px;font-size:16px;padding:5px 0}
+.azl .ic{width:40px;height:40px;border-radius:11px;font-size:17px}
+.azl .app span{max-width:none}
+.azl .none{color:rgba(255,255,255,.7);margin:18px 0}
+.libkb .kb{transform:none}
+.libkb .tb,.libkb .dots{opacity:0;pointer-events:none}
+.fold{position:absolute;inset:0;z-index:8;display:none;place-content:center;justify-items:center;background:rgba(10,8,16,.3);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);opacity:0;transition:opacity calc(.35s*var(--slow)) ease}
+.fold.on{opacity:1}
+.fold h3{margin:0 0 18px;font-size:26px;font-weight:500;text-shadow:0 1px 3px rgba(0,0,0,.25)}
+.fpn{width:330px;border-radius:36px;padding:26px 12px;display:grid;grid-template-columns:repeat(3,1fr);row-gap:24px;background:var(--t-glass);box-shadow:var(--rim);transition:transform calc(.5s*var(--slow)) var(--ease)}
+.fold .note2{margin:16px 0 0;font-size:13px;color:rgba(255,255,255,.75)}
+.sheet{position:absolute;left:10px;right:10px;bottom:10px;z-index:9;border-radius:32px;background:#1c1a21;color:#fff;padding:24px 20px 22px;text-align:center;transform:translateY(110%);transition:transform calc(.45s*var(--slow)) var(--ease)}
+.sheet.on{transform:none}
+.sheet b{display:block;font-size:19px;font-weight:600}
+.sheet small{display:block;margin-top:4px;color:rgba(255,255,255,.65);font-size:14px}
+.sheet .fpb{margin:20px auto 14px;width:76px;height:76px;border-radius:50%;border:0;background:rgba(255,255,255,.06);color:#9ec3ff;display:grid;place-items:center;cursor:pointer;transition:color .25s,background .25s}
+.sheet .fpb.ok{color:#4ade80;background:rgba(74,222,128,.12)}
+.sheet .can{border:0;background:none;color:rgba(255,255,255,.85);font:15px Inter,system-ui,sans-serif;cursor:pointer;min-height:40px;padding:0 18px}
 @media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr);gap:22px}.note{order:2}}
 </style>
 </head>
@@ -141,11 +184,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
         <div class="lab"><svg viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4.5c-5 0-9 3.2-9 7.3 0 2.3 1.3 4.4 3.3 5.7L6.5 21.5l4.6-2.4c.6.1 1.3.2 1.9.2 5 0 9-3.3 9-7.4S18 4.5 13 4.5z"/></svg><span>Talk to Capri</span></div>
         <form class="row" id="form"><input id="msg" autocomplete="off" placeholder="Say something to Capri"><button type="submit" aria-label="Send"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15V3M4 8l5-5 5 5"/></svg></button></form>
       </div>
+      <div class="fold" id="fold"><h3 id="fname"></h3><div class="fpn" id="fpn"></div><p class="note2" id="fnote"></p></div>
+      <div class="sheet" id="sheet" role="dialog" aria-label="Unlock hidden apps"><b>Unlock hidden apps</b><small id="shs">Touch the fingerprint sensor</small><button class="fpb" id="fpb" type="button" aria-label="Fingerprint (tap to unlock)"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M4.6 8.2A8.5 8.5 0 0 1 19.4 8.2"/><path d="M6.4 18c.9-1.7 1.3-3.6 1.3-5.5a4.3 4.3 0 0 1 8.6 0c0 1.7-.2 3.4-.6 5"/><path d="M12 12.5c0 2.8-.7 5.4-2 7.5"/><path d="M15 20.3c.4-.9.7-1.9.9-2.9"/><path d="M3.8 14.6c.4-1 .6-2.1.6-3.3"/><path d="M19.6 11.6c0 .8 0 1.7-.2 2.5"/></svg></button><button class="can" id="shc" type="button">Cancel</button></div>
       <div class="zoom" id="zoom"><div class="in"><b id="zn"></b><small>Tap anywhere to go back home</small></div></div>
     </div>
   </div></div>
   <div class="note">
     <h1>Calm home</h1>
+    <p><b>10.10 App Library:</b> swipe left once from Capri: the library is page 2, right beside her (keep swiping for the A-Z icon pages). Every app sits in a folder, sorted for you (Android's app categories, plus Capri's guesses from the app's name). Each folder is a glass square: tap one of its 3 big icons to open that app, or the 4 small ones (or the folder's empty space) to open the whole folder. At the bottom, <b>Hidden</b> shows only a lock: tap it and your fingerprint opens your hidden apps (here a stand-in for Android's own fingerprint check; tap the fingerprint). Tap the <b>App Library</b> bar on top for one A-Z list of every app; typing filters it. Scroll the page with a vertical drag or the mouse wheel. Drawing a V on home still opens the hidden apps too.</p>
     <p><b>Crystal icons:</b> swipe left to the app pages. Each icon is a dark tile with your wallpaper's colour glowing up from the bottom, and the app's symbol as see-through glass: a faint coloured fill, a thin bright outline and one light streak. (Letters stand in for the real symbols.) Change the <b>Wallpaper</b> and the glow follows.</p>
     <p><b>10.7, take 2:</b> brighter, clear glass like the iPhone. The glass is see-through white with a bright edge (lit top-left), the wallpaper shows blurred through it, and only a light touch of the wallpaper's colour. Icons are the same glass with white symbols. Pick a <b>Wallpaper</b> above the phone and switch <b>Glass</b> below to compare A (real blur) and B (tint only).</p>
     <p>Preview 10.1: frosted glass, smooth motion, no flashes or glitches. The clock lives in a small black pill at the top, like the iPhone's island: it springs open to show the time, date, signal, Wi-Fi and battery when you come home or tap it, then tucks back in. There's no status bar: Capri hides Android's. Capri is her real neutral frame (no poses here). The wallpapers here are stand-ins.</p>
@@ -196,10 +242,27 @@ const NAMES=['Alarm','Art','Banking','Books','Browser','Budget','Calculator','Ca
 const hue=n=>{let x=0;for(const c of n)x=(x*31+c.charCodeAt(0))%360;return x};
 const icon=n=>`<div class="app" data-n="${n}"><div class="ic"><b>${n[0]}</b></div><span>${n}</span></div>`;   /* 10.13: crystal icons (letter = the app's symbol) */   /* 10.7: one-colour (tinted) icons */
 let total=1;const dots=document.getElementById('dots');
+/* 10.10: folders. Android gives some categories (games, audio, video, image, social, news, maps, productivity);
+   apps that give none get Capri's guess from their name; the rest go to Other */
+const CATS=[['Social',['Chat','Contacts','Mail','Messages','Phone']],['Productivity',['Calendar','Cloud','Code','Docs','Files','Journal','Notes','Planner','Reminders','Scanner','Tasks']],['Games',['Cards','Chess','Games','Puzzle','Quiz','Words']],['Music & audio',['Music','Podcasts','Radio','Recorder']],['Videos',['Movies','TV','Video']],['Photos & art',['Art','Camera','Gallery','Lens','Paint','Photos']],['News & reading',['Books','News','Wiki']],['Maps & travel',['Compass','Maps','Travel']],['Money & shopping',['Banking','Budget','Shop','Wallet']],['Health & fitness',['Fitness','Food','Health','Sleep']],['Learning',['Learn','Study','Translate']],['Utilities',['Alarm','Browser','Calculator','Clock','Flashlight','Home','Settings','Timer','Weather']],['Other',[]]];
+const HIDDEN=['Diary','Second Chat','Old Game'];
+const catOf=n=>(CATS.find(([,v])=>v.includes(n))||['Other'])[0];
+const groups=()=>{const m=new Map(CATS.map(([k])=>[k,[]]));NAMES.forEach(n=>m.get(catOf(n)).push(n));
+return [...m].filter(([,v])=>v.length).sort((a,b)=>(a[0]=='Other')-(b[0]=='Other')||b[1].length-a[1].length)};
+let GROUPS=[];
+const tiny=n=>`<div class="ic"><b>${n[0]}</b></div>`;
+const tile=([k,v],i)=>`<div class="fd"><div class="ft" data-f="${i}" aria-label="${k} folder">${v.length<=4?v.map(icon).join(''):v.slice(0,3).map(icon).join('')+`<div class="more">${v.slice(3,7).map(tiny).join('')}</div>`}</div><span>${k}</span></div>`;
+const LOCK='<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.6"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/></svg>';
+const azHtml=q=>{q=q.trim().toLowerCase();const L=NAMES.filter(n=>!q||n.toLowerCase().split(/\s+/).some(w=>w.startsWith(q)));let h='',cur='';
+for(const n of L){if(n[0]!=cur){cur=n[0];h+=`<h4>${cur}</h4>`}h+=icon(n)}return h||'<p class="none">No apps match</p>'};
 const LAYOUT={12:[3,120,50],15:[3,80,18],16:[4,130,48],20:[4,104,36],24:[4,70,22]};
 const build=per=>{track.querySelectorAll('.page.apps').forEach(e=>e.remove());const [c,gt,rg]=LAYOUT[per],n=Math.ceil(NAMES.length/per);
 for(let p=0;p<n;p++){const sec=document.createElement('section');sec.className='page apps';sec.innerHTML=`<div class="grid${c==3?' c3':''}" style="--cols:${c};--gt:${gt}px;--rg:${rg}px">${NAMES.slice(p*per,p*per+per).map(icon).join('')}</div>`;track.appendChild(sec)}
-total=n+1;dots.innerHTML=Array.from({length:total},()=>'<i></i>').join('')};
+GROUPS=groups();const lib=document.createElement('section');lib.className='page apps lib';
+lib.innerHTML=`<div class="libtop"><label class="lsearch"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.6 3.6"/></svg><input id="lq" autocomplete="off" placeholder="App Library" aria-label="Search apps"></label><button class="lcancel" id="lcan" type="button">Cancel</button></div>
+<div class="lscroll" id="lsc"><div class="folders">${GROUPS.map(tile).join('')}<div class="fd"><div class="ft lock" id="hid" role="button" aria-label="Hidden apps, locked">${LOCK}</div><span>Hidden</span></div></div><div class="azl" id="azl"></div></div>`;
+track.insertBefore(lib,track.children[1]);if(matchMedia('(pointer:coarse)').matches)lib.querySelector('#lq').setAttribute('inputmode','none');
+total=n+2;dots.innerHTML=Array.from({length:total},()=>'<i></i>').join('')};
 build(15);
 
 /* 10.8: buzz = tiny haptic tick (white ring here; vibrates on phones that allow it) */
@@ -240,14 +303,16 @@ const close=()=>{if(!typing)return;typing=false;ph.classList.remove('typing');ho
 tb.addEventListener('click',()=>{if(!typing&&!moved)open()});
 document.getElementById('shade').addEventListener('click',close);
 document.getElementById('form').addEventListener('submit',e=>{e.preventDefault();const t=msg.value.trim();if(!t)return;buzzAt(document.querySelector('#form button'));msg.value='';const m=REPLIES.find(([re])=>re.test(t));say(m?m[1]():pick(MEH))});
-addEventListener('keydown',e=>{if(e.key=='Escape'){if(zoomed)unzoom();else close()}else if(!typing&&!zoomed&&e.key=='ArrowRight')setPage(page+1);else if(!typing&&!zoomed&&e.key=='ArrowLeft')setPage(page-1)});
+addEventListener('keydown',e=>{const busy=typing||zoomed||foldOn||sheetOn||searching;
+if(e.key=='Escape'){if(zoomed)unzoom();else if(sheetOn)closeSheet();else if(foldOn)closeFold();else if(searching)endSearch();else close()}
+else if(!busy&&e.key=='ArrowRight')setPage(page+1);else if(!busy&&e.key=='ArrowLeft')setPage(page-1)});
 
 /* mock keyboard */
 {
 const kb=document.getElementById('kb'),rows=['qwertyuiop','asdfghjkl','zxcvbnm'];
 kb.innerHTML=rows.map((r,i)=>`<div class="kr">${i==2?'<button class="w" data-k="shift">⇧</button>':''}${[...r].map(c=>`<button data-k="${c}">${c}</button>`).join('')}${i==2?'<button class="w" data-k="del">⌫</button>':''}</div>`).join('')+'<div class="kr"><button class="w" data-k="123">123</button><button class="sp" data-k=" ">space</button><button class="go" data-k="go">send</button></div>';
 kb.addEventListener('pointerdown',e=>e.preventDefault());
-kb.addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(!k||k=='shift'||k=='123')return;if(k=='del')msg.value=msg.value.slice(0,-1);else if(k=='go')document.getElementById('form').requestSubmit();else msg.value+=k});
+kb.addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(!k||k=='shift'||k=='123')return;const t=kbT||msg;if(k=='del')t.value=t.value.slice(0,-1);else if(k=='go'){if(!kbT)document.getElementById('form').requestSubmit()}else t.value+=k;if(kbT)kbT.dispatchEvent(new Event('input',{bubbles:true}))});
 }
 
 /* app open: the icon grows into the app */
@@ -258,8 +323,32 @@ const unzoom=()=>{if(!zoomed)return;setTimeout(()=>islOpen(),380*slowF());const 
 zoom.addEventListener('click',unzoom);
 ph.addEventListener('click',e=>{const a=e.target.closest('.app');if(a&&!moved&&!typing&&!zoomed)openApp(a)});
 
+/* 10.10: App Library */
+let foldOn=false,sheetOn=false,searching=false,kbT=null,foldFrom=null;
+const fold=document.getElementById('fold'),fpn=document.getElementById('fpn'),sheet=document.getElementById('sheet'),fpb=document.getElementById('fpb');
+const fromTo=el=>{const r=rectIn(el),p=rectIn(fpn);return`translate(${r.l+r.w/2-(p.l+p.w/2)}px,${r.t+r.h/2-(p.t+p.h/2)}px) scale(${r.w/p.w})`};
+const openFold=(name,apps,from,note='')=>{foldOn=true;foldFrom=from;document.getElementById('fname').textContent=name;document.getElementById('fnote').textContent=note;fpn.innerHTML=apps.map(icon).join('');
+fold.style.display='grid';fpn.style.transition='none';fpn.style.transform=fromTo(from);fpn.offsetWidth;fpn.style.transition='';fpn.style.transform='';fold.classList.add('on')};
+const closeFold=()=>{if(!foldOn)return;foldOn=false;fpn.style.transform=fromTo(foldFrom);fold.classList.remove('on');setTimeout(()=>{if(!foldOn)fold.style.display='none'},380*slowF())};
+const openSheet=()=>{sheetOn=true;fpb.classList.remove('ok');document.getElementById('shs').textContent='Touch the fingerprint sensor';sheet.classList.add('on')};
+const closeSheet=()=>{sheetOn=false;sheet.classList.remove('on')};
+fpb.addEventListener('click',()=>{fpb.classList.add('ok');document.getElementById('shs').textContent='Unlocked';buzz();
+setTimeout(()=>{closeSheet();openFold('Hidden',HIDDEN,document.getElementById('hid'),'Locks again when you close it')},380*slowF())});
+document.getElementById('shc').addEventListener('click',closeSheet);
+fold.addEventListener('click',e=>{if(!e.target.closest('.app'))closeFold()});
+const startSearch=()=>{if(searching)return;searching=true;kbT=document.getElementById('lq');document.getElementById('azl').innerHTML=azHtml(kbT.value);document.getElementById('lsc').scrollTop=0;ph.classList.add('searching','libkb')};
+const endSearch=()=>{if(!searching)return;searching=false;const q=document.getElementById('lq');q.value='';q.blur();kbT=null;ph.classList.remove('searching','libkb')};
+ph.addEventListener('focusin',e=>{if(e.target.id=='lq')startSearch()});
+ph.addEventListener('input',e=>{if(e.target.id=='lq'){startSearch();document.getElementById('azl').innerHTML=azHtml(e.target.value)}});
+ph.addEventListener('click',e=>{if(moved||typing||zoomed)return;
+if(e.target.closest('#lcan'))return endSearch();
+if(e.target.closest('.lsearch'))return startSearch();
+if(e.target.closest('#hid'))return openSheet();
+const ft=e.target.closest('.ft[data-f]');if(ft&&!e.target.closest('.app')){const [k,v]=GROUPS[+ft.dataset.f];openFold(k,v,ft)}});
+const closeLib=()=>{closeSheet();closeFold();endSearch()};
+
 /* swipe between pages (10.8) */
-let sx=0,sy=0,down=false,drag=false,moved=false,strict=false,base=0,pts=[],stroke=[],pull=false,pp=0,ys=[];
+let sx=0,sy=0,down=false,drag=false,moved=false,strict=false,base=0,pts=[],stroke=[],pull=false,pp=0,ys=[],vs=false,lsc=null,ls0=0;
 /* 10.9: swipe down on home = the type box, following your finger (pill -> box, keyboard rises) */
 const PULL_AT=30,PULL_LEN=260;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -267,11 +356,13 @@ const pullShow=p=>{pp=p;const kb=document.getElementById('kb'),lab=tb.querySelec
 const pullEnd=go=>{pull=false;const kb=document.getElementById('kb'),lab=tb.querySelector('.lab');ph.classList.remove('pulling');[tb.style,kb.style,lab.style,dots.style].forEach(st=>{st.left=st.bottom=st.width=st.height=st.transform=st.opacity=''});if(go)open()};
 const trp=document.getElementById('trp');
 const local=e=>{const r=ph.getBoundingClientRect();return[(e.clientX-r.left)/scale,(e.clientY-r.top)/scale]};
-ph.addEventListener('pointerdown',e=>{if(typing||zoomed)return;down=true;drag=false;moved=false;sx=e.clientX;sy=e.clientY;
+ph.addEventListener('pointerdown',e=>{if(typing||zoomed||foldOn||sheetOn)return;down=true;vs=false;lsc=page==1&&!raf?document.getElementById('lsc'):null;ls0=lsc?lsc.scrollTop:0;drag=false;moved=false;sx=e.clientX;sy=e.clientY;
 strict=page==0&&!raf&&Math.abs(tx)<1;            // resting on home: only a flat swipe grabs the page (letters stay letters)
 stop();base=tx;pts=[[performance.now(),e.clientX]];ys=[[performance.now(),e.clientY]];stroke=[local(e)];trp.style.opacity=0;pull=false});
 addEventListener('pointermove',e=>{if(!down)return;const dx=(e.clientX-sx)/scale,dy=(e.clientY-sy)/scale;
 pts.push([performance.now(),e.clientX]);if(pts.length>6)pts.shift();ys.push([performance.now(),e.clientY]);if(ys.length>6)ys.shift();
+if(lsc&&!drag&&(vs||(Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)))){vs=true;moved=true;lsc.scrollTop=ls0-dy;return}   // 10.10: the library scrolls
+if(searching){if(Math.hypot(dx,dy)>10)moved=true;return}
 if(!drag&&!pull&&strict&&dy>=PULL_AT&&Math.abs(dx)<dy*.5){pull=true;moved=true;stroke=[];trp.style.opacity=0;trp.setAttribute('d','');ph.classList.add('pulling');islClose()}   // a straight swipe down beats letter I
 if(pull){pullShow(Math.max(0,Math.min(1,(dy-PULL_AT)/PULL_LEN)));return}
 if(!drag){if(strict){if(Math.abs(dx)>=40&&Math.abs(dy)<Math.abs(dx)*.27)drag=true}else if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy))drag=true;
@@ -279,7 +370,7 @@ if(drag){moved=true;trp.setAttribute('d','');base-=dx}}       // it follows from
 if(!drag&&Math.hypot(dx,dy)>10)moved=true;
 if(!drag&&strict&&moved){stroke.push(local(e));trp.style.opacity=1;trp.setAttribute('d','M'+stroke.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L'))}
 if(drag){let x=base+dx;const min=-(total-1)*W;if(x>0)x=x*.3;if(x<min)x=min+(x-min)*.3;show(x)}});
-addEventListener('pointerup',e=>{if(!down)return;down=false;
+addEventListener('pointerup',e=>{if(!down)return;down=false;if(vs||searching){vs=false;return}
 if(pull){const [t0,y0]=ys[0],[t1,y1]=ys[ys.length-1],v=t1>t0&&performance.now()-t1<100?(y1-y0)/scale/((t1-t0)/1000):0;pullEnd(pp>.33||v>600);return}   // a third of the way, or a flick down
 if(!drag){if(stroke.length>1)trp.style.opacity=0;if(raf==0&&Math.abs(tx+page*W)>.5)run();return}
 const [t0,x0]=pts[0],[t1,x1]=pts[pts.length-1],v=t1>t0?(x1-x0)/scale/((t1-t0)/1000):0;   // px per second
@@ -288,7 +379,7 @@ if(v<-450)to=Math.floor(at)+1;else if(v>450)to=Math.ceil(at)-1;
 else if(d<0)to=Math.floor(at+.82);else to=Math.ceil(at-.82);
 setPage(to,true,v);drag=false});
 let wheelAcc=0,wheelLock=0;
-ph.addEventListener('wheel',e=>{if(typing||zoomed||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;e.preventDefault();if(performance.now()<wheelLock)return;wheelAcc+=e.deltaX;if(Math.abs(wheelAcc)>60){setPage(page+(wheelAcc>0?1:-1),true,wheelAcc>0?-1200:1200);wheelAcc=0;wheelLock=performance.now()+450}},{passive:false});
+ph.addEventListener('wheel',e=>{if(typing||zoomed||foldOn||sheetOn||searching||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;e.preventDefault();if(performance.now()<wheelLock)return;wheelAcc+=e.deltaX;if(Math.abs(wheelAcc)>60){setPage(page+(wheelAcc>0?1:-1),true,wheelAcc>0?-1200:1200);wheelAcc=0;wheelLock=performance.now()+450}},{passive:false});
 
 /* controls */
 document.getElementById('per').addEventListener('change',e=>{build(+e.target.value);setPage(Math.min(page,total-1),false)});
@@ -306,9 +397,9 @@ document.querySelectorAll('.walls button').forEach(b=>b.addEventListener('click'
 document.getElementById('wall').addEventListener('change',e=>setWall(e.target.value));
 document.getElementById('glassmode').addEventListener('change',e=>ph.classList.toggle('flat',e.target.value=='flat'));
 document.getElementById('slow').addEventListener('change',e=>ph.style.setProperty('--slow',e.target.checked?4:1));
-document.getElementById('reset').addEventListener('click',()=>{close();if(zoomed)unzoom();setPage(0);bub.classList.remove('on')});
+document.getElementById('reset').addEventListener('click',()=>{closeLib();close();if(zoomed)unzoom();setPage(0);bub.classList.remove('on')});
 setTimeout(()=>islOpen(),450);
-document.getElementById('home').addEventListener('click',()=>{close();if(zoomed)unzoom();else{setPage(0);setTimeout(()=>islOpen(),300*slowF())}});
+document.getElementById('home').addEventListener('click',()=>{closeLib();close();if(zoomed)unzoom();else{setPage(0);setTimeout(()=>islOpen(),300*slowF())}});
 setTimeout(()=>say('Hiii buddy! Tap the button down there.'),3600);
 }
 </script>

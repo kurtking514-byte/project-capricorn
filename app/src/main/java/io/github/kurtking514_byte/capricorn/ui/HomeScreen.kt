@@ -162,6 +162,7 @@ fun HomeScreen(
     onVaultOpen: (AppEntry) -> Unit = {},
     onVaultUnhide: (AppEntry) -> Unit = {},
     onVaultClosed: () -> Unit = {},
+    onHidden: () -> Unit = {},                      // 10.10: the App Library's Hidden folder (Android's unlock first)
     onFocusStart: (Int) -> Unit = {},               // 5.4: a length from the clock's row
     onFocusQuit: () -> Unit = {},                   // 5.4: clock held while focus is on
     onFocusApps: () -> Unit = {},
@@ -261,10 +262,11 @@ fun HomeScreen(
     val pageX = remember { Animatable(0f) }
     val pinnedOrder = remember(dockApps) { dockApps.map { it.key } }
     val appPages = remember(apps, pinnedOrder) { appPageList(apps, pinnedOrder) }
-    AppPages.count = 1 + appPages.size
+    AppPages.count = 2 + appPages.size                  // 10.10: home, the App Library, then the icon pages
+    LaunchedEffect(AppPages.target) { if (AppPages.target != 1) Library.reset() }   // leaving the library closes its search / folder
     var landed by remember { mutableIntStateOf(0) }
     LaunchedEffect(AppPages.req, pageW) {
-        val to = -AppPages.target.coerceAtMost(appPages.size) * pageW
+        val to = -AppPages.target.coerceAtMost(appPages.size + 1) * pageW
         val v0 = AppPages.velocity
         AppPages.velocity = 0f
         if (AppPages.animate && pageW > 0f) {
@@ -444,14 +446,15 @@ fun HomeScreen(
         AppPagesLayer(
             pages = appPages, x = pageX, width = pageW, pinned = dockKeys,
             onLaunch = onLaunchFrom, onTogglePin = onToggleDock, onAppInfo = onAppInfo,
+            library = { m -> LibraryPage(apps, dockKeys, onLaunchFrom, onToggleDock, onAppInfo, onHidden, m) },
         )
         PageDots(
-            count = 1 + appPages.size, x = { pageX.value }, width = pageW,
+            count = 2 + appPages.size, x = { pageX.value }, width = pageW,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(bottom = 104.dp)
-                .graphicsLayer { alpha = 1f - morph.value.coerceIn(0f, 1f) },
+                .graphicsLayer { alpha = if (Library.searching) 0f else 1f - morph.value.coerceIn(0f, 1f) },
         )
 
         // 10.6: the island clock at the top middle (around the camera hole)
@@ -474,7 +477,8 @@ fun HomeScreen(
         if (chatOpen) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { closeChat() } })
 
         // 10.4: the chat button / type box at the bottom middle, search results and picks above it
-        BoxWithConstraints(
+        // (10.10: out of the way while you search the App Library)
+        if (!Library.searching) BoxWithConstraints(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
@@ -609,6 +613,9 @@ fun HomeScreen(
         LetterTrail()                                   // 3.5: the lightning under your finger
         StatusScanPanel()                               // 3.9a: two-finger hold readout
         VaultPanel(vaultApps, onVaultOpen, onVaultUnhide, onVaultClosed)   // 5.3: hidden apps
+        LibraryFolderLayer(                                                 // 10.10: an open App Library folder
+            vaultApps, dockKeys, onLaunchFrom, onToggleDock, onAppInfo, onVaultOpen, onVaultUnhide, onVaultClosed,
+        )
         BackupPanel(onRestore = onRestore, onCancel = onRestoreCancel)       // 5.7: backup / restore readout
         VoicePanel(onVoiceConfirm, onVoiceCancel, onVoiceOutside)             // 6.1: voice model download
 
