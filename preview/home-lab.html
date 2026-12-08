@@ -124,7 +124,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
     </ul>
     <div class="ctl">
       <label for="slow"><input type="checkbox" id="slow">Slow motion ×4</label>
-      <label for="per">Apps per page <select id="per"><option value="12">12</option><option value="16" selected>16</option><option value="20">20</option><option value="24">24</option></select></label>
+      <label for="per">Apps per page <select id="per"><option value="12" selected>12</option><option value="16">16</option><option value="20">20</option><option value="24">24</option></select></label>
       <button id="reset" type="button">Reset</button>
     </div>
     <p class="small">The app names and her answers are examples.</p>
@@ -175,7 +175,7 @@ const LAYOUT={12:[3,120,50],16:[4,130,48],20:[4,104,36],24:[4,70,22]};
 const build=per=>{track.querySelectorAll('.page.apps').forEach(e=>e.remove());const [c,gt,rg]=LAYOUT[per],n=Math.ceil(NAMES.length/per);
 for(let p=0;p<n;p++){const sec=document.createElement('section');sec.className='page apps';sec.innerHTML=`<div class="grid${c==3?' c3':''}" style="--cols:${c};--gt:${gt}px;--rg:${rg}px">${NAMES.slice(p*per,p*per+per).map(icon).join('')}</div>`;track.appendChild(sec)}
 total=n+1;dots.innerHTML=Array.from({length:total},()=>'<i></i>').join('')};
-build(16);
+build(12);
 
 const setPage=(p,anim=true)=>{page=Math.max(0,Math.min(total-1,p));track.classList.toggle('anim',anim);track.style.transform=`translateX(${-page*W}px)`;[...dots.children].forEach((d,i)=>d.classList.toggle('on',i==page))};
 setPage(0,false);
