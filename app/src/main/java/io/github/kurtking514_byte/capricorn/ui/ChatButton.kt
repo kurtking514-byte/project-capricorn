@@ -71,8 +71,8 @@ internal const val HOP_MS = HOP_OUT_MS + HOP_IN_MS
 internal const val SMALL_SCALE = 0.44f
 /** 10.8: lying on the type box, her length is this much of the screen width (preview: .68). */
 internal const val LIE_WIDTH = 0.68f
-/** 10.8: how tall she is lying down, hair top to the box, as a part of her frame (her lie frames: .30 to .93). */
-internal const val LIE_TOP = 0.63f
+/** 10.8: how tall she is lying down, hair top to the box, as a part of her frame (her lie frames: .45 to .93 since her head sits low on a short neck). */
+internal const val LIE_TOP = 0.48f
 /** 10.8: the resting "Talk to Capri" pill (preview: 200 x 48). */
 private val PILL_W = 200.dp
 private val PILL_H = 48.dp

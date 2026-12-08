@@ -74,8 +74,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .up .capri img.lie{display:block}
 .up .capri img#fig{display:none}
 .up .capri{transform:translate(-15px,-150px) scale(.68)}   /* small, lying on her side along the top of the type box (lie_side frame) */
-.up .bubble{left:286px;bottom:530px;max-width:186px}
+.up .bubble{left:286px;bottom:490px;max-width:186px}
 .typing .dots{opacity:0}
+.pulling .tb,.pulling .kb,.pulling .dots,.pulling .tb .lab{transition:none}   /* 10.9: follows the finger */
 .tb{position:absolute;left:95px;bottom:34px;width:200px;height:48px;border-radius:24px;border:1px solid var(--t-edge);background:var(--t-glass);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);overflow:hidden;cursor:pointer;z-index:6;transition:left calc(.55s*var(--slow)) var(--ease),bottom calc(.55s*var(--slow)) var(--ease),width calc(.55s*var(--slow)) var(--ease),height calc(.55s*var(--slow)) var(--ease),border-radius calc(.55s*var(--slow)) var(--ease),background calc(.4s*var(--slow)) ease}
 .tb .lab{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:9px;font-size:15px;color:rgba(255,255,255,.9);white-space:nowrap;transition:opacity calc(.25s*var(--slow)) ease}
 .tb .lab svg{width:20px;height:20px;flex:none}
@@ -151,6 +152,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
       <li>Tap the "Talk to Capri" pill at the bottom: the type box grows out of it and Capri glitches away and pops back in, small, lying on her side along the top of the type box, head propped on her hand (two poses: pick one under Lying pose).</li>
       <li>Type and press Enter: she answers. Tap above the box or press Esc to close it.</li>
       <li>Swipe left (drag, trackpad or arrow keys) for the app pages; swipe right to go back.</li>
+      <li><b>10.9:</b> <b>swipe down</b> anywhere on home: the Talk to Capri pill grows into the type box under your finger and the keyboard rises with it. Let go past about a third (or flick down) and it opens; let go early and it shrinks back. A straight swipe down is no longer the letter I.</li>
       <li><b>10.8:</b> from home, a <b>flat</b> sideways swipe grabs the page and it follows your finger; a curvy stroke stays a letter (faint line). Let go and the page springs into place with your flick's speed, no bounce. Grab it while it's still moving to catch it and throw it again.</li>
       <li><b>10.8 buzzes</b> (felt, not seen; a phone browser may vibrate): a page lands, you send, the chat button opens, you tap the island.</li>
       <li>Tap an app to see it open; tap Capri to poke her.</li>
@@ -257,20 +259,28 @@ zoom.addEventListener('click',unzoom);
 ph.addEventListener('click',e=>{const a=e.target.closest('.app');if(a&&!moved&&!typing&&!zoomed)openApp(a)});
 
 /* swipe between pages (10.8) */
-let sx=0,sy=0,down=false,drag=false,moved=false,strict=false,base=0,pts=[],stroke=[];
+let sx=0,sy=0,down=false,drag=false,moved=false,strict=false,base=0,pts=[],stroke=[],pull=false,pp=0,ys=[];
+/* 10.9: swipe down on home = the type box, following your finger (pill -> box, keyboard rises) */
+const PULL_AT=30,PULL_LEN=260;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const pullShow=p=>{pp=p;const kb=document.getElementById('kb'),lab=tb.querySelector('.lab');tb.style.left=lerp(95,12,p)+'px';tb.style.bottom=lerp(34,298,p)+'px';tb.style.width=lerp(200,366,p)+'px';tb.style.height=lerp(48,52,p)+'px';kb.style.transform=`translateY(${(1-p)*100}%)`;lab.style.opacity=Math.max(0,1-p*2.2);dots.style.opacity=1-p};
+const pullEnd=go=>{pull=false;const kb=document.getElementById('kb'),lab=tb.querySelector('.lab');ph.classList.remove('pulling');[tb.style,kb.style,lab.style,dots.style].forEach(st=>{st.left=st.bottom=st.width=st.height=st.transform=st.opacity=''});if(go)open()};
 const trp=document.getElementById('trp');
 const local=e=>{const r=ph.getBoundingClientRect();return[(e.clientX-r.left)/scale,(e.clientY-r.top)/scale]};
 ph.addEventListener('pointerdown',e=>{if(typing||zoomed)return;down=true;drag=false;moved=false;sx=e.clientX;sy=e.clientY;
 strict=page==0&&!raf&&Math.abs(tx)<1;            // resting on home: only a flat swipe grabs the page (letters stay letters)
-stop();base=tx;pts=[[performance.now(),e.clientX]];stroke=[local(e)];trp.style.opacity=0});
+stop();base=tx;pts=[[performance.now(),e.clientX]];ys=[[performance.now(),e.clientY]];stroke=[local(e)];trp.style.opacity=0;pull=false});
 addEventListener('pointermove',e=>{if(!down)return;const dx=(e.clientX-sx)/scale,dy=(e.clientY-sy)/scale;
-pts.push([performance.now(),e.clientX]);if(pts.length>6)pts.shift();
+pts.push([performance.now(),e.clientX]);if(pts.length>6)pts.shift();ys.push([performance.now(),e.clientY]);if(ys.length>6)ys.shift();
+if(!drag&&!pull&&strict&&dy>=PULL_AT&&Math.abs(dx)<dy*.5){pull=true;moved=true;stroke=[];trp.style.opacity=0;trp.setAttribute('d','');ph.classList.add('pulling');islClose()}   // a straight swipe down beats letter I
+if(pull){pullShow(Math.max(0,Math.min(1,(dy-PULL_AT)/PULL_LEN)));return}
 if(!drag){if(strict){if(Math.abs(dx)>=40&&Math.abs(dy)<Math.abs(dx)*.27)drag=true}else if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy))drag=true;
 if(drag){moved=true;trp.setAttribute('d','');base-=dx}}       // it follows from where it is (no jump)
 if(!drag&&Math.hypot(dx,dy)>10)moved=true;
 if(!drag&&strict&&moved){stroke.push(local(e));trp.style.opacity=1;trp.setAttribute('d','M'+stroke.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L'))}
 if(drag){let x=base+dx;const min=-(total-1)*W;if(x>0)x=x*.3;if(x<min)x=min+(x-min)*.3;show(x)}});
 addEventListener('pointerup',e=>{if(!down)return;down=false;
+if(pull){const [t0,y0]=ys[0],[t1,y1]=ys[ys.length-1],v=t1>t0&&performance.now()-t1<100?(y1-y0)/scale/((t1-t0)/1000):0;pullEnd(pp>.33||v>600);return}   // a third of the way, or a flick down
 if(!drag){if(stroke.length>1)trp.style.opacity=0;if(raf==0&&Math.abs(tx+page*W)>.5)run();return}
 const [t0,x0]=pts[0],[t1,x1]=pts[pts.length-1],v=t1>t0?(x1-x0)/scale/((t1-t0)/1000):0;   // px per second
 const at=-tx/W,d=tx-base;let to;

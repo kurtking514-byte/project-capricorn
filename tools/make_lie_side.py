@@ -26,11 +26,11 @@ CUT_Y = 245                  # above = head + hair, below = body
 HAIR_SIDES = (250, 400)      # hair that hangs past the shoulders (x outside this) stays with the head
 HAIR_LOW = 330
 BODY_AT = (372, 523)         # where her neck lands when lying (her lowest edge then sits on the ground line)
-HEAD_AT = (392, 418)         # where her head's neck point goes: lifted, propped on the hand
+HEAD_AT = (384, 486)         # where her head's neck point goes: just above her shoulders, propped on the hand (a short neck)
 HEAD_TILT = 6                # degrees, head leans a little toward her hand
 SHOULDER = (356, 561)        # her lower shoulder once she lies down
 ELBOW = (426, 581)           # elbow on the ground
-WRIST = (384, 452)           # wrist under her cheek
+WRIST = (388, 518)           # wrist under her cheek
 LEG_HIP = (335, 405)         # her right leg (viewer's right) swings in to lie on the other one
 LEG_SWING = -22
 ARM_OUT = [(346, 258), (362, 258), (408, 380), (408, 428), (356, 428), (352, 372), (338, 300)]   # her lower arm, replaced by the prop arm
@@ -106,7 +106,7 @@ OUT_B = {
     "idle_mouth_small": "lie_knee_mouth_small",
 }
 B_BODY_X = 262               # her neck's x once lying (feet end up near the right edge)
-B_HEAD_AT = (250, 420)       # head's neck point: lifted, propped on the hand
+B_HEAD_AT = (256, 488)       # head's neck point: just above her shoulders, propped on the hand (a short neck)
 B_HEAD_TILT = 8              # head leans back toward her hand
 B_ARM_OUT = [(256, 318), (274, 316), (278, 372), (276, 424), (236, 424), (236, 372), (252, 348)]   # her lower arm (viewer's left)
 B_HAND_BOX = (236, 372, 278, 422)
