@@ -70,11 +70,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .slot{width:60px;height:60px}
 .shade{position:absolute;inset:0;display:none}
 .typing .shade{display:block}
-.capri img.lie{bottom:-27px;display:none}
-.up .capri img.lie{display:block}
-.up .capri img#fig{display:none}
-.up .capri{transform:translate(-15px,-150px) scale(.68)}   /* small, lying on her side along the top of the type box (lie_side frame) */
-.up .bubble{left:286px;bottom:490px;max-width:186px}
+.up .capri{transform:translate(-97px,-143px) scale(.44)}   /* small, standing on top of the type box, left of her bubble */
+.up .bubble{left:262px;bottom:420px;max-width:210px}
 .typing .dots{opacity:0}
 .pulling .tb,.pulling .kb,.pulling .dots,.pulling .tb .lab{transition:none}   /* 10.9: follows the finger */
 .tb{position:absolute;left:95px;bottom:34px;width:200px;height:48px;border-radius:24px;border:1px solid var(--t-edge);background:var(--t-glass);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);overflow:hidden;cursor:pointer;z-index:6;transition:left calc(.55s*var(--slow)) var(--ease),bottom calc(.55s*var(--slow)) var(--ease),width calc(.55s*var(--slow)) var(--ease),height calc(.55s*var(--slow)) var(--ease),border-radius calc(.55s*var(--slow)) var(--ease),background calc(.4s*var(--slow)) ease}
@@ -129,7 +126,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
       <div class="track" id="track">
         <section class="page" id="home">
           <div class="bubble" id="bub"></div>
-          <div class="capri" id="capri"><div class="gl" id="gl"><img id="fig" src="capri.png" alt="Capri"><img id="lie" class="lie" src="capri-knee.png" alt=""></div><div class="bars" id="bars"></div></div>
+          <div class="capri" id="capri"><div class="gl" id="gl"><img id="fig" src="capri.png" alt="Capri"></div><div class="bars" id="bars"></div></div>
         </section>
       </div>
       <svg class="trail" id="trail" viewBox="0 0 390 844"><path id="trp" d=""/></svg>
@@ -146,10 +143,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
   <div class="note">
     <h1>Calm home</h1>
     <p><b>10.7, take 2:</b> brighter, clear glass like the iPhone. The glass is see-through white with a bright edge (lit top-left), the wallpaper shows blurred through it, and only a light touch of the wallpaper's colour. Icons are the same glass with white symbols. Pick a <b>Wallpaper</b> above the phone and switch <b>Glass</b> below to compare A (real blur) and B (tint only).</p>
-    <p><b>Where to see the lying poses:</b> tap <b>Talk to Capri</b> at the bottom of the phone. She hops onto the type box and lies there. Switch the pose with <b>Lying pose</b> below.</p>
     <p>Preview 10.1: frosted glass, smooth motion, no flashes or glitches. The clock lives in a small black pill at the top, like the iPhone's island: it springs open to show the time, date, signal, Wi-Fi and battery when you come home or tap it, then tucks back in. There's no status bar: Capri hides Android's. Capri is her real neutral frame (no poses here). The wallpapers here are stand-ins.</p>
     <ul>
-      <li>Tap the "Talk to Capri" pill at the bottom: the type box grows out of it and Capri glitches away and pops back in, small, lying on her side along the top of the type box, head propped on her hand (two poses: pick one under Lying pose).</li>
+      <li>Tap the "Talk to Capri" pill at the bottom: the type box grows out of it and Capri glitches away and pops back in, small, standing on top of the type box with her bubble beside her.</li>
       <li>Type and press Enter: she answers. Tap above the box or press Esc to close it.</li>
       <li>Swipe left (drag, trackpad or arrow keys) for the app pages; swipe right to go back.</li>
       <li><b>10.9:</b> <b>swipe down</b> anywhere on home: the Talk to Capri pill grows into the type box under your finger and the keyboard rises with it. Let go past about a third (or flick down) and it opens; let go early and it shrinks back. A straight swipe down is no longer the letter I.</li>
@@ -163,7 +159,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
       <label for="glassmode">Glass <select id="glassmode"><option value="blur">A · real blur (a photo you pick in Capri)</option><option value="flat">B · tint only (your phone wallpaper)</option></select></label>
       <label for="slow"><input type="checkbox" id="slow">Slow motion ×4</label>
       <label for="per">Apps per page <select id="per"><option value="12">12</option><option value="15" selected>15</option><option value="16">16</option><option value="20">20</option><option value="24">24</option></select></label>
-      <label for="pose">Lying pose <select id="pose"><option value="capri-lie.png">1 · head right</option><option value="capri-knee.png" selected>2 · head left, knee up</option></select></label>
       <button id="home" type="button">Come home</button>
       <button id="reset" type="button">Reset</button>
     </div>
@@ -305,7 +300,6 @@ const setWall=k=>{const [t,w]=WALLS[k];ph.style.setProperty('--tint',t);ph.style
 document.querySelectorAll('.walls button').forEach(b=>b.addEventListener('click',()=>setWall(b.dataset.w)));setWall('bloom');
 document.getElementById('wall').addEventListener('change',e=>setWall(e.target.value));
 document.getElementById('glassmode').addEventListener('change',e=>ph.classList.toggle('flat',e.target.value=='flat'));
-document.getElementById('pose').addEventListener('change',e=>document.getElementById('lie').src=e.target.value);
 document.getElementById('slow').addEventListener('change',e=>ph.style.setProperty('--slow',e.target.checked?4:1));
 document.getElementById('reset').addEventListener('click',()=>{close();if(zoomed)unzoom();setPage(0);bub.classList.remove('on')});
 setTimeout(()=>islOpen(),450);

@@ -130,9 +130,6 @@ class CapriSkin private constructor(
     companion object {
         private const val DIR = "skin"
 
-        /** 10.8: her two side-lying poses, only ever used on top of the open type box. */
-        val LYING = listOf("lie_knee", "lie_side")
-
         /**
          * The ONLY frames the app will ever use, whatever else is in the skin folder.
          * User rule (2026-11-18): safe standing poses only. No sitting, crouching, lying down,
@@ -144,9 +141,7 @@ class CapriSkin private constructor(
             // building blocks for blinking, talking and waving
             "idle_blink_half", "idle_blink_closed", "idle_mouth_small", "idle_mouth_round", "idle_mouth_wide",
             "idle_wave_a", "idle_wave_b",
-            // 10.8, the ONE exception (user 2026-12-08): lying on her side on top of the open type box,
-            // two poses that alternate (built by tools/make_lie_side.py from her standing frames)
-        ) + LYING.flatMap { listOf(it, "${it}_blink", "${it}_mouth_wide", "${it}_mouth_small") }
+        )
 
         /** The installed skin, else the built-in figure drawn in code ([StandIn], 9.1). */
         fun load(context: Context): CapriSkin {
@@ -324,8 +319,6 @@ fun CapriSpriteFigure(
     onHeadTop: (Float) -> Unit,
     onPoke: (held: Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    /** 10.8: lying on top of the type box in this pose ([CapriSkin.LYING]), or null = standing. */
-    lying: String? = null,
 ) {
     val poke by rememberUpdatedState(onPoke)
     val headTop by rememberUpdatedState(onHeadTop)
@@ -482,11 +475,7 @@ fun CapriSpriteFigure(
     }
 
     val doing = activity
-    val name = if (lying != null) when {                                 // 10.8: lying on the type box: only blinks + mouth
-        listenBlink || blink == 2 || (dozing && !speaking) -> "${lying}_blink"
-        speaking && mouth != "neutral" -> "${lying}_$mouth".replace("idle_", "")
-        else -> lying
-    }.let { if (skin.has(it)) it else lying } else when {
+    val name = when {
         listenBlink -> "idle_blink_closed"
         io.github.kurtking514_byte.capricorn.capri.Talk.listening -> "neutral"                 // 6.2: stares straight at you, no blinking
         dozing && !speaking -> "idle_blink_closed"
@@ -519,8 +508,7 @@ fun CapriSpriteFigure(
             // neutral, which is the closed mouth / open eyes).
             val prev = shownName
             val snap = BLINK + TALK
-            if ((name in snap && prev in snap + "neutral") || (prev in snap && name in snap + "neutral") ||
-                name.startsWith("lie_") || prev.startsWith("lie_")) {     // 10.8: her hop glitch covers lying down / getting up
+            if ((name in snap && prev in snap + "neutral") || (prev in snap && name in snap + "neutral")) {
                 shownName = name
                 fromName = null
                 glitching = false
@@ -541,7 +529,7 @@ fun CapriSpriteFigure(
 
     // Tell the home screen where her head is, so the speech bubble can sit on top of it.
     // Blink and mouth frames don't move her head, so they're ignored here.
-    val poseForHead = if (shownName in QUICK || shownName.startsWith("lie_")) "neutral" else shownName
+    val poseForHead = if (shownName in QUICK) "neutral" else shownName
     LaunchedEffect(poseForHead, canvas, topInset) {
         val bitmap = skin.bitmap(poseForHead) ?: return@LaunchedEffect
         if (canvas.height == 0) return@LaunchedEffect

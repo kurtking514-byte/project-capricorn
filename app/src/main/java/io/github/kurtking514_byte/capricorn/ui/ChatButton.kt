@@ -67,12 +67,10 @@ internal const val CHAT_MORPH_MS = 550
 internal const val HOP_OUT_MS = 140L
 internal const val HOP_IN_MS = 160L
 internal const val HOP_MS = HOP_OUT_MS + HOP_IN_MS
-/** While typing she stands small at the top left (preview: scale .44 from the top-left corner). */
+/** While typing she stands small on top of the type box (scale .44). */
 internal const val SMALL_SCALE = 0.44f
-/** 10.8: lying on the type box, her length is this much of the screen width (preview: .68). */
-internal const val LIE_WIDTH = 0.68f
-/** 10.8: how tall she is lying down, hair top to the box, as a part of her frame (her lie frames: .45 to .93 since her head sits low on a short neck). */
-internal const val LIE_TOP = 0.48f
+/** While typing she stands this far left of the middle (part of the screen width), her bubble on her right. */
+internal const val SMALL_X = 0.25f
 /** 10.8: the resting "Talk to Capri" pill (preview: 200 x 48). */
 private val PILL_W = 200.dp
 private val PILL_H = 48.dp
