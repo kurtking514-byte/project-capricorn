@@ -1,5 +1,16 @@
 package io.github.kurtking514_byte.capricorn.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.withFrameMillis
 import io.github.kurtking514_byte.capricorn.capri.ContactNumber
 import io.github.kurtking514_byte.capricorn.capri.Contacts
 import io.github.kurtking514_byte.capricorn.capri.SettingPage
@@ -158,18 +169,70 @@ fun HomeScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val typing = WindowInsets.isImeVisible
     var query by remember { mutableStateOf("") }
+    // 10.4: the chat button grows into the type box; Capri hops small to the top while it's open
+    val focusManager = LocalFocusManager.current
+    val scope = rememberCoroutineScope()
+    var chatOpen by remember { mutableStateOf(false) }
+    var small by remember { mutableStateOf(false) }                 // where she's drawn right now
+    var hopAt by remember { mutableLongStateOf(0L) }
+    var hopK by remember { mutableLongStateOf(Long.MAX_VALUE) }     // ms into the hop glitch
+    val morph = remember { Animatable(0f) }                          // 0 = round button, 1 = type box
+    val talkingNow = io.github.kurtking514_byte.capricorn.capri.Talk.live
+    val expanded = chatOpen || talkingNow                            // 6.2: words show in the box while you talk
+    val chatFocusEarly = remember { FocusRequester() }
     // 5.4: the focus length row under the clock (hides by itself after 8 s)
     var focusLengths by remember { mutableStateOf(false) }
     LaunchedEffect(focusLengths) { if (focusLengths) { delay(8_000); focusLengths = false } }
     // 3.2: long-press on her puts the cursor in the chatbox and brings up the keyboard
-    val chatFocus = remember { FocusRequester() }
+    val chatFocus = chatFocusEarly
+    fun openChat() {
+        if (chatOpen) return
+        chatOpen = true
+        scope.launch {                                   // like the preview: the keyboard follows the grow
+            delay(200)
+            runCatching { chatFocus.requestFocus() }
+            keyboard?.show()
+        }
+    }
+    fun closeChat() {
+        if (!chatOpen) return
+        chatOpen = false
+        query = ""                                       // results go with it
+        focusManager.clearFocus()
+        keyboard?.hide()
+    }
+    LaunchedEffect(expanded) { morph.animateTo(if (expanded) 1f else 0f, tween(CHAT_MORPH_MS, easing = CALM_EASE)) }
+    LaunchedEffect(chatOpen) {                           // her hop: out where she is, in at the other spot
+        if (small == chatOpen) return@LaunchedEffect
+        hopAt = android.os.SystemClock.uptimeMillis()
+        hopK = 0L
+        delay(HOP_OUT_MS)
+        small = chatOpen
+    }
+    LaunchedEffect(hopAt) {
+        if (hopAt == 0L) return@LaunchedEffect
+        do { withFrameMillis { }; hopK = android.os.SystemClock.uptimeMillis() - hopAt } while (hopK < HOP_MS)
+        hopK = Long.MAX_VALUE
+    }
+    // the keyboard went down (Back): the box goes too
+    var imeSeen by remember { mutableStateOf(false) }
+    LaunchedEffect(typing, chatOpen) {
+        if (!chatOpen) imeSeen = false else if (typing) imeSeen = true else if (imeSeen) closeChat()
+    }
+    // back home from an app: closed, she's in her spot, no glitch
+    LaunchedEffect(resumeTick) {
+        if (!chatOpen && !small) return@LaunchedEffect
+        small = false; hopK = Long.MAX_VALUE
+        chatOpen = false
+        query = ""
+        morph.snapTo(0f)
+        focusManager.clearFocus()
+    }
+    BackHandler(enabled = chatOpen) { closeChat() }
     val pokeOrListen: (Boolean) -> Unit = { held ->
         if (held && Gestures.talk) onTalk()             // 6.2: push-to-talk
         else {
-            if (held) {
-                chatFocus.requestFocus()
-                keyboard?.show()
-            }
+            if (held) openChat()                         // 10.4: holding her opens the type box
             onPoke(held)
         }
     }
@@ -264,10 +327,9 @@ fun HomeScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .imePadding()
                 .padding(horizontal = 16.dp),
         ) {
-            if (!typing) {
+            run {                                       // 10.4: stays in place (fades) while the type box is open
                 Spacer(Modifier.height(14.dp))
                 Clock(
                     resumeTick,
@@ -276,7 +338,8 @@ fun HomeScreen(
                     modifier = Modifier
                         .bootSlot(BootDock.CLOCK)                   // 4.6d: struck with the chatbox and apps
                         .graphicsLayer {
-                            alpha = if (BootDock.active || BootDock.CLOCK in BootDock.struck) 1f else enter.value.coerceIn(0f, 1f)
+                            alpha = (if (BootDock.active || BootDock.CLOCK in BootDock.struck) 1f else enter.value.coerceIn(0f, 1f)) *
+                                (1f - morph.value.coerceIn(0f, 1f))
                         },
                 )
                 if (focusLengths) FocusLengths(
@@ -304,148 +367,148 @@ fun HomeScreen(
                 onBubbleTap = onBubbleTap,
                 onOpenNotif = onOpenNotif,
                 onMusic = onMusic,
+                small = small,
+                hopK = { hopK },
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
             )
 
-            if (suggestions.isNotEmpty() || contactHits.isNotEmpty() || settingHits.isNotEmpty()) {
-                fun done() { query = ""; keyboard?.hide() }
-                if (labeled && suggestions.isNotEmpty()) SearchLabel("APPS")
-                if (suggestions.isNotEmpty()) Row(
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 6.dp),
-                ) {
-                    suggestions.forEach { app ->
-                        AppItem(
-                            app = app,
-                            inDock = app.key in dockKeys,
-                            showLabel = true,
-                            onLaunch = { done(); onLaunch(it) },
-                            onToggleDock = onToggleDock,
-                            onAppInfo = onAppInfo,
-                            modifier = Modifier.weight(1f),
-                            draggable = true,
-                        )
-                    }
-                }
-                if (contactHits.isNotEmpty()) {
-                    if (labeled) SearchLabel("CONTACTS")
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                        contactHits.forEach { c -> SearchChip(c.name, c.type, Modifier.weight(1f)) { done(); onPickContact(c) } }
-                        repeat(3 - contactHits.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
-                if (settingHits.isNotEmpty()) {
-                    if (labeled) SearchLabel("SETTINGS")
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                        settingHits.forEach { pg -> SearchChip(pg.title, if (pg.isCapri) "CAPRI" else "SETTINGS", Modifier.weight(1f)) { done(); onOpenSetting(pg) } }
-                        repeat(3 - settingHits.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
-            } else if (contactPick != null) {
-                // 3.13: "Call who?": up to 4 matching numbers; tap one = dialer with it typed in
-                Text(
-                    "CALL WHO?", color = CapriColors.Acid,
-                    style = MaterialTheme.typography.labelSmall, letterSpacing = 1.5.sp,
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp),
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                ) {
-                    contactPick.forEach { c ->
-                        Column(
-                            Modifier.weight(1f).background(androidx.compose.ui.graphics.Color.Black)
-                                .border(1.5.dp, GLITCH_CRIMSON).clickable { onPickContact(c) }
-                                .padding(horizontal = 6.dp, vertical = 8.dp),
-                        ) {
-                            Text(c.name, color = CapriColors.Text, fontSize = 13.sp, fontFamily = FAN_FONT, maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                            Text(c.type, color = CapriColors.Dim, fontSize = 10.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, maxLines = 1)
-                        }
-                    }
-                }
-            } else if (letterPick != null) {
-                // 3.5: "Pick one": up to 4 apps that start with the letter you drew, most used first
-                Text(
-                    "STARTS WITH ${letterPick.first}", color = CapriColors.Acid,
-                    style = MaterialTheme.typography.labelSmall, letterSpacing = 1.5.sp,
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp),
-                )
-                Row(
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    letterPick.second.forEach { app ->
-                        AppItem(
-                            app = app,
-                            inDock = app.key in dockKeys,
-                            showLabel = true,
-                            onLaunch = onPickLetterApp,
-                            onToggleDock = onToggleDock,
-                            onAppInfo = onAppInfo,
-                            modifier = Modifier.weight(1f),
-                            draggable = true,
-                        )
-                    }
-                }
-            } else if (nowApps.isNotEmpty() && !typing) {
-                NowRow(
-                    nowApps, dockKeys, onLaunch, onToggleDock, onAppInfo,
-                    Modifier.graphicsLayer { alpha = if (BootDock.active) 0f else enter.value.coerceIn(0f, 1f) },
-                )
-            }
+            Spacer(Modifier.height(92.dp))                // 10.4: room for the chat button under her feet
+            // 10.4: the dock is hidden (code kept: Dock); pinned apps stay saved for the app pages (10.5)
+        }
 
-            val talking = io.github.kurtking514_byte.capricorn.capri.Talk.live                // 6.2: your words type themselves in while you hold her
-            OutlinedTextField(
-                value = if (talking) io.github.kurtking514_byte.capricorn.capri.Talk.words else query,
-                onValueChange = { if (!talking) query = it },
-                readOnly = talking,
-                singleLine = true,
-                visualTransformation = if (talking && wordGlitch) LastWordGlitch else VisualTransformation.None,
-                placeholder = { Text(if (talking) "…" else "what do you want to do?", color = CapriColors.Dim) },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { submit() }),
-                shape = CutCornerShape(topStart = 10.dp, bottomEnd = 10.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = CapriColors.Acid,
-                    unfocusedBorderColor = if (talking) CapriColors.Pink else CapriColors.Cyan,
-                    cursorColor = CapriColors.Acid,
-                    focusedTextColor = CapriColors.Text,
-                    unfocusedTextColor = CapriColors.Text,
-                    focusedContainerColor = CapriColors.Panel.copy(alpha = Panels.alpha),      // 4.6b
-                    unfocusedContainerColor = CapriColors.Panel.copy(alpha = Panels.alpha),
-                ),
+        // 10.4: tap anywhere outside the type box = close it
+        if (chatOpen) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { closeChat() } })
+
+        // 10.4: the chat button / type box at the bottom middle, search results and picks above it
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            val full = maxWidth
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .focusRequester(chatFocus)
-                    .onFocusChanged { if (it.isFocused) onChatFocus() }
-                    .bootSlot(BootDock.CHAT)                // boot lightning reveals the chatbox
-                    .graphicsLayer {
-                        // struck in the boot: already in place; otherwise it slides in
-                        val struck = BootDock.CHAT in BootDock.struck
-                        translationY = if (struck || BootDock.active) 0f else 90.dp.toPx() * (1f - enter.value)
-                        alpha = if (struck || BootDock.active) 1f else enter.value.coerceIn(0f, 1f)
-                    },
-            )
-
-            if (!typing) {
-                Spacer(Modifier.height(10.dp))
-                Box(
-                    Modifier.graphicsLayer {
-                        // 4.6d: during the boot the dock frame appears when lightning hits its slots
-                        val struck = BootDock.struck.keys.any { it < BootDock.CHAT }
-                        translationY = if (struck || BootDock.active) 0f else 140.dp.toPx() * (1f - enter.value)
-                        alpha = if (BootDock.active) (if (struck) 1f else 0f) else if (struck) 1f else enter.value.coerceIn(0f, 1f)
+                    .padding(bottom = androidx.compose.ui.unit.lerp(28.dp, 10.dp, morph.value.coerceIn(0f, 1f))),
+            ) {
+                if (suggestions.isNotEmpty() || contactHits.isNotEmpty() || settingHits.isNotEmpty()) {
+                    fun done() { query = ""; closeChat() }
+                    if (labeled && suggestions.isNotEmpty()) SearchLabel("APPS")
+                    if (suggestions.isNotEmpty()) Row(
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp),
+                    ) {
+                        suggestions.forEach { app ->
+                            AppItem(
+                                app = app,
+                                inDock = app.key in dockKeys,
+                                showLabel = true,
+                                onLaunch = { done(); onLaunch(it) },
+                                onToggleDock = onToggleDock,
+                                onAppInfo = onAppInfo,
+                                modifier = Modifier.weight(1f),
+                                draggable = false,                          // 10.4: she's small up top while you type
+                            )
+                        }
                     }
-                ) {
-                    Dock(dockApps, onLaunch, onToggleDock, onAppInfo, onEmptySlot = openDrawer)
+                    if (contactHits.isNotEmpty()) {
+                        if (labeled) SearchLabel("CONTACTS")
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                            contactHits.forEach { c -> SearchChip(c.name, c.type, Modifier.weight(1f)) { done(); onPickContact(c) } }
+                            repeat(3 - contactHits.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                    if (settingHits.isNotEmpty()) {
+                        if (labeled) SearchLabel("SETTINGS")
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                            settingHits.forEach { pg -> SearchChip(pg.title, if (pg.isCapri) "CAPRI" else "SETTINGS", Modifier.weight(1f)) { done(); onOpenSetting(pg) } }
+                            repeat(3 - settingHits.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                } else if (contactPick != null) {
+                    // 3.13: "Call who?": up to 4 matching numbers; tap one = dialer with it typed in
+                    Text(
+                        "CALL WHO?", color = CapriColors.Acid,
+                        style = MaterialTheme.typography.labelSmall, letterSpacing = 1.5.sp,
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp),
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    ) {
+                        contactPick.forEach { c ->
+                            Column(
+                                Modifier.weight(1f).background(androidx.compose.ui.graphics.Color.Black)
+                                    .border(1.5.dp, GLITCH_CRIMSON).clickable { onPickContact(c) }
+                                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                            ) {
+                                Text(c.name, color = CapriColors.Text, fontSize = 13.sp, fontFamily = FAN_FONT, maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                Text(c.type, color = CapriColors.Dim, fontSize = 10.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, maxLines = 1)
+                            }
+                        }
+                    }
+                } else if (letterPick != null) {
+                    // 3.5: "Pick one": up to 4 apps that start with the letter you drew, most used first
+                    Text(
+                        "STARTS WITH ${letterPick.first}", color = CapriColors.Acid,
+                        style = MaterialTheme.typography.labelSmall, letterSpacing = 1.5.sp,
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp),
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        letterPick.second.forEach { app ->
+                            AppItem(
+                                app = app,
+                                inDock = app.key in dockKeys,
+                                showLabel = true,
+                                onLaunch = onPickLetterApp,
+                                onToggleDock = onToggleDock,
+                                onAppInfo = onAppInfo,
+                                modifier = Modifier.weight(1f),
+                                draggable = true,
+                            )
+                        }
+                    }
+                } else if (nowApps.isNotEmpty() && chatOpen && query.isEmpty()) {   // 10.4: NOW lives in the open box
+                    NowRow(
+                        nowApps, dockKeys, onLaunch, onToggleDock, onAppInfo,
+                        Modifier.graphicsLayer { alpha = ((morph.value - 0.3f) / 0.7f).coerceIn(0f, 1f) },
+                    )
                 }
+                Spacer(Modifier.height(10.dp))
+                val talking = talkingNow
+                ChatBox(
+                    m = morph.value.coerceIn(0f, 1f),
+                    fullWidth = full,
+                    value = if (talking) io.github.kurtking514_byte.capricorn.capri.Talk.words else query,
+                    onValueChange = { if (!talking) query = it },
+                    readOnly = talking,
+                    placeholder = if (talking) "…" else "Say something to Capri",
+                    transformation = if (talking && wordGlitch) LastWordGlitch else VisualTransformation.None,
+                    focus = chatFocus,
+                    onFocused = onChatFocus,
+                    onOpen = ::openChat,
+                    onSend = ::submit,
+                    modifier = Modifier
+                        .bootSlot(BootDock.CHAT)                // boot lightning reveals the chat button
+                        .graphicsLayer {
+                            // struck in the boot: already in place; otherwise it slides in
+                            val struck = BootDock.CHAT in BootDock.struck
+                            translationY = if (struck || BootDock.active) 0f else 90.dp.toPx() * (1f - enter.value)
+                            alpha = if (struck || BootDock.active) 1f else enter.value.coerceIn(0f, 1f)
+                        },
+                )
             }
-            Spacer(Modifier.height(10.dp))
         }
 
         // 3.3: the app you drag, the app she holds + her options menu, the pin lightning
@@ -669,9 +732,12 @@ private fun CapriStage(
     onBubbleTap: () -> Unit = {},
     onOpenNotif: (NotifCards.Card) -> Unit = {},
     onMusic: (MusicTap) -> Unit = {},
+    small: Boolean = false,                         // 10.4: she stands small at the top left while you type
+    hopK: () -> Long = { Long.MAX_VALUE },          // 10.4: ms into her hop glitch
     modifier: Modifier = Modifier,
 ) {
     val poke by rememberUpdatedState(onPoke)
+    val cards by animateFloatAsState(if (small) 0f else 1f, tween(200), label = "cards")   // cards step aside while typing
     val density = LocalDensity.current
     val gap = with(density) { 8.dp.toPx() }
     var bubbleHeight by remember { mutableIntStateOf(0) }
@@ -689,7 +755,15 @@ private fun CapriStage(
                 onPoke = onPoke,
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer { alpha = enter() },
+                    .graphicsLayer {
+                        alpha = enter()
+                        if (small) {                         // 10.4: small, top left (the preview's .44)
+                            transformOrigin = TransformOrigin(0f, 0f)
+                            scaleX = SMALL_SCALE; scaleY = SMALL_SCALE
+                            translationX = 4.dp.toPx()
+                        }
+                    }
+                    .hopGlitch(hopK),
             )
         }
 
@@ -699,18 +773,18 @@ private fun CapriStage(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxWidth(0.42f)
-                .graphicsLayer { alpha = enter() },
+                .graphicsLayer { alpha = enter() * cards },
         )
 
         // 5.6: the music card in her left hand (left side of the screen); gone while she's away
-        if (!CapriAway.away) MusicCard(
+        if (!CapriAway.away && cards > 0f) MusicCard(
             onPlayPause = { onMusic(MusicTap.PLAY_PAUSE) },
             onNext = { onMusic(MusicTap.NEXT) },
             onPrevious = { onMusic(MusicTap.PREVIOUS) },
             modifier = Modifier
                 .align(androidx.compose.ui.BiasAlignment(-1f, 0.25f))
                 .fillMaxWidth(0.42f)
-                .graphicsLayer { alpha = enter() },
+                .graphicsLayer { alpha = enter() * cards },
         )
 
         val bubbleY by animateFloatAsState(
@@ -722,13 +796,20 @@ private fun CapriStage(
             text = text,
             tap = bubbleTap,
             onTap = onBubbleTap,
+            tail = !small,
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth(0.92f)
-                .onSizeChanged { bubbleHeight = it.height }
+                .align(if (small) Alignment.TopEnd else Alignment.TopCenter)
+                .fillMaxWidth(if (small) 0.56f else 0.92f)           // 10.4: beside her small figure
+                .onSizeChanged { if (!small) bubbleHeight = it.height }
                 .graphicsLayer {
-                    translationY = bubbleY + 14.dp.toPx() * (1f - pop())
-                    alpha = if (CapriAway.away) 0f else enter()          // 3.4: clean home while she's away
+                    translationY = (if (small) headTop * SMALL_SCALE else bubbleY) + 14.dp.toPx() * (1f - pop())
+                    val k = hopK()                                   // 10.4: fades out and back in with her hop
+                    val hop = when {
+                        k < HOP_OUT_MS -> 1f - k / HOP_OUT_MS.toFloat()
+                        k < HOP_MS -> (k - HOP_OUT_MS) / HOP_IN_MS.toFloat()
+                        else -> 1f
+                    }
+                    alpha = (if (CapriAway.away) 0f else enter()) * hop  // 3.4: clean home while she's away
                     scaleX = 0.94f + 0.06f * pop()
                     scaleY = 0.94f + 0.06f * pop()
                 },
@@ -738,7 +819,7 @@ private fun CapriStage(
 
 /** What Capri is saying: a flat cut-corner bubble with a small tail pointing down at her. */
 @Composable
-private fun SpeechBubble(text: String, modifier: Modifier = Modifier, tap: Boolean = false, onTap: () -> Unit = {}) {
+private fun SpeechBubble(text: String, modifier: Modifier = Modifier, tap: Boolean = false, onTap: () -> Unit = {}, tail: Boolean = true) {
     val shape = CutCornerShape(topEnd = 12.dp, bottomStart = 12.dp)
     val edge = if (tap) CapriColors.Acid else Psyche.accent       // 5.1: yellow edge = tap me
     Column(
@@ -746,6 +827,7 @@ private fun SpeechBubble(text: String, modifier: Modifier = Modifier, tap: Boole
             .padding(bottom = 9.dp)
             .then(if (tap) Modifier.clickable(onClick = onTap) else Modifier)
             .drawBehind {
+                if (!tail) return@drawBehind
                 // tail
                 val cx = size.width / 2f
                 val half = 9.dp.toPx()

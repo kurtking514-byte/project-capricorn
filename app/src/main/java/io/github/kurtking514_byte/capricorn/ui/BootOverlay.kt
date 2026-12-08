@@ -176,7 +176,7 @@ private fun hasDock() = BootDock.slots.keys.any { it < MAX_DOCK }
 /** Strike order: the clock and chatbox, then the pinned apps (or the placeholder tiles if none are pinned). All at once. */
 private fun strikeOrder(plan: BootPlan): List<Int> {
     val top = listOf(BootDock.CLOCK, BootDock.CHAT).filter { it in BootDock.slots }
-    val dock = if (hasDock()) plan.order.filter { it in BootDock.slots } else plan.order.filter { it < PLACEHOLDERS }
+    val dock = if (hasDock()) plan.order.filter { it in BootDock.slots } else emptyList()   // 10.4: no dock = no tiles
     return top + dock
 }
 
