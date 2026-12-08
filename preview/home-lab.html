@@ -41,12 +41,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .app:active{transform:scale(.92)}
 .ic{width:60px;height:60px;border-radius:15px;display:grid;place-items:center;font-size:26px;font-weight:500;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
 .app span{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.35)}
-.dots{position:absolute;left:0;right:0;bottom:114px;display:flex;justify-content:center;gap:8px;transition:opacity calc(.3s*var(--slow)) ease}
+.dots{position:absolute;left:0;right:0;bottom:104px;display:flex;justify-content:center;gap:8px;transition:opacity calc(.3s*var(--slow)) ease}
 .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.38);transition:background .3s}
 .dots i.on{background:#fff}
 .glass{background:rgba(255,255,255,.17);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);border:1px solid rgba(255,255,255,.2)}
-.dock{position:absolute;left:14px;right:14px;bottom:14px;height:88px;border-radius:34px;display:flex;justify-content:space-around;align-items:center;padding:0 10px;transition:transform calc(.5s*var(--slow)) var(--ease),opacity calc(.3s*var(--slow)) ease}
-.dock .app span{display:none}
 .slot{width:60px;height:60px}
 .shade{position:absolute;inset:0;display:none}
 .typing .shade{display:block}
@@ -54,7 +52,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .typing .capri{transform:translate(-92px,-384px) scale(.44)}
 .typing .bubble{left:262px;bottom:600px}
 .typing .dots{opacity:0}
-.typing .dock{transform:translateY(130px);opacity:0}
 .tb{position:absolute;left:165px;bottom:28px;width:60px;height:60px;border-radius:30px;border:1.5px solid var(--acc);background:rgba(30,10,24,.35);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);overflow:hidden;cursor:pointer;z-index:6;transition:left calc(.55s*var(--slow)) var(--ease),bottom calc(.55s*var(--slow)) var(--ease),width calc(.55s*var(--slow)) var(--ease),height calc(.55s*var(--slow)) var(--ease),border-radius calc(.55s*var(--slow)) var(--ease),background calc(.4s*var(--slow)) ease}
 .tb .mark{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;transition:opacity calc(.25s*var(--slow)) ease}
 .tb .row{position:absolute;inset:0;display:flex;align-items:center;gap:8px;padding:0 6px 0 18px;opacity:0;pointer-events:none;transition:opacity calc(.3s*var(--slow)) ease}
@@ -105,7 +102,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
         </section>
       </div>
       <div class="dots" id="dots"></div>
-      <div class="dock glass" id="dock"></div>
       <div class="shade" id="shade"></div>
       <div class="kb" id="kb"></div>
       <div class="tb" id="tb" role="button" aria-label="Talk to Capri">
@@ -173,8 +169,6 @@ const hue=n=>{let x=0;for(const c of n)x=(x*31+c.charCodeAt(0))%360;return x};
 const icon=n=>{const h=hue(n);return `<div class="app" data-n="${n}"><div class="ic" style="background:linear-gradient(160deg,hsl(${h} 70% 62%),hsl(${(h+24)%360} 72% 44%))">${n[0]}</div><span>${n}</span></div>`};
 const PER=24,pages=Math.ceil(NAMES.length/PER);
 for(let p=0;p<pages;p++){const sec=document.createElement('section');sec.className='page';sec.innerHTML=`<div class="grid">${NAMES.slice(p*PER,p*PER+PER).map(icon).join('')}</div>`;track.appendChild(sec)}
-const DOCK=['Phone','Messages','Camera','Browser'];
-document.getElementById('dock').innerHTML=icon(DOCK[0])+icon(DOCK[1])+'<div class="slot"></div>'+icon(DOCK[2])+icon(DOCK[3]);
 const total=pages+1,dots=document.getElementById('dots');
 dots.innerHTML=Array.from({length:total},()=>'<i></i>').join('');
 
