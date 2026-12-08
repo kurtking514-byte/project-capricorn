@@ -247,7 +247,15 @@ private fun AppTile(
                     onClick = { onLaunch(app, bounds) },
                 ),
         ) {
-            Image(
+            val glyph = app.glyph
+            if (glyph != null) Image(                     // 10.7: one-colour symbol on a clear glass tile
+                bitmap = glyph, contentDescription = app.label,
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .glass(RoundedCornerShape(14.dp))
+                    .onGloballyPositioned { bounds = it.boundsInRoot() },
+            ) else Image(
                 bitmap = app.icon, contentDescription = app.label,
                 modifier = Modifier
                     .size(56.dp)

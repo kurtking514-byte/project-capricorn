@@ -35,7 +35,7 @@ class CapriBrain(private val context: Context) {
      * 3.9d/e, 3.12: a job for MainActivity hidden in the last reply ("gestures" = settings screen) ("classes" = week grid, "askLocation" =
      * ask for rough location, "fetchWeather" = fetch and report). Returned once; she then wears a smirk.
      */
-    fun consumeRequest(): String? = mood.takeIf { it in setOf("classes", "askLocation", "fetchWeather", "gestures", "askContacts", "pickContact", "setup", "focus", "focusOff", "focusApps", "widgets", "backup", "restore", "voice", "wakeOn", "wakeOff", "brain") }?.also { mood = "smirk" }
+    fun consumeRequest(): String? = mood.takeIf { it in setOf("classes", "askLocation", "fetchWeather", "gestures", "askContacts", "pickContact", "setup", "focus", "focusOff", "focusApps", "widgets", "backup", "restore", "wallpaper", "wallpaperOff", "voice", "wakeOn", "wakeOff", "brain") }?.also { mood = "smirk" }
 
     /** 3.9e: what she says about the weather. */
     fun weatherLine(w: Weather.Info): String {
@@ -312,6 +312,13 @@ class CapriBrain(private val context: Context) {
     }.also { mood = "annoyed" }
     fun voiceLater(): String = pick("Later, then. Find some Wi-Fi.", "Saving your data. How responsible.").also { mood = "shrug" }
     fun voiceKeepGoing(): String = "I'll keep going. I'll tell you when I can hear.".also { mood = "smirk" }
+
+    // 10.7: home photo
+    fun wallpaperSet(): String = pick("Ooh, pretty! Everything matches now.", "New view! I look great on it, obviously.", "Glass on, colours matched. Fancy, buddy!").also { mood = "smug" }
+    fun wallpaperFailed(): String = pick("Hmm, couldn't open that one. Try another?", "That picture won't load. Pick a different one!").also { mood = "shrug" }
+    fun wallpaperNever(): String = pick("Keeping the old view? Fine by me.", "No new photo? Okay!").also { mood = "shrug" }
+    fun wallpaperOff(had: Boolean): String = (if (had) pick("Back to your phone's wallpaper!", "Photo gone. Your own wallpaper's back.")
+        else "You're already on your phone's wallpaper, buddy.").also { mood = "smirk" }
 
     // 5.7: backup / restore
     fun backupAsk(): String = pick("Backup? Pick a spot. Somewhere safe.", "Where do I go? Choose wisely.").also { mood = "smirk" }
@@ -719,8 +726,11 @@ class CapriBrain(private val context: Context) {
             return done(pick("Setup. Tap what you want me to do.", "Permissions time. Make it quick."), "setup")
         }
 
-        // 4.6c: Android's own wallpaper picker (the wallpaper shows behind her since 4.6a)
-        if (Regex("^(change |set |new |pick a |my )?(wallpaper|background)$").matches(t)) {
+        // 10.7: a photo for home (Android's photo picker, handled by MainActivity.say); the glass blurs it.
+        // "phone wallpaper" = back to the phone's own wallpaper; "wallpaper settings" = Android's picker (4.6c)
+        if (Regex("^(change |set |new |pick a |my |home )?(wallpaper|background|home photo)$").matches(t)) return done("", "wallpaper")
+        if (t in setOf("phone wallpaper", "wallpaper off", "no photo", "remove wallpaper", "default wallpaper", "background off")) return done("", "wallpaperOff")
+        if (t in setOf("wallpaper settings", "system wallpaper", "lock screen wallpaper")) {
             return if (start(Intent(Intent.ACTION_SET_WALLPAPER))) done(pick(
                 "Pick something nice. I have to stand on it.",
                 "New backdrop? Make it worthy of me.",
@@ -875,7 +885,7 @@ class CapriBrain(private val context: Context) {
             ), "sass")
         }
         if (Regex("\\b(help|what can you do)\\b").containsMatchIn(t)) {
-            return done("Say an app's name and I open it. Also: alarm 7:30, timer 10 min, photo, flashlight, screenshot, lock, apps, notifs, call mom, pause / next, wifi, bluetooth, silent / vibrate / sound on, power saving / performance, classes, focus 25, weather, gestures, backup / restore, voice, brain, talk on / off (then hold me and speak), wake on / off (then say \"Hey Capri\"). Drag an app onto me and I'll handle it. Say \"overlay\" and I follow you into other apps.", "neutral")
+            return done("Say an app's name and I open it. Also: alarm 7:30, timer 10 min, photo, flashlight, screenshot, lock, apps, notifs, call mom, pause / next, wifi, bluetooth, silent / vibrate / sound on, power saving / performance, classes, focus 25, weather, wallpaper (a photo for home), gestures, backup / restore, voice, brain, talk on / off (then hold me and speak), wake on / off (then say \"Hey Capri\"). Drag an app onto me and I'll handle it. Say \"overlay\" and I follow you into other apps.", "neutral")
         }
 
         // apps

@@ -59,6 +59,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -362,6 +363,8 @@ fun HomeScreen(
         onSubmit(text)
     }
 
+    // 10.7: the glass redraws while pages slide / the chat box grows, so its blur stays lined up with the photo
+    CompositionLocalProvider(LocalGlassMotion provides { pageX.value; morph.value }) {
     Box(
         Modifier
             .fillMaxSize()                               // 4.6a: no background, the wallpaper shows through
@@ -632,6 +635,7 @@ fun HomeScreen(
                 }, Color.Black, alpha = dark)
             }
         }
+    }
     }
 }
 

@@ -40,10 +40,11 @@ object SettingsSearch {
         p("Developer options", Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, "developer", "usb debugging"),
         p("NFC", Settings.ACTION_NFC_SETTINGS, "nfc", "tap to pay"),
         p("Default apps", Settings.ACTION_HOME_SETTINGS, "default", "home app", "launcher"),
-        p("Wallpaper", Intent.ACTION_SET_WALLPAPER, "wallpaper", "background"),
+        p("Phone wallpaper", Intent.ACTION_SET_WALLPAPER, "phone wallpaper", "lock screen wallpaper"),
         p("All settings", Settings.ACTION_SETTINGS, "settings"),
         c("Gestures", "gestures", "gestures", "capri settings"),
         c("Capri setup", "setup", "setup", "permissions", "onboarding"),
+        c("Home photo (glass)", "wallpaper", "wallpaper", "background", "home photo", "glass"),   // 10.7
         c("Panels", "panels", "panels", "readability", "home background"),
         c("Week grid", "classes", "classes", "timetable", "schedule", "week"),
         c("Backup", "backup", "backup", "back up", "save settings", "export"),     // 5.7

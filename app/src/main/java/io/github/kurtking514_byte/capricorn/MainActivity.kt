@@ -1,6 +1,9 @@
 package io.github.kurtking514_byte.capricorn
 
 import io.github.kurtking514_byte.capricorn.ui.AppPages
+import io.github.kurtking514_byte.capricorn.ui.Backdrop
+import io.github.kurtking514_byte.capricorn.ui.BackdropImage
+import androidx.activity.result.PickVisualMediaRequest
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -158,6 +161,12 @@ class MainActivity : ComponentActivity() {
             "brain" -> { brain.consumeActed(); startBrain(fromSetup = false); return }   // 7.1
             "wakeOff" -> { brain.consumeActed(); setWake(false); return }
             "restore" -> { brain.consumeActed(); startRestore(); return }
+            "wallpaper" -> { brain.consumeActed(); pickPhoto(); return }                // 10.7
+            "wallpaperOff" -> {
+                val had = Backdrop.hasPhoto
+                if (had) Backdrop.clear(this)
+                say(brain.wallpaperOff(had)); return
+            }
             "focus", "focusOff", "focusApps" -> {                                          // 5.4
                 brain.consumeActed()
                 when (req) {
@@ -494,6 +503,18 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Chat "backup": her line, then Android's own save screen (you pick where). */
+    // 10.7: a photo for home, from Android's photo picker (no permission); the glass blurs it
+    private val photoPick = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) { say(brain.wallpaperNever()); return@registerForActivityResult }
+        lifecycleScope.launch { say(if (Backdrop.setPhoto(this@MainActivity, uri)) brain.wallpaperSet() else brain.wallpaperFailed()) }
+    }
+
+    private fun pickPhoto() {
+        try {
+            photoPick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        } catch (e: Exception) { say(brain.wallpaperFailed()) }
+    }
+
     private fun startBackup() {
         say(brain.backupAsk())
         try { saveBackup.launch(Backup.fileName()) } catch (e: Exception) { say(brain.backupFailed()) }
@@ -646,6 +667,7 @@ class MainActivity : ComponentActivity() {
         Gestures.init(this)                        // 3.12: which gestures are on
         io.github.kurtking514_byte.capricorn.ui.Panels.init(this)   // 4.6b: panel strength
         io.github.kurtking514_byte.capricorn.ui.Effects.init(this)  // 10.3: show effects on / off (calm)
+        lifecycleScope.launch { Backdrop.init(this@MainActivity) }   // 10.7: home photo + the wallpaper's colour
         CapriRingtone.check(this)                  // 9.6: is her ringtone the call ringtone?
         BatteryTracker.start(this)                 // 3.9b: learns the real drain for the battery estimate
         // Capri is always dark, so keep status/nav bar icons light even if the phone is in light mode.
@@ -702,6 +724,7 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(wakeOk, resumeTick, VoiceModel.state) { Talk.waitForName(this@MainActivity, wakeOk) }
 
                 Box(Modifier.fillMaxSize()) {
+                    BackdropImage(Modifier.fillMaxSize())        // 10.7: the picked photo (none = the phone's wallpaper shows)
                     // 5.5: home and the widget page swap with a glitch; home stays composed (hidden) while the page shows
                     val homeLayer = pageLayer(isPage = false)
                     Box(homeLayer ?: Modifier.graphicsLayer { alpha = 0f }) {

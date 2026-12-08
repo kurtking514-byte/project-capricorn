@@ -23,7 +23,15 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .box{width:100%;display:flex;justify-content:center}
 .fit{position:relative}
 .phone{position:absolute;left:10px;top:10px;width:390px;height:844px;border-radius:54px;overflow:hidden;transform-origin:0 0;box-shadow:0 0 0 10px #111,0 0 0 11px #333;user-select:none;-webkit-user-select:none;touch-action:none;font-family:Inter,system-ui,sans-serif;color:#fff}
-.wall{position:absolute;inset:0;background:radial-gradient(120% 55% at 50% 0%,#2a1a3e 0,rgba(42,26,62,.35) 45%,transparent 75%),#0b0a0f}
+.wall{position:absolute;inset:0;background:var(--wall);transition:background .6s}
+/* 10.7: everything takes one colour from the wallpaper (Android reads it for us: getWallpaperColors) */
+.phone{--tint:#8a63d2;--wall:#5b3fb0;--blur:blur(24px) saturate(180%) brightness(1.06);
+  --t-glass:color-mix(in srgb,var(--tint) 14%,rgba(255,255,255,.16));--t-icon:color-mix(in srgb,var(--tint) 16%,rgba(255,255,255,.22));
+  --t-kb:color-mix(in srgb,var(--tint) 12%,rgba(255,255,255,.2));--t-light:color-mix(in srgb,var(--tint) 22%,#fff);--t-strong:color-mix(in srgb,var(--tint) 55%,#fff);
+  --rim:inset 1.2px 1.2px 0 rgba(255,255,255,.55),inset -1px -1px 0 rgba(255,255,255,.18),inset 0 0 0 .6px rgba(255,255,255,.16),0 8px 26px rgba(0,0,0,.14);--acc:#fff}
+/* tint only: the phone's own wallpaper can't be blurred without reading it, so the glass is a frost in its colour */
+.phone.flat{--blur:none;--t-glass:color-mix(in srgb,var(--tint) 38%,rgba(255,255,255,.3));--t-icon:color-mix(in srgb,var(--tint) 40%,rgba(255,255,255,.32));--t-kb:color-mix(in srgb,var(--tint) 45%,rgba(240,240,245,.55))}
+.phone .bubble,.phone .tb,.phone .ic,.phone .kb{-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:0;box-shadow:var(--rim);text-shadow:0 1px 3px rgba(0,0,0,.18)}
 .status{position:absolute;left:0;right:0;top:0;height:50px;display:flex;justify-content:space-between;align-items:center;padding:6px 30px 0 34px;font-size:15px;font-weight:600;z-index:5}
 .status svg{display:block}
 .track{position:absolute;inset:0;display:flex;will-change:transform}
@@ -46,17 +54,17 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .bars{position:absolute;inset:-10px -40px;pointer-events:none}
 .bars i{position:absolute;display:block}
 .capri img{position:absolute;left:50%;bottom:-12px;width:390px;height:390px;margin-left:-195px;display:block;pointer-events:none;-webkit-user-drag:none}
-.bubble{position:absolute;left:50%;bottom:574px;max-width:250px;padding:10px 16px;border-radius:20px;font-size:15px;line-height:1.35;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.22);transform:translate(-50%,8px);opacity:0;transition:opacity calc(.35s*var(--slow)) ease,transform calc(.5s*var(--slow)) var(--ease);pointer-events:none;text-align:center;width:max-content}
+.bubble{position:absolute;left:50%;bottom:574px;max-width:250px;padding:10px 16px;border-radius:20px;font-size:15px;line-height:1.35;background:var(--t-glass);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid var(--t-edge);transform:translate(-50%,8px);opacity:0;transition:opacity calc(.35s*var(--slow)) ease,transform calc(.5s*var(--slow)) var(--ease);pointer-events:none;text-align:center;width:max-content}
 .bubble.on{opacity:1;transform:translate(-50%,0)}
 .grid{position:absolute;top:var(--gt,120px);left:28px;right:28px;display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));row-gap:var(--rg,44px)}
 .grid.c3 .ic{width:56px;height:56px;border-radius:14px;font-size:24px}
 .ctl select{font:15px Inter,system-ui,sans-serif;color:var(--ink);background:none;border:0;padding:4px}
 .app{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;cursor:pointer;transition:transform .15s ease}
 .app:active{transform:scale(.92)}
-.ic{width:60px;height:60px;border-radius:15px;display:grid;place-items:center;font-size:26px;font-weight:500;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.ic{width:60px;height:60px;border-radius:15px;display:grid;place-items:center;font-size:26px;font-weight:400;color:#fff;background:var(--t-icon);transition:background .6s,color .6s}
 .app span{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .dots{position:absolute;left:0;right:0;bottom:104px;display:flex;justify-content:center;gap:8px;transition:opacity calc(.3s*var(--slow)) ease}
-.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.38);transition:background .3s}
+.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.4);transition:background .3s}
 .dots i.on{background:#fff}
 .glass{background:rgba(255,255,255,.17);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);border:1px solid rgba(255,255,255,.2)}
 .slot{width:60px;height:60px}
@@ -68,24 +76,24 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .up .capri{transform:translate(-15px,-150px) scale(.68)}   /* small, lying on her side along the top of the type box (lie_side frame) */
 .up .bubble{left:286px;bottom:530px;max-width:186px}
 .typing .dots{opacity:0}
-.tb{position:absolute;left:95px;bottom:34px;width:200px;height:48px;border-radius:24px;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);overflow:hidden;cursor:pointer;z-index:6;transition:left calc(.55s*var(--slow)) var(--ease),bottom calc(.55s*var(--slow)) var(--ease),width calc(.55s*var(--slow)) var(--ease),height calc(.55s*var(--slow)) var(--ease),border-radius calc(.55s*var(--slow)) var(--ease),background calc(.4s*var(--slow)) ease}
+.tb{position:absolute;left:95px;bottom:34px;width:200px;height:48px;border-radius:24px;border:1px solid var(--t-edge);background:var(--t-glass);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);overflow:hidden;cursor:pointer;z-index:6;transition:left calc(.55s*var(--slow)) var(--ease),bottom calc(.55s*var(--slow)) var(--ease),width calc(.55s*var(--slow)) var(--ease),height calc(.55s*var(--slow)) var(--ease),border-radius calc(.55s*var(--slow)) var(--ease),background calc(.4s*var(--slow)) ease}
 .tb .lab{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:9px;font-size:15px;color:rgba(255,255,255,.9);white-space:nowrap;transition:opacity calc(.25s*var(--slow)) ease}
 .tb .lab svg{width:20px;height:20px;flex:none}
 .tb .row{position:absolute;inset:0;display:flex;align-items:center;gap:8px;padding:0 6px 0 18px;opacity:0;pointer-events:none;transition:opacity calc(.3s*var(--slow)) ease}
 .tb input{flex:1;height:100%;border:0;background:none;color:#fff;font:16px Inter,system-ui,sans-serif;outline:none}
 .tb input::placeholder{color:rgba(255,255,255,.6)}
-.tb button{width:38px;height:38px;flex:none;border:0;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;cursor:pointer}
-.typing .tb{left:12px;bottom:298px;width:366px;height:52px;border-radius:26px;background:rgba(255,255,255,.12);cursor:default}
+.tb button{width:38px;height:38px;flex:none;border:0;border-radius:50%;background:var(--acc);color:#111;display:grid;place-items:center;cursor:pointer}
+.typing .tb{left:12px;bottom:298px;width:366px;height:52px;border-radius:26px;background:var(--t-glass);cursor:default}
 .typing .tb .lab{opacity:0}
 .typing .tb .row{opacity:1;pointer-events:auto;transition-delay:calc(.15s*var(--slow))}
-.kb{position:absolute;left:0;right:0;bottom:0;height:288px;padding:10px 4px 30px;background:rgba(30,22,36,.55);-webkit-backdrop-filter:blur(30px) saturate(150%);backdrop-filter:blur(30px) saturate(150%);border-top:1px solid rgba(255,255,255,.12);transform:translateY(100%);transition:transform calc(.55s*var(--slow)) var(--ease);z-index:5;display:flex;flex-direction:column;gap:11px}
+.kb{position:absolute;left:0;right:0;bottom:0;height:288px;padding:10px 4px 30px;background:var(--t-kb);transform:translateY(100%);transition:transform calc(.55s*var(--slow)) var(--ease);z-index:5;display:flex;flex-direction:column;gap:11px}
 .typing .kb{transform:none}
 .kr{display:flex;justify-content:center;gap:6px}
-.kr button{height:44px;flex:0 0 32px;border:0;border-radius:7px;background:rgba(255,255,255,.22);color:#fff;font:20px Inter,system-ui,sans-serif;cursor:pointer;padding:0}
+.kr button{height:44px;flex:0 0 32px;border:0;border-radius:7px;background:rgba(255,255,255,.32);box-shadow:0 1px 0 rgba(0,0,0,.12);color:#fff;font:20px Inter,system-ui,sans-serif;cursor:pointer;padding:0}
 .kr button:active{background:rgba(255,255,255,.4)}
-.kr .w{flex:0 0 48px;font-size:14px;background:rgba(255,255,255,.12)}
+.kr .w{flex:0 0 48px;font-size:14px;background:rgba(255,255,255,.18)}
 .kr .sp{flex:0 0 200px;font-size:14px}
-.kr .go{flex:0 0 88px;font-size:14px;background:var(--acc)}
+.kr .go{flex:0 0 88px;font-size:14px;background:var(--acc);color:#111}
 .zoom{position:absolute;z-index:9;border-radius:15px;display:none;overflow:hidden;transition:left calc(.5s*var(--slow)) var(--ease),top calc(.5s*var(--slow)) var(--ease),width calc(.5s*var(--slow)) var(--ease),height calc(.5s*var(--slow)) var(--ease),border-radius calc(.5s*var(--slow)) var(--ease)}
 .zoom .in{position:absolute;inset:0;background:#f4f2f6;color:#1b1820;display:grid;place-content:center;text-align:center;gap:6px;opacity:0;transition:opacity calc(.3s*var(--slow)) ease}
 .zoom.full .in{opacity:1;transition-delay:calc(.18s*var(--slow))}
@@ -94,6 +102,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .poses{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:560px;width:100%;justify-self:center;margin:0}
 .poses figure{margin:0;background:#0b0a0f;border-radius:14px;padding:6px 6px 8px;text-align:center;color:#ece9f1;font-size:13px}
 .poses img{width:100%;display:block}
+.walls{grid-column:1/-1;justify-self:center;display:flex;align-items:center;gap:10px;font-size:15px}
+.walls button{width:34px;height:34px;border-radius:50%;border:2px solid transparent;background:var(--c);cursor:pointer;padding:0;outline-offset:2px}
+.walls button.on{border-color:var(--ink)}
+.walls button:focus-visible{outline:2px solid var(--ink)}
 .note h1{font-size:32px;line-height:1.05;letter-spacing:-.02em;margin:8px 0 10px;font-weight:600}
 .note p{margin:0 0 14px;color:var(--dim)}
 .note ul{margin:0 0 18px;padding-left:18px}
@@ -108,7 +120,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 </head>
 <body>
 <div class="wrap">
-  <div class="poses"><figure><img src="capri-lie.png" alt="Capri lying on her side, head on the right">1 · head right</figure><figure><img src="capri-knee.png" alt="Capri lying on her side, head on the left, knee up">2 · head left, knee up</figure></div>
+  <div class="walls" role="group" aria-label="Wallpaper"><span>Wallpaper</span><button data-w="bloom" style="--c:#8a63d2" aria-label="Bloom"></button><button data-w="ocean" style="--c:#3d8bd9" aria-label="Ocean"></button><button data-w="sunset" style="--c:#e0874a" aria-label="Sunset"></button><button data-w="meadow" style="--c:#4fae7a" aria-label="Meadow"></button><button data-w="rose" style="--c:#d9668f" aria-label="Rose"></button><button data-w="grey" style="--c:#3a3e45" aria-label="Graphite (dark)"></button></div>
   <div class="box" id="box"><div class="fit" id="fit">
     <div class="phone" id="ph">
       <div class="wall"></div>
@@ -125,15 +137,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
       <div class="kb" id="kb"></div>
       <div class="tb" id="tb" role="button" aria-label="Talk to Capri">
         <div class="lab"><svg viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4.5c-5 0-9 3.2-9 7.3 0 2.3 1.3 4.4 3.3 5.7L6.5 21.5l4.6-2.4c.6.1 1.3.2 1.9.2 5 0 9-3.3 9-7.4S18 4.5 13 4.5z"/></svg><span>Talk to Capri</span></div>
-        <form class="row" id="form"><input id="msg" autocomplete="off" placeholder="Say something to Capri"><button type="submit" aria-label="Send"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15V3M4 8l5-5 5 5"/></svg></button></form>
+        <form class="row" id="form"><input id="msg" autocomplete="off" placeholder="Say something to Capri"><button type="submit" aria-label="Send"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15V3M4 8l5-5 5 5"/></svg></button></form>
       </div>
       <div class="zoom" id="zoom"><div class="in"><b id="zn"></b><small>Tap anywhere to go back home</small></div></div>
     </div>
   </div></div>
   <div class="note">
     <h1>Calm home</h1>
-    <p><b>Where to see them on the phone:</b> tap <b>Talk to Capri</b> at the bottom of the phone. She hops onto the type box and lies there. Switch the pose with <b>Lying pose</b> below.</p>
-    <p>Preview 10.1: frosted glass, smooth motion, no flashes or glitches. The clock lives in a small black pill at the top, like the iPhone's island: it springs open to show the time, date, signal, Wi-Fi and battery when you come home or tap it, then tucks back in. There's no status bar: Capri hides Android's. Capri is her real neutral frame (no poses here). The background is a calm dark stand-in: the app shows your phone's wallpaper.</p>
+    <p><b>10.7, take 2:</b> brighter, clear glass like the iPhone. The glass is see-through white with a bright edge (lit top-left), the wallpaper shows blurred through it, and only a light touch of the wallpaper's colour. Icons are the same glass with white symbols. Pick a <b>Wallpaper</b> above the phone and switch <b>Glass</b> below to compare A (real blur) and B (tint only).</p>
+    <p><b>Where to see the lying poses:</b> tap <b>Talk to Capri</b> at the bottom of the phone. She hops onto the type box and lies there. Switch the pose with <b>Lying pose</b> below.</p>
+    <p>Preview 10.1: frosted glass, smooth motion, no flashes or glitches. The clock lives in a small black pill at the top, like the iPhone's island: it springs open to show the time, date, signal, Wi-Fi and battery when you come home or tap it, then tucks back in. There's no status bar: Capri hides Android's. Capri is her real neutral frame (no poses here). The wallpapers here are stand-ins.</p>
     <ul>
       <li>Tap the "Talk to Capri" pill at the bottom: the type box grows out of it and Capri glitches away and pops back in, small, lying on her side along the top of the type box, head propped on her hand (two poses: pick one under Lying pose).</li>
       <li>Type and press Enter: she answers. Tap above the box or press Esc to close it.</li>
@@ -144,6 +157,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
       <li>Tap the black pill at the top to see the clock. It also springs open when you come back from an app, or press Come home.</li>
     </ul>
     <div class="ctl">
+      <label for="wall">Wallpaper <select id="wall"><option value="bloom">Bloom</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="meadow">Meadow</option><option value="rose">Rose</option><option value="grey">Graphite (dark)</option></select></label>
+      <label for="glassmode">Glass <select id="glassmode"><option value="blur">A · real blur (a photo you pick in Capri)</option><option value="flat">B · tint only (your phone wallpaper)</option></select></label>
       <label for="slow"><input type="checkbox" id="slow">Slow motion ×4</label>
       <label for="per">Apps per page <select id="per"><option value="12">12</option><option value="15" selected>15</option><option value="16">16</option><option value="20">20</option><option value="24">24</option></select></label>
       <label for="pose">Lying pose <select id="pose"><option value="capri-lie.png">1 · head right</option><option value="capri-knee.png" selected>2 · head left, knee up</option></select></label>
@@ -177,7 +192,7 @@ isl.addEventListener('click',e=>{e.stopPropagation();if(isl.classList.contains('
 /* apps */
 const NAMES=['Alarm','Art','Banking','Books','Browser','Budget','Calculator','Calendar','Camera','Cards','Chat','Chess','Clock','Cloud','Code','Compass','Contacts','Docs','Files','Fitness','Flashlight','Food','Gallery','Games','Garden','Health','Home','Journal','Learn','Lens','Mail','Maps','Messages','Movies','Music','News','Notes','Paint','Phone','Photos','Planner','Podcasts','Puzzle','Quiz','Radio','Recorder','Reminders','Scanner','Settings','Shop','Sleep','Study','Tasks','Timer','Translate','Travel','TV','Video','Wallet','Weather','Wiki','Words'];
 const hue=n=>{let x=0;for(const c of n)x=(x*31+c.charCodeAt(0))%360;return x};
-const icon=n=>{const h=hue(n);return `<div class="app" data-n="${n}"><div class="ic" style="background:linear-gradient(160deg,hsl(${h} 70% 62%),hsl(${(h+24)%360} 72% 44%))">${n[0]}</div><span>${n}</span></div>`};
+const icon=n=>`<div class="app" data-n="${n}"><div class="ic">${n[0]}</div><span>${n}</span></div>`;   /* 10.7: one-colour (tinted) icons */
 let total=1;const dots=document.getElementById('dots');
 const LAYOUT={12:[3,120,50],15:[3,80,18],16:[4,130,48],20:[4,104,36],24:[4,70,22]};
 const build=per=>{track.querySelectorAll('.page.apps').forEach(e=>e.remove());const [c,gt,rg]=LAYOUT[per],n=Math.ceil(NAMES.length/per);
@@ -236,7 +251,7 @@ kb.addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if
 /* app open: the icon grows into the app */
 const rectIn=el=>{const a=el.getBoundingClientRect(),b=ph.getBoundingClientRect();return{l:(a.left-b.left)/scale,t:(a.top-b.top)/scale,w:a.width/scale,h:a.height/scale}};
 const place=r=>{zoom.style.left=r.l+'px';zoom.style.top=r.t+'px';zoom.style.width=r.w+'px';zoom.style.height=r.h+'px'};
-const openApp=el=>{const ic=el.querySelector('.ic'),r=rectIn(ic);zoomed={ic,r};zoom.style.background=ic.style.background;document.getElementById('zn').textContent=el.dataset.n;zoom.style.display='block';zoom.style.borderRadius='15px';place(r);zoom.offsetWidth;zoom.classList.add('full');place({l:0,t:0,w:W,h:844});zoom.style.borderRadius='54px'};
+const openApp=el=>{const ic=el.querySelector('.ic'),r=rectIn(ic);zoomed={ic,r};zoom.style.background=getComputedStyle(ic).backgroundColor;document.getElementById('zn').textContent=el.dataset.n;zoom.style.display='block';zoom.style.borderRadius='15px';place(r);zoom.offsetWidth;zoom.classList.add('full');place({l:0,t:0,w:W,h:844});zoom.style.borderRadius='54px'};
 const unzoom=()=>{if(!zoomed)return;setTimeout(()=>islOpen(),380*slowF());const r=rectIn(zoomed.ic);zoom.classList.remove('full');place(r);zoom.style.borderRadius='15px';const z=zoomed;zoomed=null;setTimeout(()=>{if(!zoomed)zoom.style.display='none'},520*(+getComputedStyle(ph).getPropertyValue('--slow')||1))};
 zoom.addEventListener('click',unzoom);
 ph.addEventListener('click',e=>{const a=e.target.closest('.app');if(a&&!moved&&!typing&&!zoomed)openApp(a)});
@@ -267,6 +282,19 @@ ph.addEventListener('wheel',e=>{if(typing||zoomed||Math.abs(e.deltaX)<=Math.abs(
 
 /* controls */
 document.getElementById('per').addEventListener('change',e=>{build(+e.target.value);setPage(Math.min(page,total-1),false)});
+const B=(a,b,c,base)=>`radial-gradient(70% 45% at 18% 14%,${a} 0,transparent 70%),radial-gradient(75% 50% at 88% 42%,${b} 0,transparent 70%),radial-gradient(90% 55% at 40% 96%,${c} 0,transparent 72%),${base}`;
+const WALLS={
+ bloom:['#8a63d2',B('#ff8ac2','#7d6bff','#4aa8ff','#6a4cc4')],
+ ocean:['#3d8bd9',B('#7fe0ff','#2f6dff','#14b8a6','#2559a8')],
+ sunset:['#e0874a',B('#ffc06b','#ff6b8a','#9a5cf0','#d0603f')],
+ meadow:['#4fae7a',B('#d4f08a','#34c98e','#1f8f86','#2f9465')],
+ rose:['#d9668f',B('#ffd0e0','#ff7aa8','#c58bff','#cc5c88')],
+ grey:['#9aa0a8','radial-gradient(120% 60% at 50% 0%,#3a3e45 0,transparent 70%),#15171a'],
+};
+const setWall=k=>{const [t,w]=WALLS[k];ph.style.setProperty('--tint',t);ph.style.setProperty('--wall',w);document.getElementById('wall').value=k;document.querySelectorAll('.walls button').forEach(b=>b.classList.toggle('on',b.dataset.w==k))};
+document.querySelectorAll('.walls button').forEach(b=>b.addEventListener('click',()=>setWall(b.dataset.w)));setWall('bloom');
+document.getElementById('wall').addEventListener('change',e=>setWall(e.target.value));
+document.getElementById('glassmode').addEventListener('change',e=>ph.classList.toggle('flat',e.target.value=='flat'));
 document.getElementById('pose').addEventListener('change',e=>document.getElementById('lie').src=e.target.value);
 document.getElementById('slow').addEventListener('change',e=>ph.style.setProperty('--slow',e.target.checked?4:1));
 document.getElementById('reset').addEventListener('click',()=>{close();if(zoomed)unzoom();setPage(0);bub.classList.remove('on')});

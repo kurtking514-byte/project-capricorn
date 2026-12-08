@@ -3,7 +3,6 @@ package io.github.kurtking514_byte.capricorn.ui
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -102,8 +101,7 @@ internal fun ChatBox(
         modifier
             .size(lerp(PILL_W, fullWidth, m), lerp(PILL_H, 52.dp, m))
             .clip(shape)
-            .background(Color.Black.copy(alpha = maxOf(Panels.glass, 0.35f)), shape)     // 10.6: dark glass
-            .border(1.dp, GlassEdge, shape)                                               // 10.8: thin white edge, no crimson ring
+            .glass(shape)                                                                 // 10.7: clear glass, lit edge
             .then(
                 if (m < 0.02f) Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onOpen,
