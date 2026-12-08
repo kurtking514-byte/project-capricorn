@@ -164,6 +164,7 @@ fun HomeScreen(
     onWidgets: () -> Unit = {},                     // 5.5: straight swipe right = widget page
     onTalk: () -> Unit = {},                        // 6.2: held her with TALK on
     onChatFocus: () -> Unit = {},                   // 7.3: the chatbox got focus (her brain may load ahead)
+    onLaunchFrom: (AppEntry, androidx.compose.ui.geometry.Rect) -> Unit = { a, _ -> onLaunch(a) },   // 10.5: grows from its icon
 ) {
     val openDrawer by rememberUpdatedState(onOpenDrawer)
     val keyboard = LocalSoftwareKeyboardController.current
@@ -187,6 +188,7 @@ fun HomeScreen(
     val chatFocus = chatFocusEarly
     fun openChat() {
         if (chatOpen) return
+        if (!AppPages.atHome) AppPages.goTo(0)           // 10.5: she answers on home
         chatOpen = true
         scope.launch {                                   // like the preview: the keyboard follows the grow
             delay(200)
@@ -229,6 +231,17 @@ fun HomeScreen(
         focusManager.clearFocus()
     }
     BackHandler(enabled = chatOpen) { closeChat() }
+
+    // 10.5: app pages to the right of home (home = page 0); pageX 0 = home showing
+    var pageW by remember { mutableFloatStateOf(0f) }
+    val pageX = remember { Animatable(0f) }
+    val pinnedOrder = remember(dockApps) { dockApps.map { it.key } }
+    val appPages = remember(apps, pinnedOrder) { appPageList(apps, pinnedOrder) }
+    AppPages.count = 1 + appPages.size
+    LaunchedEffect(AppPages.req, pageW) {
+        val to = -AppPages.target.coerceAtMost(appPages.size) * pageW
+        if (AppPages.animate && pageW > 0f) pageX.animateTo(to, tween(PAGE_SLIDE_MS, easing = CALM_EASE)) else pageX.snapTo(to)
+    }
     val pokeOrListen: (Boolean) -> Unit = { held ->
         if (held && Gestures.talk) onTalk()             // 6.2: push-to-talk
         else {
@@ -315,16 +328,20 @@ fun HomeScreen(
     Box(
         Modifier
             .fillMaxSize()                               // 4.6a: no background, the wallpaper shows through
+            .onSizeChanged { pageW = it.width.toFloat() }
             .trackGaze()                                 // she looks toward wherever you touch
             // straight swipe up = app list; any other one-finger stroke on the empty screen = a letter (3.5)
             .homeStrokes(onDrawer = { if (!Vault.isOpen) openDrawer() }, onLetter = onLetter, onDoubleTap = onDoubleTapEmpty,
                 onTwoFingerDown = onTwoFingerDown, onTwoFingerHold = onTwoFingerHold,
-                onSwipeRight = { if (!Vault.isOpen) onWidgets() })
+                onSwipeRight = { if (!Vault.isOpen) onWidgets() },
+                onSwipeLeft = { if (!Vault.isOpen) openDrawer() },            // 10.5: the app pages
+                active = { AppPages.atHome })
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxSize()
+                .graphicsLayer { translationX = pageX.value }     // 10.5: slides away as the app pages come in
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp),
@@ -377,6 +394,20 @@ fun HomeScreen(
             Spacer(Modifier.height(92.dp))                // 10.4: room for the chat button under her feet
             // 10.4: the dock is hidden (code kept: Dock); pinned apps stay saved for the app pages (10.5)
         }
+
+        // 10.5: the app pages and their dots
+        AppPagesLayer(
+            pages = appPages, x = pageX, width = pageW, pinned = dockKeys,
+            onLaunch = onLaunchFrom, onTogglePin = onToggleDock, onAppInfo = onAppInfo,
+        )
+        PageDots(
+            count = 1 + appPages.size, x = { pageX.value }, width = pageW,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 104.dp)
+                .graphicsLayer { alpha = 1f - morph.value.coerceIn(0f, 1f) },
+        )
 
         // 10.4: tap anywhere outside the type box = close it
         if (chatOpen) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { closeChat() } })

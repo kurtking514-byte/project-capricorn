@@ -641,7 +641,8 @@ fun CapriSpriteFigure(
                             if (c.isConsumed) return@awaitEachGesture
                             val d = c.position - down.position
                             if (d.getDistance() > slop) {
-                                if (abs(d.x) > abs(d.y)) claimed = true else return@awaitEachGesture
+                                // 10.5: only a swipe to the RIGHT is hers; left is the app pages
+                                if (d.x > 0f && abs(d.x) > abs(d.y)) claimed = true else return@awaitEachGesture
                             }
                         }
                         if (claimed) c.consume()

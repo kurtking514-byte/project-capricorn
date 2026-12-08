@@ -87,12 +87,15 @@ private val BREAK_BARS = floatArrayOf(0.9f, 0.55f, 0.25f)
 fun Modifier.homeStrokes(
     onDrawer: () -> Unit, onLetter: (Char?) -> Unit, onDoubleTap: () -> Unit, onTwoFingerDown: () -> Unit,
     onTwoFingerHold: () -> Unit, onSwipeRight: () -> Unit = {},
+    onSwipeLeft: () -> Unit = {},                   // 10.5: the app pages
+    active: () -> Boolean = { true },               // 10.5: off while an app page shows
 ): Modifier = pointerInput(Unit) {
     // 3.6: two taps on the empty screen, close in time and place = double-tap
     var lastTapAt = 0L
     var lastTap = Offset.Zero
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
+        if (!active()) return@awaitEachGesture
         val p0 = down.position
         val chatTop = BootDock.slots[BootDock.CHAT]?.top ?: Float.MAX_VALUE
         val canDraw = !down.isConsumed && !AppGrab.herBox.contains(p0) && p0.y < chatTop &&
@@ -174,6 +177,14 @@ fun Modifier.homeStrokes(
         if (canDraw && Gestures.on(Gesture.SWIPE_RIGHT) && dx > 100.dp.toPx() && abs(dy) < dx * 0.4f && length < dx * 1.25f) {
             LetterDraw.cancel()
             onSwipeRight()
+            return@awaitEachGesture
+        }
+        // 10.5: a straight swipe left on the empty screen = the app pages (slides in once you let go)
+        // (also across her: only a swipe to the right sends her away)
+        val free = p0.y < chatTop && AppGrab.held == null && AppGrab.dragging == null   // her poke claims the down; cards claim their drags
+        if (free && dx < -100.dp.toPx() && abs(dy) < -dx * 0.4f && length < -dx * 1.25f) {
+            LetterDraw.cancel()
+            onSwipeLeft()
             return@awaitEachGesture
         }
         if (!canDraw || !Gestures.on(Gesture.LETTER)) { LetterDraw.cancel(); return@awaitEachGesture }

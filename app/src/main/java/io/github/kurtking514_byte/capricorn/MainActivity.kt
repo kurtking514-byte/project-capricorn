@@ -1,5 +1,6 @@
 package io.github.kurtking514_byte.capricorn
 
+import io.github.kurtking514_byte.capricorn.ui.AppPages
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -117,7 +118,10 @@ class MainActivity : ComponentActivity() {
     private val hiddenApps: List<AppEntry> get() = allApps.filter { it.key in hidden }.sortedBy { it.label.lowercase() }   // 5.3 vault
     private var dockKeys by mutableStateOf<List<String>>(emptyList())
     private var launchCounts by mutableStateOf<Map<String, Int>>(emptyMap())
-    private var drawerOpen by mutableStateOf(false)
+    /** 10.5: "the app list" is now the app pages: true = an app page shows (old callers still set it). */
+    private var drawerOpen: Boolean
+        get() = !AppPages.atHome
+        set(v) { if (v) { if (AppPages.atHome) AppPages.goTo(1) } else if (!AppPages.atHome) AppPages.goTo(0, animate = resumed) }
     private var gesturesOpen by mutableStateOf(false)              // 3.12 gesture settings
     private var setupOpen by mutableStateOf(false)                 // 4.4 setup checklist
     private var nowApps by mutableStateOf<List<AppEntry>>(emptyList())   // 5.1 suggestions row
@@ -749,6 +753,7 @@ class MainActivity : ComponentActivity() {
                         onRestore = ::restoreNow,
                         onRestoreCancel = ::restoreCancel,
                         onTalk = ::talkStart,
+                        onLaunchFrom = ::launchFrom,
                         onChatFocus = { Brain.prewarm(this@MainActivity) },   // 7.3
                         onVoiceConfirm = ::voiceConfirm,
                         onVoiceCancel = ::voiceCancelAsk,
@@ -795,7 +800,7 @@ class MainActivity : ComponentActivity() {
                     }
                     PageSwitchBars()
                     AnimatedVisibility(
-                        visible = drawerOpen,
+                        visible = false,                                           // 10.5: replaced by the app pages (code kept)
                         // 3.8: snaps in, rows get struck; bars, then gone. 10.3 calm: a soft fade in and out
                         enter = if (io.github.kurtking514_byte.capricorn.ui.Effects.show) EnterTransition.None else fadeIn(tween(220)),
                         exit = if (io.github.kurtking514_byte.capricorn.ui.Effects.show) fadeOut(tween(durationMillis = 1, delayMillis = DRAWER_CLOSE_MS))
@@ -940,7 +945,6 @@ class MainActivity : ComponentActivity() {
         repo.launch(app)
         prefs.recordLaunch(app.key)
         launchCounts = prefs.launchCounts()
-        drawerOpen = false
         classesOpen = false
         gesturesOpen = false
         true
@@ -949,11 +953,30 @@ class MainActivity : ComponentActivity() {
         false
     }
 
+    /** 10.5: an app tapped on the app pages opens growing out of its icon (Android's scale-up). */
+    private fun launchFrom(app: AppEntry, from: androidx.compose.ui.geometry.Rect) {
+        if (from.isEmpty) { launchApp(app); return }
+        try {
+            val r = android.graphics.Rect(from.left.toInt(), from.top.toInt(), from.right.toInt(), from.bottom.toInt())
+            val intent = Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setComponent(android.content.ComponentName(app.packageName, app.activityName))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+                .apply { sourceBounds = r }
+            val opts = android.app.ActivityOptions.makeScaleUpAnimation(window.decorView, r.left, r.top, r.width(), r.height())
+            startActivity(intent, opts.toBundle())
+            prefs.recordLaunch(app.key)
+            launchCounts = prefs.launchCounts()
+        } catch (e: Exception) {
+            launchApp(app)
+        }
+    }
+
     private fun toggleDock(app: AppEntry) {
         dockKeys = when {
             app.key in dockKeys -> dockKeys - app.key
             dockKeys.size >= Prefs.MAX_DOCK -> {
-                Toast.makeText(this, "Dock is full (${Prefs.MAX_DOCK} apps)", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Only ${Prefs.MAX_DOCK} apps can be pinned to the front", Toast.LENGTH_SHORT).show()
                 dockKeys
             }
             else -> dockKeys + app.key
