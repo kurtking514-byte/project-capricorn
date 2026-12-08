@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -162,7 +163,14 @@ fun VoicePanel(onConfirm: () -> Unit, onCancelAsk: () -> Unit, onTapOutside: () 
             }
         )
     ) {
-        Canvas(Modifier.fillMaxSize()) {
+        val calm = !Effects.show                                 // 10.3: fades instead of bolts, splits and bars
+        Canvas(Modifier.fillMaxSize().graphicsLayer {
+            if (calm) {
+                val l = VoiceUi.leavingAt
+                alpha = if (l != 0L) 1f - ((now - l) / (2f * STEP_MS)).coerceIn(0f, 1f)
+                        else ((now - shownAt) / CALM_FADE_MS.toFloat()).coerceIn(0f, 1f)
+            }
+        }) {
             val k = now - shownAt
             val d = view()
             val list = rows(d)
@@ -179,7 +187,7 @@ fun VoicePanel(onConfirm: () -> Unit, onCancelAsk: () -> Unit, onTapOutside: () 
             val textW = pw - 28.dp.toPx()
 
             val l = VoiceUi.leavingAt
-            if (l != 0L) {                                        // break into bars, 2 steps
+            if (l != 0L && !calm) {                               // break into bars, 2 steps
                 val step = ((now - l) / STEP_MS).toInt()
                 var i = 0
                 fun r() = capriJitter(step * 31 + l.toInt(), i++) * 0.5f + 0.5f
@@ -195,7 +203,7 @@ fun VoicePanel(onConfirm: () -> Unit, onCancelAsk: () -> Unit, onTapOutside: () 
 
             val o = 4.dp.toPx()
             drawRect(PURPLE, Offset(px + o, py + o), Size(pw, ph))
-            if (k < STEP_MS) {                                    // snaps in with green + crimson copies
+            if (!calm && k < STEP_MS) {                           // snaps in with green + crimson copies
                 drawRect(GLITCH_GREEN, Offset(px - o, py), Size(pw, ph))
                 drawRect(GLITCH_CRIMSON, Offset(px + o, py + ph * 0.3f), Size(pw, ph * 0.25f))
             }
@@ -216,9 +224,9 @@ fun VoicePanel(onConfirm: () -> Unit, onCancelAsk: () -> Unit, onTapOutside: () 
                 val ki = k - at
                 val top = py + head + 10.dp.toPx() + i * lh
                 val valueY = top + 14.dp.toPx()
-                if (ki < BOLT_MS) readoutBolt(i * 31 + shownAt.toInt(), x0 + 40.dp.toPx(), valueY + 10.dp.toPx(), W, ki < BOLT_THICK_MS)
+                if (!calm && ki < BOLT_MS) readoutBolt(i * 31 + shownAt.toInt(), x0 + 40.dp.toPx(), valueY + 10.dp.toPx(), W, ki < BOLT_THICK_MS)
                 readoutText(measurer, row.label, x0, top, 11.sp, CapriColors.Dim, FontFamily.Monospace, textW)
-                val split = ki < STEP_MS || (i == 1 && d.changedAt > shownAt && changedK < STEP_MS)
+                val split = !calm && (ki < STEP_MS || (i == 1 && d.changedAt > shownAt && changedK < STEP_MS))
                 if (split) {
                     readoutText(measurer, row.value, x0 - 4.dp.toPx(), valueY, 22.sp, GLITCH_GREEN, maxW = textW)
                     readoutText(measurer, row.value, x0 + 4.dp.toPx(), valueY, 22.sp, GLITCH_CRIMSON, maxW = textW)

@@ -20,6 +20,7 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -204,6 +205,11 @@ fun LetterTrail() {
     if (!active) return
     Canvas(Modifier.fillMaxSize()) {
         val t = now
+        if (!Effects.show) {                        // 10.3 calm: a soft white line that fades away
+            if (LetterDraw.drawing) softLine(LetterDraw.stroke, 1f)
+            else LetterDraw.done?.let { softLine(it, 1f - ((t - LetterDraw.doneAt).toFloat() / (FLASH_MS + BREAK_MS)).coerceIn(0f, 1f)) }
+            return@Canvas
+        }
         if (LetterDraw.drawing) {
             jagged(sparse(LetterDraw.stroke), ((t / 83).toInt()) * 31 + 7, 7.dp.toPx(), 3.5.dp.toPx())
         }
@@ -222,6 +228,20 @@ fun LetterTrail() {
             breakBars(pts, step, BREAK_BARS.getOrElse(step) { 0f }, seed)
         }
     }
+}
+
+/** 10.3: the calm trail, a smooth round white line. */
+private fun DrawScope.softLine(pts: List<Offset>, alpha: Float) {
+    if (pts.size < 2 || alpha <= 0f) return
+    val path = Path().apply {
+        moveTo(pts[0].x, pts[0].y)
+        for (i in 1 until pts.size) {                 // midpoints as curve ends = no corners
+            val a = pts[i - 1]; val b = pts[i]
+            quadraticTo(a.x, a.y, (a.x + b.x) / 2f, (a.y + b.y) / 2f)
+        }
+        lineTo(pts.last().x, pts.last().y)
+    }
+    drawPath(path, Color.White.copy(alpha = 0.75f * alpha), style = Stroke(width = 4.dp.toPx(), join = StrokeJoin.Round, cap = StrokeCap.Round))
 }
 
 /** Every 3rd point, so the bolt has visible zigzags instead of fuzz. */

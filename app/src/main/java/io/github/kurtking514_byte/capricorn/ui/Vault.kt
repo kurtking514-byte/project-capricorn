@@ -1,5 +1,6 @@
 package io.github.kurtking514_byte.capricorn.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -155,6 +156,11 @@ fun VaultPanel(
                 .fillMaxWidth()
                 .onGloballyPositioned { panelRect = it.boundsInRoot() }
                 .graphicsLayer {
+                    if (!Effects.show) {                     // 10.3 calm: fades in, fades out
+                        alpha = if (closing >= 0) 1f - (closing / CLOSE_MS.toFloat()).coerceIn(0f, 1f)
+                                else (k / CALM_FADE_MS.toFloat()).coerceIn(0f, 1f)
+                        return@graphicsLayer
+                    }
                     when {                                   // closing: 2 glitch steps
                         closing in 0 until STEP -> translationX = 3.dp.toPx()
                         closing >= STEP -> { translationX = -4.dp.toPx(); alpha = 0.5f }
@@ -243,7 +249,7 @@ fun VaultPanel(
         }
 
         // bolts onto each app as it's struck, bars when an app leaves or the vault shuts
-        Canvas(Modifier.fillMaxSize()) {
+        if (Effects.show) Canvas(Modifier.fillMaxSize()) {           // 10.3: none of this when calm
             apps.forEach { app ->
                 val tk = k - (STRIKE_AT + (order[app.key] ?: 0) * gap)
                 val r = rects[app.key] ?: return@forEach
@@ -263,6 +269,7 @@ fun VaultPanel(
 
 @Composable
 private fun VaultTile(app: AppEntry, tk: Long, leave: Long?, modifier: Modifier) {
+    if (!Effects.show) { CalmVaultTile(app, tk, leave, modifier); return }
     val split = (tk in HIT_MS until HIT_MS + STEP) || (leave != null && leave < STEP)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -293,6 +300,26 @@ private fun VaultTile(app: AppEntry, tk: Long, leave: Long?, modifier: Modifier)
             }
             Image(app.icon, app.label, Modifier.size(44.dp))
         }
+        Spacer(Modifier.height(4.dp))
+        Text(app.label, color = CapriColors.Text, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 2.dp))
+    }
+}
+
+/** 10.3 calm: the app fades in and slides up a little, one after another; unhide = fades out. */
+@Composable
+private fun CalmVaultTile(app: AppEntry, tk: Long, leave: Long?, modifier: Modifier) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .graphicsLayer {
+                val f = FastOutSlowInEasing.transform((tk / CALM_FADE_MS.toFloat()).coerceIn(0f, 1f))
+                alpha = f * (if (leave != null) 1f - (leave / UNHIDE_MS.toFloat()).coerceIn(0f, 1f) else 1f)
+                translationY = (1f - f) * 8.dp.toPx()
+            }
+            .padding(vertical = 6.dp),
+    ) {
+        Image(app.icon, app.label, Modifier.size(44.dp))
         Spacer(Modifier.height(4.dp))
         Text(app.label, color = CapriColors.Text, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 2.dp))

@@ -1,5 +1,6 @@
 package io.github.kurtking514_byte.capricorn.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.content.Context
@@ -153,6 +154,7 @@ object Widgets {
 }
 
 private const val STEP = 83L
+private const val CALM_SLIDE_MS = 320L                         // 10.3: page slide when the show effects are off
 private val ROW = 72.dp
 private val PEEK_ROOM = 60.dp                 // right margin left free for her peek
 private val PURPLE = Color(0xFF37197B)
@@ -179,6 +181,14 @@ private fun since(at: Long, forMs: Long = 400L): Long {
 fun pageLayer(isPage: Boolean): Modifier? {
     val k = since(Widgets.switchedAt)
     val target = Widgets.open == isPage                        // this layer is the one being shown
+    if (!Effects.show) {                                       // 10.3 calm: the pages slide, following the swipe
+        if (k >= CALM_SLIDE_MS) return if (target) Modifier else null
+        val p = FastOutSlowInEasing.transform(k / CALM_SLIDE_MS.toFloat())
+        val dir = if (Widgets.open) 1f else -1f                // swipe right = the page comes in from the left
+        return Modifier.graphicsLayer {
+            translationX = if (target) -dir * (1f - p) * size.width else dir * p * size.width
+        }
+    }
     val shown = if (target) k >= STEP else k < STEP
     if (!shown) return null
     return Modifier.graphicsLayer {
@@ -193,7 +203,7 @@ fun pageLayer(isPage: Boolean): Modifier? {
 @Composable
 fun PageSwitchBars() {
     val k = since(Widgets.switchedAt)
-    if (k >= 2 * STEP) return
+    if (k >= 2 * STEP || !Effects.show) return
     val seed = Widgets.switchedAt.toInt()
     Canvas(Modifier.fillMaxSize()) {
         val s = (k / STEP).toInt()
@@ -288,8 +298,8 @@ fun WidgetPage(
                     val info = remember(w.id) { awm.getAppWidgetInfo(w.id) }
                     if (info != null) {                                     // null = its app was removed
                     val shape = CutCornerShape(topEnd = 12.dp, bottomStart = 12.dp)
-                    val snapping = Widgets.snapId == w.id && snapK < 2 * STEP
-                    val leaving = Widgets.leavingId == w.id && leaveK < 2 * STEP
+                    val snapping = Effects.show && Widgets.snapId == w.id && snapK < 2 * STEP
+                    val leaving = Effects.show && Widgets.leavingId == w.id && leaveK < 2 * STEP
                     val lifted = dragging?.id == w.id
                     Box(
                         Modifier
@@ -448,7 +458,7 @@ fun WidgetPage(
         }
 
         // bars on a widget that snapped in / resized / is leaving, and the red hit
-        Canvas(Modifier.fillMaxSize()) {
+        if (Effects.show) Canvas(Modifier.fillMaxSize()) {                 // 10.3: none of this when calm
             if (snapK < 2 * STEP) cards[Widgets.snapId]?.let { widgetBars((snapK / STEP).toInt(), if (snapK < STEP) 1f else 0.5f, Widgets.snapAt.toInt(), it) }
             if (leaveK < 2 * STEP) cards[Widgets.leavingId]?.let { widgetBars((leaveK / STEP).toInt(), if (leaveK < STEP) 1f else 0.5f, Widgets.leavingAt.toInt(), it) }
             when {

@@ -186,13 +186,21 @@ private fun NotifCardView(c: NotifCards.Card, onOpen: (NotifCards.Card) -> Unit)
             .fillMaxWidth()
             .onGloballyPositioned { rootY = it.positionInRoot().y }
             .graphicsLayer {
+                if (!Effects.show) {                      // 10.3 calm: fades + slides in, slides away and fades
+                    val inP = if (arriving) (since / (2f * STEP)).coerceIn(0f, 1f) else 1f
+                    val outP = if (leaving) (goneMs / (2f * STEP)).coerceIn(0f, 1f) else 0f
+                    translationX = drag + (if (drag < 0f) -1f else 1f) * outP * size.width * 0.5f
+                    translationY = -(1f - inP) * 8.dp.toPx()
+                    alpha = inP * (1f - outP)
+                    return@graphicsLayer
+                }
                 translationX = drag + when (step) { 0 -> 3.dp.toPx(); 1 -> (-2).dp.toPx(); else -> 0f }
                 // arriving step 0: up at the top edge of the screen (she pulls it down from there)
                 translationY = if (arriving && step == 0) -rootY + 4.dp.toPx() else 0f
                 alpha = if (leaving && step == 1) 0.5f else 1f
             }
             .drawBehind {
-                if (step < 0) return@drawBehind
+                if (step < 0 || !Effects.show) return@drawBehind
                 val d = 4.dp.toPx()
                 if (step == 0) drawRect(GLITCH_CRIMSON, Offset(d, 0f), size)
                 else {

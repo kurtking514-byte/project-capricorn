@@ -641,6 +641,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Gestures.init(this)                        // 3.12: which gestures are on
         io.github.kurtking514_byte.capricorn.ui.Panels.init(this)   // 4.6b: panel strength
+        io.github.kurtking514_byte.capricorn.ui.Effects.init(this)  // 10.3: show effects on / off (calm)
         CapriRingtone.check(this)                  // 9.6: is her ringtone the call ringtone?
         BatteryTracker.start(this)                 // 3.9b: learns the real drain for the battery estimate
         // Capri is always dark, so keep status/nav bar icons light even if the phone is in light mode.
@@ -795,8 +796,10 @@ class MainActivity : ComponentActivity() {
                     PageSwitchBars()
                     AnimatedVisibility(
                         visible = drawerOpen,
-                        enter = EnterTransition.None,                              // 3.8: snaps in, rows get struck
-                        exit = fadeOut(tween(durationMillis = 1, delayMillis = DRAWER_CLOSE_MS)), // bars, then gone
+                        // 3.8: snaps in, rows get struck; bars, then gone. 10.3 calm: a soft fade in and out
+                        enter = if (io.github.kurtking514_byte.capricorn.ui.Effects.show) EnterTransition.None else fadeIn(tween(220)),
+                        exit = if (io.github.kurtking514_byte.capricorn.ui.Effects.show) fadeOut(tween(durationMillis = 1, delayMillis = DRAWER_CLOSE_MS))
+                               else fadeOut(tween(200)),
                     ) {
                         AppDrawer(
                             apps = apps,
@@ -821,7 +824,7 @@ class MainActivity : ComponentActivity() {
                         })
                     }
                     AnimatedVisibility(visible = showBoot, enter = EnterTransition.None, exit = ExitTransition.None) {   // 4.6d: snaps off
-                        BootOverlay(skin = skin, onDone = {
+                        val bootDone = {
                             if (showBoot) {
                                 showBoot = false
                                 say(brain.greeting())
@@ -830,7 +833,12 @@ class MainActivity : ComponentActivity() {
                                     setupOpen = true
                                 }
                             }
-                        })
+                        }
+                        if (io.github.kurtking514_byte.capricorn.ui.Effects.show) BootOverlay(skin = skin, onDone = bootDone)
+                        else LaunchedEffect(Unit) {                   // 10.3 calm: no flashes or lightning;
+                            CapriAway.appear()                        // she glitches in at her spot, home fades in
+                            bootDone()
+                        }
                     }
                 }
             }

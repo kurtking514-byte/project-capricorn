@@ -263,13 +263,24 @@ fun MusicCard(
     Column(
         modifier
             .graphicsLayer {
+                if (!Effects.show) {                      // 10.3 calm: fade in / out, a soft dip on a new song
+                    val p = if (phase == CardPhase.NONE) 1f else (k / (2f * STEP)).coerceIn(0f, 1f)
+                    translationX = drag * 0.3f
+                    when (phase) {
+                        CardPhase.IN -> { alpha = p; translationY = (1f - p) * 8.dp.toPx() }
+                        CardPhase.OUT -> alpha = 1f - p
+                        CardPhase.CHANGE -> alpha = 0.4f + 0.6f * kotlin.math.abs(2f * p - 1f)
+                        else -> Unit
+                    }
+                    return@graphicsLayer
+                }
                 translationX = drag * 0.3f + when (step) { 0 -> 4.dp.toPx(); 1 -> (-4).dp.toPx(); else -> 0f }
                 alpha = if (step == 1) 0.55f else 1f
             }
             .drawBehind {
                 // purple offset (like the readout panels), then the glitch copies
                 drawRect(Color(0xFF3B1E5A), Offset(4.dp.toPx(), 4.dp.toPx()), size)
-                if (step < 0) return@drawBehind
+                if (step < 0 || !Effects.show) return@drawBehind
                 val d = 4.dp.toPx()
                 drawRect(GLITCH_GREEN, Offset(-d, 0f), size)
                 drawRect(GLITCH_CRIMSON, Offset(d, size.height * (if (step == 0) 0.15f else 0.45f)), size.copy(height = size.height * 0.3f))

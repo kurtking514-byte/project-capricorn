@@ -249,7 +249,7 @@ fun HairFan(
             val selRaw = (shown / RING_STEP).roundToInt()
             val sel = ((selRaw % n) + n) % n
             val frac = shown - selRaw * RING_STEP
-            val glitching = t - changedAt in 0 until GLITCH_MS
+            val glitching = Effects.show && t - changedAt in 0 until GLITCH_MS   // 10.3: no letter glitch when calm
 
             // ---- layout ----
             items.clear()

@@ -11,6 +11,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -175,7 +176,7 @@ fun HomeScreen(
     // 6.2: the newest heard word glitches in for one 83 ms step
     var wordGlitch by remember { mutableStateOf(false) }
     LaunchedEffect(io.github.kurtking514_byte.capricorn.capri.Talk.wordAt) {
-        if (io.github.kurtking514_byte.capricorn.capri.Talk.wordAt == 0L) return@LaunchedEffect
+        if (io.github.kurtking514_byte.capricorn.capri.Talk.wordAt == 0L || !Effects.show) return@LaunchedEffect
         wordGlitch = true; delay(83); wordGlitch = false
     }
 
@@ -199,7 +200,10 @@ fun HomeScreen(
     val pop = remember { Animatable(1f) }
     val flash = remember { Animatable(0f) }
     LaunchedEffect(lineId > 0) {
-        if (lineId > 0) enter.snapTo(1f)               // 4.6d: the boot snaps off and home is already in place
+        if (lineId > 0) {
+            if (Effects.show) enter.snapTo(1f)         // 4.6d: the boot snaps off and home is already in place
+            else enter.animateTo(1f, tween(450, easing = FastOutSlowInEasing))   // 10.3: calm, soft fade + slide in
+        }
     }
     LaunchedEffect(lineId) {
         if (lineId > 0) {
@@ -208,7 +212,7 @@ fun HomeScreen(
         }
     }
     LaunchedEffect(lineId) {
-        if (lineId > 1) {
+        if (lineId > 1 && Effects.show) {             // 10.3: no crimson flash on her lines when calm
             flash.snapTo(0.34f)
             flash.animateTo(0f, tween(240))
         }
@@ -216,7 +220,7 @@ fun HomeScreen(
     // C3: 0 = nothing, 1 = full-screen crimson, 2 = crimson slash
     var commandHit by remember { mutableIntStateOf(0) }
     LaunchedEffect(commandId) {
-        if (commandId == 0) return@LaunchedEffect
+        if (commandId == 0 || !Effects.show) return@LaunchedEffect   // 10.3: no red hit when calm
         commandHit = 1; delay(70)
         commandHit = 0; delay(40)
         commandHit = 2; delay(60)
@@ -287,7 +291,13 @@ fun HomeScreen(
                 speaking = speaking,
                 mood = mood,
                 moodId = lineId,
-                enter = { if (BootDock.active) 0f else enter.value.coerceIn(0f, 1f) },   // 4.6d: the boot draws her
+                enter = {
+                    when {
+                        BootDock.active -> 0f                              // 4.6d: the boot draws her
+                        !Effects.show -> if (lineId > 0) 1f else 0f        // 10.3: she glitches in herself (CapriAway.appear)
+                        else -> enter.value.coerceIn(0f, 1f)
+                    }
+                },
                 pop = { pop.value },
                 onPoke = pokeOrListen,
                 bubbleTap = bubbleTap,
@@ -512,6 +522,7 @@ private fun Clock(resumeTick: Int, onHold: () -> Unit, onFocusTick: () -> Unit, 
     LaunchedEffect(focusOn) {
         if (focusOn == seenFocus) return@LaunchedEffect
         seenFocus = focusOn
+        if (!Effects.show) return@LaunchedEffect                  // 10.3: no clock glitch when calm
         glitch = 1; delay(83); glitch = 2; delay(83); glitch = 0
     }
 
@@ -846,6 +857,7 @@ private fun NowRow(
     LaunchedEffect(key) {
         if (key == seen) return@LaunchedEffect
         seen = key
+        if (!Effects.show) return@LaunchedEffect                  // 10.3: no glitch when calm
         step = 0; delay(83); step = 1; delay(83); step = -1
     }
     Row(

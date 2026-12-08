@@ -98,6 +98,7 @@ internal class DrawerReveal {
     fun Modifier.revealItem(key: String): Modifier = this
         .onGloballyPositioned { bounds[key] = it.boundsInRoot() }
         .drawWithContent {
+            if (!Effects.show) { drawContent(); return@drawWithContent }       // 10.3 calm: the list just fades in
             val s = schedule
             val at = s?.let { m -> bounds[key]?.let { m[it.top.roundToInt()] } }
             if (at == null) {                       // not planned yet, or a cut-off / scrolled-in row
@@ -127,6 +128,7 @@ internal class DrawerReveal {
     /** Bolts on open, bars on close; draw over the whole drawer (which starts at the root's 0,0). */
     @Composable
     fun Overlay() {
+        if (!Effects.show) return                                             // 10.3: no bolts / bars when calm
         Canvas(Modifier.fillMaxSize()) {
             val t = now
             if (closeAt >= 0) {

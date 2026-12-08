@@ -1,5 +1,6 @@
 package io.github.kurtking514_byte.capricorn.capri
 
+import io.github.kurtking514_byte.capricorn.ui.Effects
 import io.github.kurtking514_byte.capricorn.ui.Panels
 import io.github.kurtking514_byte.capricorn.ui.Psyche
 import io.github.kurtking514_byte.capricorn.ui.PsycheKind
@@ -724,6 +725,23 @@ class CapriBrain(private val context: Context) {
                 "Pick something nice. I have to stand on it.",
                 "New backdrop? Make it worthy of me.",
             ), "smirk") else "No wallpaper picker on this phone. Tragic."
+        }
+
+        // 10.3: show effects (red hits, lightning, glitch bars) on / off; off = calm, the default
+        Regex("^(show )?effects?( (on|off))?$|^calm( mode)?( on)?$").find(t)?.let {
+            val on = when {
+                t.startsWith("calm") || t.endsWith(" off") -> false
+                t.endsWith(" on") -> true
+                else -> !Effects.show
+            }
+            Effects.set(context, on)
+            return done(if (on) pick(
+                "Ooh, the fun stuff! Red hits, lightning, all of it!",
+                "Showtime, buddy! Full sparkle!",
+            ) else pick(
+                "Calm mode! Smooth and sleepy. Still me, though.",
+                "Okay, okay, no lightning. I'll be classy.",
+            ), "smirk")
         }
 
         // 4.6b: panel strength behind the clock / bubble / chatbox / dock (next step)

@@ -1,5 +1,6 @@
 package io.github.kurtking514_byte.capricorn.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -135,7 +138,16 @@ fun StatusScanPanel() {
     val measurer = rememberTextMeasurer(cacheSize = 32)
     val topInset = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
 
-    Canvas(Modifier.fillMaxSize()) {
+    val calm = !Effects.show                                // 10.3: fade + slide instead of bolts and bars
+    Canvas(Modifier.fillMaxSize().graphicsLayer {
+        if (calm) {
+            val k = now - start
+            alpha = when {
+                k >= endAt -> 1f - ((k - endAt) / (2f * STEP_MS)).coerceIn(0f, 1f)
+                else -> ((k - PANEL_AT) / CALM_FADE_MS.toFloat()).coerceIn(0f, 1f)
+            }
+        }
+    }) {
         val k = now - start
         if (k < PANEL_AT) return@Canvas
         val W = size.width
@@ -149,7 +161,7 @@ fun StatusScanPanel() {
         val ph = strip + 12.dp.toPx() + tops.last()
         val x0 = px + 16.dp.toPx()
 
-        if (k >= endAt) {                                   // break into bars, 2 steps
+        if (k >= endAt && !calm) {                          // break into bars, 2 steps
             val step = ((k - endAt) / STEP_MS).toInt()
             var i = 0
             fun r() = capriJitter(step * 31 + start.toInt(), i++) * 0.5f + 0.5f
@@ -183,7 +195,7 @@ fun StatusScanPanel() {
             val top = py + strip + 10.dp.toPx() + tops[i]
             val valueY = top + 14.dp.toPx()
             // bolt from the top of the screen onto the line
-            if (ki < BOLT_MS) {
+            if (!calm && ki < BOLT_MS) {
                 var n = 0
                 fun r() = capriJitter(i * 31 + start.toInt(), n++) * 0.5f + 0.5f
                 val tx = x0 + 40.dp.toPx() + r() * W * 0.4f
@@ -199,8 +211,13 @@ fun StatusScanPanel() {
                 }
                 drawPath(path, CapriColors.Pink, style = Stroke((if (ki < BOLT_THICK_MS) 4f else 2.5f).dp.toPx(), join = StrokeJoin.Miter))
             }
+            val fade = if (calm) FastOutSlowInEasing.transform((ki / CALM_FADE_MS.toFloat()).coerceIn(0f, 1f)) else 1f
+            if (fade < 1f) {                                // calm: the line fades in and slides up a little
+                drawContext.canvas.saveLayer(Rect(Offset.Zero, size), Paint().apply { alpha = fade })
+                drawContext.transform.translate(0f, (1f - fade) * 8.dp.toPx())
+            }
             text(measurer, row.label, x0, top, 11.sp, CapriColors.Dim, FontFamily.Monospace)
-            if (ki < SPLIT_MS) {
+            if (!calm && ki < SPLIT_MS) {
                 text(measurer, row.value, x0 - 4.dp.toPx(), valueY, 26.sp, GLITCH_GREEN)
                 text(measurer, row.value, x0 + 4.dp.toPx(), valueY, 26.sp, GLITCH_CRIMSON)
                 return@forEachIndexed
@@ -224,6 +241,7 @@ fun StatusScanPanel() {
             } else row.sub?.let { sub ->                    // 3.9c: class times under the name
                 text(measurer, sub, x0, valueY + 30.dp.toPx(), 11.sp, if (row.bad) GLITCH_CRIMSON else CapriColors.Dim, FontFamily.Monospace)
             }
+            if (fade < 1f) drawContext.canvas.restore()
         }
     }
 }

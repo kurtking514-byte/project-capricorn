@@ -256,7 +256,7 @@ private fun SetupRow(item: SetupItem, on: Boolean, ask: Boolean, glitchId: Int, 
     // 2 steps of 83 ms: green + crimson copies peek out on both sides while the chip jumps 2 dp
     var step by remember { mutableIntStateOf(-1) }
     LaunchedEffect(glitchId) {
-        if (glitchId == 0) return@LaunchedEffect
+        if (glitchId == 0 || !Effects.show) return@LaunchedEffect   // 10.3: no glitch when calm
         step = 0; delay(83); step = 1; delay(83); step = -1
     }
     val brainRow = item == SetupItem.BRAIN                  // 7.1: same chip as the voice model

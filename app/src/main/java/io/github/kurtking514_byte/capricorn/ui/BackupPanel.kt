@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -137,8 +138,15 @@ fun BackupPanel(onRestore: () -> Unit, onCancel: () -> Unit) {
         detectTapGestures { p -> if (buttons.ok.contains(p)) restore() else cancel() }
     } else Modifier
 
+    val calm = !Effects.show                                     // 10.3: fades instead of bolts, splits and bars
     Box(Modifier.fillMaxSize().then(touch)) {
-        Canvas(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize().graphicsLayer {
+            if (calm) {
+                val k = now - s.at
+                alpha = if (k >= endAt) 1f - ((k - endAt) / (2f * STEP_MS)).coerceIn(0f, 1f)
+                        else ((k - first) / CALM_FADE_MS.toFloat()).coerceIn(0f, 1f)
+            }
+        }) {
             val k = now - s.at
             if (k < first) return@Canvas
             val W = size.width
@@ -155,7 +163,7 @@ fun BackupPanel(onRestore: () -> Unit, onCancel: () -> Unit) {
             val x0 = px + 14.dp.toPx()
             val textW = pw - 28.dp.toPx()
 
-            if (k >= endAt) {                                   // break into bars, 2 steps
+            if (k >= endAt && !calm) {                          // break into bars, 2 steps
                 val step = ((k - endAt) / STEP_MS).toInt()
                 var i = 0
                 fun r() = capriJitter(step * 31 + s.at.toInt(), i++) * 0.5f + 0.5f
@@ -172,7 +180,7 @@ fun BackupPanel(onRestore: () -> Unit, onCancel: () -> Unit) {
             // panel (snaps in: one 83 ms step with green + crimson copies peeking out)
             val o = 4.dp.toPx()
             drawRect(PURPLE, Offset(px + o, py + o), Size(pw, ph))
-            if (k - first < STEP_MS) {
+            if (!calm && k - first < STEP_MS) {
                 drawRect(GLITCH_GREEN, Offset(px - o, py), Size(pw, ph))
                 drawRect(GLITCH_CRIMSON, Offset(px + o, py + ph * 0.3f), Size(pw, ph * 0.25f))
             }
@@ -191,12 +199,12 @@ fun BackupPanel(onRestore: () -> Unit, onCancel: () -> Unit) {
                 val ki = k - at
                 val top = py + head + 10.dp.toPx() + tops[i]
                 val valueY = top + 14.dp.toPx()
-                if (ki < BOLT_MS) readoutBolt(i * 31 + s.at.toInt(), x0 + 40.dp.toPx(), valueY + 10.dp.toPx(), W, ki < BOLT_THICK_MS)
+                if (!calm && ki < BOLT_MS) readoutBolt(i * 31 + s.at.toInt(), x0 + 40.dp.toPx(), valueY + 10.dp.toPx(), W, ki < BOLT_THICK_MS)
                 readoutText(measurer, row.label, x0, top, 11.sp, CapriColors.Dim, FontFamily.Monospace, textW)
                 val swapAt = SWAP_AT + i * SWAP_GAP
                 val swapped = doneK >= swapAt
                 val value = if (swapped) row.done else row.value
-                if (ki < STEP_MS || (swapped && doneK < swapAt + STEP_MS)) {
+                if (!calm && (ki < STEP_MS || (swapped && doneK < swapAt + STEP_MS))) {
                     readoutText(measurer, value, x0 - 4.dp.toPx(), valueY, 22.sp, GLITCH_GREEN, maxW = textW)
                     readoutText(measurer, value, x0 + 4.dp.toPx(), valueY, 22.sp, GLITCH_CRIMSON, maxW = textW)
                     return@forEachIndexed

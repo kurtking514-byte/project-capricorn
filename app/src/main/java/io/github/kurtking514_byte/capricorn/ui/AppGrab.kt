@@ -243,7 +243,7 @@ private fun HeldApp(app: AppEntry, pinned: Boolean, onAction: (AppEntry, GrabAct
 
     // the app in her hand; a crimson copy beside it while it glitches in
     val split = with(density) { if (stage == 0) 6.dp.roundToPx() else 0 }
-    if (stage == 0) Image(
+    if (stage == 0 && Effects.show) Image(                                // 10.3: no crimson copy when calm
         bitmap = app.icon, contentDescription = null, colorFilter = ColorFilter.tint(CapriColors.Pink),
         modifier = Modifier.offset { IntOffset(ix.roundToInt() + split, iy.roundToInt()) }.size(48.dp),
     )
@@ -253,7 +253,7 @@ private fun HeldApp(app: AppEntry, pinned: Boolean, onAction: (AppEntry, GrabAct
     )
 
     if (stage < 2) return
-    val pop = with(density) { if (stage == 2) 6.dp.roundToPx() else 0 }   // one 83 ms crimson pop
+    val pop = with(density) { if (stage == 2 && Effects.show) 6.dp.roundToPx() else 0 }   // one 83 ms crimson pop
     Column(
         Modifier
             .offset { IntOffset(mx.roundToInt(), my.roundToInt()) }
@@ -304,7 +304,7 @@ private fun StrikeBolts() {
         }
         t = -1f
     }
-    if (t < 0f) return
+    if (t < 0f || !Effects.show) return                 // 10.3: no bolts when calm
     Canvas(Modifier.fillMaxSize()) {
       for (s in AppGrab.strikeSlots) {
         val slot = BootDock.slots[s] ?: continue

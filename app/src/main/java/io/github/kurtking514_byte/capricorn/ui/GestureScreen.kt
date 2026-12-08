@@ -84,6 +84,7 @@ fun GestureScreen(onClose: () -> Unit, onWake: (Boolean) -> Unit, onRingtone: (B
             )
             Box(Modifier.fillMaxWidth().height(2.dp).background(GLITCH_CRIMSON))
             PanelsRow()
+            EffectsRow()
             // 9.3: power mode
             Text(
                 "PHONE", Modifier.padding(top = 14.dp, bottom = 6.dp),
@@ -174,6 +175,25 @@ private fun PanelsRow() {
         )
         FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Panels.LEVELS.forEachIndexed { i, label -> Chip(label, i == Panels.level) { Panels.set(ctx, i) } }
+        }
+    }
+}
+
+/** 10.3: CALM (show effects off, the default) / SHOW (red hits, lightning, glitch bars). Same as chat "effects". */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EffectsRow() {
+    val ctx = LocalContext.current
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+        Text("EFFECTS", fontFamily = FAN_FONT, fontSize = 15.sp, color = CapriColors.Text)
+        Text(
+            if (Effects.show) "Show: red hits, lightning and glitch bars"
+            else "Calm: smooth fades, no red hits or lightning (she still snaps)",
+            fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = CapriColors.Dim,
+        )
+        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Chip("CALM", !Effects.show) { Effects.set(ctx, false) }
+            Chip("SHOW", Effects.show) { Effects.set(ctx, true) }
         }
     }
 }

@@ -31,6 +31,7 @@ class FocusGuardView(context: Context, skin: CapriSkin?, private val line: Strin
 
     private val her: Bitmap? = skin?.bitmap("arms_crossed_annoyed") ?: skin?.bitmap("neutral")
     private val born = SystemClock.uptimeMillis()
+    private val calm = io.github.kurtking514_byte.capricorn.ui.Effects.let { it.init(context); !it.show }   // 10.3
     private var wentHome = false
     private var finished = false
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
@@ -54,7 +55,7 @@ class FocusGuardView(context: Context, skin: CapriSkin?, private val line: Strin
             if (!finished) { finished = true; post(onDone) }
             return
         }
-        if (k < HOLD_MS) drawHer(canvas, k) else drawHit(canvas, k - HOLD_MS)
+        if (k < HOLD_MS) drawHer(canvas, k) else if (!calm) drawHit(canvas, k - HOLD_MS)   // 10.3: no red hit when calm
         postInvalidateOnAnimation()
     }
 
