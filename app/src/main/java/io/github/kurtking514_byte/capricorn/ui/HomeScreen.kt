@@ -379,6 +379,17 @@ fun HomeScreen(
                 onPageDrag = { dx -> if (!Vault.isOpen) scope.launch { pageX.snapTo(rubber(grabFrom + dx, pageW)) } },
                 onPageRelease = { dx, vx ->
                     AppPages.settle(pageX.value, pageW, dx, vx, FLICK_DP_PER_S * tickView.resources.displayMetrics.density)
+                },
+                // 10.9: swipe down = the type box, growing out of the pill under your finger
+                pullOk = { AppPages.atHome && kotlin.math.abs(pageX.value) < 1f && !chatOpen && !Vault.isOpen },
+                onPull = { dy ->
+                    val d = tickView.resources.displayMetrics.density
+                    scope.launch { morph.snapTo(((dy - PULL_AT_DP * d) / (PULL_LEN_DP * d)).coerceIn(0f, 1f)) }
+                },
+                onPullEnd = { dy, vy ->
+                    val d = tickView.resources.displayMetrics.density
+                    if (dy >= 0f && (morph.value > PULL_OPEN || vy > PULL_FLICK_DP_PER_S * d)) openChat()
+                    else scope.launch { morph.animateTo(0f, tween(300, easing = CALM_EASE)) }
                 })
     ) {
         Column(

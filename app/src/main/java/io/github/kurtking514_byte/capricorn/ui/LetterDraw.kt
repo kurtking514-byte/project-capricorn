@@ -88,6 +88,15 @@ private const val PAGE_GRAB_SLOPE = 0.27f
  * by a child like an app drag or her sideways swipe) is drawn and read: [onLetter] gets the
  * letter, or null if it wasn't one.
  */
+/** 10.9: swipe down = the type box. Starts this far down (dp), counts once 30 dp down and mostly straight, grows over 260 dp. */
+internal const val PULL_TOP_DP = 48
+internal const val PULL_AT_DP = 30
+internal const val PULL_LEN_DP = 260
+internal const val PULL_SLOPE = 0.5f
+/** Let go past this much of the grow, or flick down faster than this (dp/s), and it opens. */
+internal const val PULL_OPEN = 0.33f
+internal const val PULL_FLICK_DP_PER_S = 600f
+
 fun Modifier.homeStrokes(
     onDrawer: () -> Unit, onLetter: (Char?) -> Unit, onDoubleTap: () -> Unit, onTwoFingerDown: () -> Unit,
     onTwoFingerHold: () -> Unit, onSwipeRight: () -> Unit = {},
@@ -96,6 +105,9 @@ fun Modifier.homeStrokes(
     onPageGrab: () -> Unit = {},                    // 10.8: a flat swipe left grabs the app pages...
     onPageDrag: (dx: Float) -> Unit = {},           // ...they follow the finger (px since the down)...
     onPageRelease: (dx: Float, vx: Float) -> Unit = { _, _ -> },   // ...and settle on let go (px/s)
+    pullOk: () -> Boolean = { false },              // 10.9: a straight swipe down may open the type box now...
+    onPull: (dy: Float) -> Unit = {},               // ...it follows the finger (px down since the down)...
+    onPullEnd: (dy: Float, vy: Float) -> Unit = { _, _ -> },   // ...and opens or shrinks back on let go (px/s; dy < 0 = cancelled)
 ): Modifier = pointerInput(Unit) {
     // 3.6: two taps on the empty screen, close in time and place = double-tap
     var lastTapAt = 0L
@@ -121,6 +133,9 @@ fun Modifier.homeStrokes(
         // 10.8: a flat stroke to the left (40 dp+, nearly level) grabs the pages; curvy strokes stay letters
         val pageFree = p0.y < chatTop && AppGrab.held == null && AppGrab.dragging == null
         var grabbed = false
+        // 10.9: a straight swipe down (not from the very top: that's Android's status bar) grows the type box
+        val pullFree = pageFree && p0.y > PULL_TOP_DP.dp.toPx()
+        var pulling = false
         val vt = androidx.compose.ui.input.pointer.util.VelocityTracker()
         vt.addPosition(down.uptimeMillis, p0)
         while (true) {
@@ -141,6 +156,21 @@ fun Modifier.homeStrokes(
             }
             if (twoFinger && !holdMoved && starts.any { (id, p) -> lasts[id]?.let { (it - p).getDistance() > TWO_FINGER_STILL_DP.dp.toPx() } == true }) holdMoved = true
             val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+            if (pulling) {                                                   // 10.9: the type box follows your finger
+                if (twoFinger) {                                             // a second finger: it was the two-finger swipe
+                    onPullEnd(-1f, 0f)
+                    pulling = false
+                    continue
+                }
+                vt.addPosition(ch.uptimeMillis, ch.position)
+                ch.consume()
+                if (!ch.pressed) {
+                    onPullEnd(ch.position.y - p0.y, vt.calculateVelocity().y)
+                    return@awaitEachGesture
+                }
+                onPull(ch.position.y - p0.y)
+                continue
+            }
             if (grabbed) {                                                   // 10.8: the pages follow your finger
                 vt.addPosition(ch.uptimeMillis, ch.position)
                 ch.consume()
@@ -161,6 +191,15 @@ fun Modifier.homeStrokes(
                     ch.consume()
                     onPageGrab()
                     onPageDrag(d.x)
+                    continue
+                }
+                // 10.9: straight down beats the letter I
+                if (pullFree && d.y >= PULL_AT_DP.dp.toPx() && abs(d.x) < d.y * PULL_SLOPE && Gestures.on(Gesture.SWIPE_DOWN) && pullOk()) {
+                    pulling = true
+                    aborted = true
+                    LetterDraw.cancel()
+                    ch.consume()
+                    onPull(d.y)
                     continue
                 }
             }
