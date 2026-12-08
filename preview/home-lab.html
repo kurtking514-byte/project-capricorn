@@ -171,7 +171,7 @@ const NAMES=['Alarm','Art','Banking','Books','Browser','Budget','Calculator','Ca
 const hue=n=>{let x=0;for(const c of n)x=(x*31+c.charCodeAt(0))%360;return x};
 const icon=n=>{const h=hue(n);return `<div class="app" data-n="${n}"><div class="ic" style="background:linear-gradient(160deg,hsl(${h} 70% 62%),hsl(${(h+24)%360} 72% 44%))">${n[0]}</div><span>${n}</span></div>`};
 let total=1;const dots=document.getElementById('dots');
-const LAYOUT={12:[3,120,50],15:[3,80,30],16:[4,130,48],20:[4,104,36],24:[4,70,22]};
+const LAYOUT={12:[3,120,50],15:[3,80,18],16:[4,130,48],20:[4,104,36],24:[4,70,22]};
 const build=per=>{track.querySelectorAll('.page.apps').forEach(e=>e.remove());const [c,gt,rg]=LAYOUT[per],n=Math.ceil(NAMES.length/per);
 for(let p=0;p<n;p++){const sec=document.createElement('section');sec.className='page apps';sec.innerHTML=`<div class="grid${c==3?' c3':''}" style="--cols:${c};--gt:${gt}px;--rg:${rg}px">${NAMES.slice(p*per,p*per+per).map(icon).join('')}</div>`;track.appendChild(sec)}
 total=n+1;dots.innerHTML=Array.from({length:total},()=>'<i></i>').join('')};
