@@ -206,6 +206,7 @@ Direction: frosted glass (blurred see-through panels, round corners, thin clean 
 - [ ] 10.4 App: chat button + type box + Capri shrinking while typing
 - [ ] 10.5 App: swipe-left app pages (hair fan code kept)
 - [ ] 10.6 App: frosted panels + the new clock
+- [ ] 10.7 Wallpaper: needs updates (user 2026-12-08, details to come). The preview's dusk gradient is only a stand-in; in the app home shows the phone's own wallpaper (4.6a)
 
 ## Ideas backlog (not scheduled yet; the user picks what becomes a step)
 

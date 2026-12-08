@@ -37,7 +37,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .bubble{position:absolute;left:50%;bottom:520px;max-width:250px;padding:10px 16px;border-radius:20px;font-size:15px;line-height:1.35;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.22);transform:translate(-50%,8px);opacity:0;transition:opacity calc(.35s*var(--slow)) ease,transform calc(.5s*var(--slow)) var(--ease),left calc(.55s*var(--slow)) var(--ease),bottom calc(.55s*var(--slow)) var(--ease);pointer-events:none;text-align:center;width:max-content}
 .bubble.on{opacity:1;transform:translate(-50%,0)}
 .grid{position:absolute;top:var(--gt,120px);left:28px;right:28px;display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));row-gap:var(--rg,44px)}
-.grid.c3 .ic{width:70px;height:70px;border-radius:18px;font-size:30px}
+.grid.c3 .ic{width:66px;height:66px;border-radius:17px;font-size:28px}
 .ctl select{font:15px Inter,system-ui,sans-serif;color:var(--ink);background:none;border:0;padding:4px}
 .app{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;cursor:pointer;transition:transform .15s ease}
 .app:active{transform:scale(.92)}
@@ -171,7 +171,7 @@ const NAMES=['Alarm','Art','Banking','Books','Browser','Budget','Calculator','Ca
 const hue=n=>{let x=0;for(const c of n)x=(x*31+c.charCodeAt(0))%360;return x};
 const icon=n=>{const h=hue(n);return `<div class="app" data-n="${n}"><div class="ic" style="background:linear-gradient(160deg,hsl(${h} 70% 62%),hsl(${(h+24)%360} 72% 44%))">${n[0]}</div><span>${n}</span></div>`};
 let total=1;const dots=document.getElementById('dots');
-const LAYOUT={12:[3,120,50],15:[3,88,28],16:[4,130,48],20:[4,104,36],24:[4,70,22]};
+const LAYOUT={12:[3,120,50],15:[3,78,18],16:[4,130,48],20:[4,104,36],24:[4,70,22]};
 const build=per=>{track.querySelectorAll('.page.apps').forEach(e=>e.remove());const [c,gt,rg]=LAYOUT[per],n=Math.ceil(NAMES.length/per);
 for(let p=0;p<n;p++){const sec=document.createElement('section');sec.className='page apps';sec.innerHTML=`<div class="grid${c==3?' c3':''}" style="--cols:${c};--gt:${gt}px;--rg:${rg}px">${NAMES.slice(p*per,p*per+per).map(icon).join('')}</div>`;track.appendChild(sec)}
 total=n+1;dots.innerHTML=Array.from({length:total},()=>'<i></i>').join('')};
