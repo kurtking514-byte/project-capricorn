@@ -63,6 +63,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .app:active{transform:scale(.92)}
 .ic{width:60px;height:60px;border-radius:15px;display:grid;place-items:center;font-size:26px;font-weight:400;color:#fff;background:var(--t-icon);transition:background .6s,color .6s}
 .app span{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+/* crystal icons: dark tile, the wallpaper colour glowing up from the bottom, the symbol as see-through glass
+   (faint coloured fill, thin bright outline, one light streak) */
+.phone .ic{background:radial-gradient(120% 80% at 50% 108%,color-mix(in srgb,var(--tint) 75%,#fff) 0,var(--tint) 20%,color-mix(in srgb,var(--tint) 45%,transparent) 46%,transparent 78%),#121216;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 6px 18px rgba(0,0,0,.25);text-shadow:none}
+.ic b{font-size:1.45em;font-weight:800;line-height:1;color:transparent;background:linear-gradient(135deg,color-mix(in srgb,var(--tint) 38%,transparent) 0 36%,rgba(255,255,255,.8) 46%,color-mix(in srgb,var(--tint) 38%,transparent) 56%);-webkit-background-clip:text;background-clip:text;-webkit-text-stroke:1.2px color-mix(in srgb,var(--tint) 30%,#fff);filter:drop-shadow(0 0 7px var(--tint)) drop-shadow(0 0 2px color-mix(in srgb,var(--tint) 60%,#fff))}
 .dots{position:absolute;left:0;right:0;bottom:104px;display:flex;justify-content:center;gap:8px;transition:opacity calc(.3s*var(--slow)) ease}
 .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.4);transition:background .3s}
 .dots i.on{background:#fff}
@@ -142,6 +146,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
   </div></div>
   <div class="note">
     <h1>Calm home</h1>
+    <p><b>Crystal icons:</b> swipe left to the app pages. Each icon is a dark tile with your wallpaper's colour glowing up from the bottom, and the app's symbol as see-through glass: a faint coloured fill, a thin bright outline and one light streak. (Letters stand in for the real symbols.) Change the <b>Wallpaper</b> and the glow follows.</p>
     <p><b>10.7, take 2:</b> brighter, clear glass like the iPhone. The glass is see-through white with a bright edge (lit top-left), the wallpaper shows blurred through it, and only a light touch of the wallpaper's colour. Icons are the same glass with white symbols. Pick a <b>Wallpaper</b> above the phone and switch <b>Glass</b> below to compare A (real blur) and B (tint only).</p>
     <p>Preview 10.1: frosted glass, smooth motion, no flashes or glitches. The clock lives in a small black pill at the top, like the iPhone's island: it springs open to show the time, date, signal, Wi-Fi and battery when you come home or tap it, then tucks back in. There's no status bar: Capri hides Android's. Capri is her real neutral frame (no poses here). The wallpapers here are stand-ins.</p>
     <ul>
@@ -189,7 +194,7 @@ isl.addEventListener('click',e=>{e.stopPropagation();if(isl.classList.contains('
 /* apps */
 const NAMES=['Alarm','Art','Banking','Books','Browser','Budget','Calculator','Calendar','Camera','Cards','Chat','Chess','Clock','Cloud','Code','Compass','Contacts','Docs','Files','Fitness','Flashlight','Food','Gallery','Games','Garden','Health','Home','Journal','Learn','Lens','Mail','Maps','Messages','Movies','Music','News','Notes','Paint','Phone','Photos','Planner','Podcasts','Puzzle','Quiz','Radio','Recorder','Reminders','Scanner','Settings','Shop','Sleep','Study','Tasks','Timer','Translate','Travel','TV','Video','Wallet','Weather','Wiki','Words'];
 const hue=n=>{let x=0;for(const c of n)x=(x*31+c.charCodeAt(0))%360;return x};
-const icon=n=>`<div class="app" data-n="${n}"><div class="ic">${n[0]}</div><span>${n}</span></div>`;   /* 10.7: one-colour (tinted) icons */
+const icon=n=>`<div class="app" data-n="${n}"><div class="ic"><b>${n[0]}</b></div><span>${n}</span></div>`;   /* 10.13: crystal icons (letter = the app's symbol) */   /* 10.7: one-colour (tinted) icons */
 let total=1;const dots=document.getElementById('dots');
 const LAYOUT={12:[3,120,50],15:[3,80,18],16:[4,130,48],20:[4,104,36],24:[4,70,22]};
 const build=per=>{track.querySelectorAll('.page.apps').forEach(e=>e.remove());const [c,gt,rg]=LAYOUT[per],n=Math.ceil(NAMES.length/per);

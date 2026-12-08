@@ -51,11 +51,7 @@ fun AppItem(
                 .appGesture(app, draggable, onTap = { onLaunch(app) }, onMenu = { menuOpen = true })
                 .padding(6.dp),
         ) {
-            val glyph = app.glyph
-            if (glyph != null) Image(                     // 10.7: one-colour symbol on a clear glass tile
-                bitmap = glyph, contentDescription = app.label,
-                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).glass(RoundedCornerShape(12.dp)),
-            ) else Image(bitmap = app.icon, contentDescription = app.label, modifier = Modifier.size(48.dp))
+            AppIcon(app, 48.dp, 12.dp, clipOwn = false)          // crystal icon
             if (showLabel) {
                 Spacer(Modifier.height(4.dp))
                 Text(
