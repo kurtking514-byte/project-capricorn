@@ -36,7 +36,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .capri svg{width:100%;height:100%;display:block;overflow:visible}
 .bubble{position:absolute;left:50%;bottom:520px;max-width:250px;padding:10px 16px;border-radius:20px;font-size:15px;line-height:1.35;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.22);transform:translate(-50%,8px);opacity:0;transition:opacity calc(.35s*var(--slow)) ease,transform calc(.5s*var(--slow)) var(--ease),left calc(.55s*var(--slow)) var(--ease),bottom calc(.55s*var(--slow)) var(--ease);pointer-events:none;text-align:center;width:max-content}
 .bubble.on{opacity:1;transform:translate(-50%,0)}
-.grid{position:absolute;top:70px;left:16px;right:16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:22px}
+.grid{position:absolute;top:var(--gt,120px);left:28px;right:28px;display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));row-gap:var(--rg,44px)}
+.grid.c3 .ic{width:70px;height:70px;border-radius:18px;font-size:30px}
+.ctl select{font:15px Inter,system-ui,sans-serif;color:var(--ink);background:none;border:0;padding:4px}
 .app{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;cursor:pointer;transition:transform .15s ease}
 .app:active{transform:scale(.92)}
 .ic{width:60px;height:60px;border-radius:15px;display:grid;place-items:center;font-size:26px;font-weight:500;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
@@ -122,6 +124,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
     </ul>
     <div class="ctl">
       <label for="slow"><input type="checkbox" id="slow">Slow motion ×4</label>
+      <label for="per">Apps per page <select id="per"><option value="12">12</option><option value="16" selected>16</option><option value="20">20</option><option value="24">24</option></select></label>
       <button id="reset" type="button">Reset</button>
     </div>
     <p class="small">The app names and her answers are examples.</p>
@@ -167,10 +170,12 @@ document.getElementById('fig').innerHTML=h;
 const NAMES=['Alarm','Art','Banking','Books','Browser','Budget','Calculator','Calendar','Camera','Cards','Chat','Chess','Clock','Cloud','Code','Compass','Contacts','Docs','Files','Fitness','Flashlight','Food','Gallery','Games','Garden','Health','Home','Journal','Learn','Lens','Mail','Maps','Messages','Movies','Music','News','Notes','Paint','Phone','Photos','Planner','Podcasts','Puzzle','Quiz','Radio','Recorder','Reminders','Scanner','Settings','Shop','Sleep','Study','Tasks','Timer','Translate','Travel','TV','Video','Wallet','Weather','Wiki','Words'];
 const hue=n=>{let x=0;for(const c of n)x=(x*31+c.charCodeAt(0))%360;return x};
 const icon=n=>{const h=hue(n);return `<div class="app" data-n="${n}"><div class="ic" style="background:linear-gradient(160deg,hsl(${h} 70% 62%),hsl(${(h+24)%360} 72% 44%))">${n[0]}</div><span>${n}</span></div>`};
-const PER=24,pages=Math.ceil(NAMES.length/PER);
-for(let p=0;p<pages;p++){const sec=document.createElement('section');sec.className='page';sec.innerHTML=`<div class="grid">${NAMES.slice(p*PER,p*PER+PER).map(icon).join('')}</div>`;track.appendChild(sec)}
-const total=pages+1,dots=document.getElementById('dots');
-dots.innerHTML=Array.from({length:total},()=>'<i></i>').join('');
+let total=1;const dots=document.getElementById('dots');
+const LAYOUT={12:[3,120,50],16:[4,130,48],20:[4,104,36],24:[4,70,22]};
+const build=per=>{track.querySelectorAll('.page.apps').forEach(e=>e.remove());const [c,gt,rg]=LAYOUT[per],n=Math.ceil(NAMES.length/per);
+for(let p=0;p<n;p++){const sec=document.createElement('section');sec.className='page apps';sec.innerHTML=`<div class="grid${c==3?' c3':''}" style="--cols:${c};--gt:${gt}px;--rg:${rg}px">${NAMES.slice(p*per,p*per+per).map(icon).join('')}</div>`;track.appendChild(sec)}
+total=n+1;dots.innerHTML=Array.from({length:total},()=>'<i></i>').join('')};
+build(16);
 
 const setPage=(p,anim=true)=>{page=Math.max(0,Math.min(total-1,p));track.classList.toggle('anim',anim);track.style.transform=`translateX(${-page*W}px)`;[...dots.children].forEach((d,i)=>d.classList.toggle('on',i==page))};
 setPage(0,false);
@@ -221,6 +226,7 @@ let wheelAcc=0,wheelLock=0;
 ph.addEventListener('wheel',e=>{if(typing||zoomed||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;e.preventDefault();if(performance.now()<wheelLock)return;wheelAcc+=e.deltaX;if(Math.abs(wheelAcc)>60){setPage(page+(wheelAcc>0?1:-1));wheelAcc=0;wheelLock=performance.now()+450}},{passive:false});
 
 /* controls */
+document.getElementById('per').addEventListener('change',e=>{build(+e.target.value);setPage(Math.min(page,total-1),false)});
 document.getElementById('slow').addEventListener('change',e=>ph.style.setProperty('--slow',e.target.checked?4:1));
 document.getElementById('reset').addEventListener('click',()=>{close();if(zoomed)unzoom();setPage(0);bub.classList.remove('on')});
 setTimeout(()=>say('Hiii buddy! Tap the button down there.'),600);
