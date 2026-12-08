@@ -37,9 +37,15 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .island #dt{margin-top:8px;font-size:15px;opacity:.75;white-space:nowrap}
 .island .row{display:flex;align-items:center;gap:8px;margin-bottom:10px;opacity:.9}
 .island .pct{font-size:13px;font-weight:500}
-.capri{position:absolute;left:50%;bottom:150px;width:200px;height:360px;margin-left:-100px;transform-origin:50% 100%;transition:transform calc(.55s*var(--slow)) var(--ease);cursor:pointer}
+.capri{position:absolute;left:50%;bottom:150px;width:200px;height:360px;margin-left:-100px;transform-origin:50% 100%;cursor:pointer}
+.gl{position:absolute;inset:0}
+.gl.gout{animation:gStrip calc(.25s*var(--slow)) steps(1,end) forwards;filter:drop-shadow(5px 0 0 #F00A55) drop-shadow(-5px 0 0 #0FF56C)}
+.gl.gin{animation:gStrip calc(.25s*var(--slow)) steps(1,end) reverse forwards;filter:drop-shadow(5px 0 0 #F00A55) drop-shadow(-5px 0 0 #0FF56C)}
+@keyframes gStrip{0%{clip-path:inset(0);transform:none}17%{clip-path:inset(0 0 52% 0);transform:translateX(-14px)}34%{clip-path:inset(38% 0 18% 0);transform:translateX(16px)}50%{clip-path:inset(12% 0 49% 0);transform:translateX(-9px)}67%{clip-path:inset(63% 0 6% 0);transform:translateX(11px)}84%{clip-path:inset(47% 0 47% 0);transform:translateX(-4px)}100%{clip-path:inset(50% 0 50% 0);transform:none}}
+.bars{position:absolute;inset:-10px -40px;pointer-events:none}
+.bars i{position:absolute;display:block}
 .capri svg{width:100%;height:100%;display:block;overflow:visible}
-.bubble{position:absolute;left:50%;bottom:520px;max-width:250px;padding:10px 16px;border-radius:20px;font-size:15px;line-height:1.35;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.22);transform:translate(-50%,8px);opacity:0;transition:opacity calc(.35s*var(--slow)) ease,transform calc(.5s*var(--slow)) var(--ease),left calc(.55s*var(--slow)) var(--ease),bottom calc(.55s*var(--slow)) var(--ease);pointer-events:none;text-align:center;width:max-content}
+.bubble{position:absolute;left:50%;bottom:520px;max-width:250px;padding:10px 16px;border-radius:20px;font-size:15px;line-height:1.35;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.22);transform:translate(-50%,8px);opacity:0;transition:opacity calc(.35s*var(--slow)) ease,transform calc(.5s*var(--slow)) var(--ease);pointer-events:none;text-align:center;width:max-content}
 .bubble.on{opacity:1;transform:translate(-50%,0)}
 .grid{position:absolute;top:var(--gt,120px);left:28px;right:28px;display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));row-gap:var(--rg,44px)}
 .grid.c3 .ic{width:56px;height:56px;border-radius:14px;font-size:24px}
@@ -55,8 +61,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .slot{width:60px;height:60px}
 .shade{position:absolute;inset:0;display:none}
 .typing .shade{display:block}
-.typing .capri{transform:translate(-92px,-384px) scale(.44)}
-.typing .bubble{left:262px;bottom:600px}
+.up .capri{transform:translate(-92px,-384px) scale(.44)}
+.up .bubble{left:262px;bottom:600px}
 .typing .dots{opacity:0}
 .tb{position:absolute;left:165px;bottom:28px;width:60px;height:60px;border-radius:30px;border:1.5px solid var(--acc);background:rgba(30,10,24,.35);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);overflow:hidden;cursor:pointer;z-index:6;transition:left calc(.55s*var(--slow)) var(--ease),bottom calc(.55s*var(--slow)) var(--ease),width calc(.55s*var(--slow)) var(--ease),height calc(.55s*var(--slow)) var(--ease),border-radius calc(.55s*var(--slow)) var(--ease),background calc(.4s*var(--slow)) ease}
 .tb .mark{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;transition:opacity calc(.25s*var(--slow)) ease}
@@ -101,7 +107,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
       <div class="track" id="track">
         <section class="page" id="home">
           <div class="bubble" id="bub"></div>
-          <div class="capri" id="capri"><svg id="fig" viewBox="0 0 200 360" aria-label="Capri (stand-in drawing)"></svg></div>
+          <div class="capri" id="capri"><div class="gl" id="gl"><svg id="fig" viewBox="0 0 200 360" aria-label="Capri (stand-in drawing)"></svg></div><div class="bars" id="bars"></div></div>
         </section>
       </div>
       <div class="dots" id="dots"></div>
@@ -118,7 +124,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
     <h1>Calm home</h1>
     <p>Preview 10.1: frosted glass, smooth motion, no flashes or glitches. The clock lives in a small black pill at the top, like the iPhone's island: it springs open to show the time, date, signal, Wi-Fi and battery when you come home or tap it, then tucks back in. There's no status bar: Capri hides Android's. Capri here is a simple drawing; her real sprites show in the app.</p>
     <ul>
-      <li>Tap the round button at the bottom: the type box grows out of it and Capri moves up.</li>
+      <li>Tap the round button at the bottom: the type box grows out of it and Capri glitches away and pops back in, small, at the top.</li>
       <li>Type and press Enter: she answers. Tap above the box or press Esc to close it.</li>
       <li>Swipe left (drag, trackpad or arrow keys) for the app pages; swipe right to go back.</li>
       <li>Tap an app to see it open; tap Capri to poke her.</li>
@@ -198,8 +204,14 @@ document.getElementById('capri').addEventListener('click',()=>{if(!moved)say(pic
 
 /* type box */
 const coarse=matchMedia('(pointer:coarse)').matches;if(coarse)msg.setAttribute('inputmode','none');
-const open=()=>{if(typing||zoomed)return;typing=true;islClose();ph.classList.add('typing');setTimeout(()=>msg.focus({preventScroll:true}),200)};
-const close=()=>{if(!typing)return;typing=false;ph.classList.remove('typing');msg.blur()};
+/* her show glitch: strips with a crimson/green split + bars (80/50/25%), out at one spot, in at the other */
+const gl=document.getElementById('gl'),bars=document.getElementById('bars');let gTok=0;
+const barStep=a=>{bars.innerHTML=a?Array.from({length:6},(_,i)=>`<i style="top:${Math.random()*92}%;height:${2+Math.random()*6}%;left:${Math.random()*30-10}%;width:${50+Math.random()*70}%;background:${i%2?'#0FF56C':'#F00A55'};opacity:${a}"></i>`).join(''):''};
+const barRun=()=>{const st=83*slowF();[.8,.5,.25,0].forEach((a,i)=>setTimeout(()=>barStep(a),i*st))};
+const hop=up=>{const tok=++gTok,d=250*slowF();gl.classList.remove('gin');gl.offsetWidth;gl.classList.add('gout');barRun();
+setTimeout(()=>{if(tok!=gTok)return;ph.classList.toggle('up',up);gl.classList.remove('gout');gl.offsetWidth;gl.classList.add('gin');barRun();setTimeout(()=>{if(tok==gTok)gl.classList.remove('gin')},d)},d)};
+const open=()=>{if(typing||zoomed)return;typing=true;islClose();ph.classList.add('typing');hop(true);setTimeout(()=>msg.focus({preventScroll:true}),200)};
+const close=()=>{if(!typing)return;typing=false;ph.classList.remove('typing');hop(false);msg.blur()};
 tb.addEventListener('click',()=>{if(!typing&&!moved)open()});
 document.getElementById('shade').addEventListener('click',close);
 document.getElementById('form').addEventListener('submit',e=>{e.preventDefault();const t=msg.value.trim();if(!t)return;msg.value='';const m=REPLIES.find(([re])=>re.test(t));say(m?m[1]():pick(MEH))});
