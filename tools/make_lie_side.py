@@ -3,8 +3,8 @@ Builds Capri's side-lying frames (lie_side*, and pose 2 lie_knee*) from her stan
 
 Her body (everything from the neck down) is laid flat on its side, head end on the right, resting on the
 ground line (93 % of the frame). Her head + hair stay upright, lifted at the right end, propped on her
-hand: the forearm is drawn in her style (black limb, violet edge) and ends in her own claw hand from the
-standing frame, turned so the claws hold her jaw. Blink / mouth frames come out of the same cuts, so they
+hand: a thin black upper arm to the elbow on the ground, then her own forearm + claw hand (green stripe
+and all) cut from the standing frame and turned so the hand is at her chin. Blink / mouth frames come out of the same cuts, so they
 line up exactly with lie_side.
 
     python tools/make_lie_side.py            (writes into app/src/main/assets/skin/)
@@ -28,13 +28,14 @@ HAIR_LOW = 330
 BODY_AT = (372, 523)         # where her neck lands when lying (her lowest edge then sits on the ground line)
 HEAD_AT = (384, 486)         # where her head's neck point goes: just above her shoulders, propped on the hand (a short neck)
 HEAD_TILT = 6                # degrees, head leans a little toward her hand
-SHOULDER = (356, 561)        # her lower shoulder once she lies down
-ELBOW = (426, 581)           # elbow on the ground
-WRIST = (388, 518)           # wrist under her cheek
+SHOULDER = (356, 560)        # her lower shoulder once she lies down
+ELBOW = (432, 576)           # elbow on the ground, in front of her
+CHIN = (398, 470)            # her forearm points from the elbow to here: the claw hand at her chin
+FORE = [(348, 316), (370, 312), (380, 340), (410, 380), (410, 430), (352, 430), (350, 372)]   # her right forearm + claw hand (standing frame)
+FORE_ELBOW, FORE_HAND = (360, 322), (386, 404)
 LEG_HIP = (335, 405)         # her right leg (viewer's right) swings in to lie on the other one
 LEG_SWING = -22
 ARM_OUT = [(346, 258), (362, 258), (408, 380), (408, 428), (356, 428), (352, 372), (338, 300)]   # her lower arm, replaced by the prop arm
-HAND_BOX = (358, 372, 404, 422)   # her claw hand in the standing frame
 BLACK = (8, 6, 12, 255)
 VIOLET = (126, 44, 196, 255)
 
@@ -73,17 +74,21 @@ def place(layer: Image.Image, angle: float, pivot, at):
     return big.crop((SIZE, SIZE, SIZE * 2, SIZE * 2))
 
 
-def prop_arm(canvas: Image.Image, src: Image.Image):
-    """Upper arm from her lower shoulder to the elbow on the ground, forearm up to her cheek, her own claw hand."""
+def real_arm(canvas: Image.Image, src: Image.Image, poly, elbow_src, hand_src, shoulder, elbow, chin, width=9):
+    """Her prop arm: a thin black upper arm from the shoulder to the elbow on the ground, then her OWN forearm +
+    claw hand (with its green stripe) cut from the standing frame and turned to point from the elbow up to her chin."""
+    import math
     d = ImageDraw.Draw(canvas)
-    (sx, sy), (ex, ey), (wx, wy) = SHOULDER, ELBOW, WRIST
-    d.polygon([(sx - 6, sy - 7), (sx + 6, sy + 7), (ex + 4, ey + 3), (ex - 3, ey - 7)], fill=BLACK)   # upper arm
-    d.polygon([(ex - 6, ey - 2), (ex + 6, ey), (wx + 4, wy), (wx - 3, wy + 2)], fill=BLACK)           # forearm
-    d.polygon([(ex + 2, ey - 4), (ex + 16, ey + 2), (ex + 3, ey + 4)], fill=BLACK)                    # elbow point
-    d.line([(ex + 6, ey), (wx + 4, wy)], fill=VIOLET, width=2)                                        # her violet edge
-    d.line([(sx + 6, sy + 7), (ex + 4, ey + 3)], fill=VIOLET, width=2)
-    hand = src.crop(HAND_BOX).rotate(165, resample=Image.BICUBIC, expand=True)                        # claws point up
-    canvas.alpha_composite(hand, (wx - hand.width // 2 + 2, wy - hand.height + 12))
+    d.line([shoulder, elbow], fill=BLACK, width=width)
+    r = width // 2
+    d.ellipse([elbow[0] - r, elbow[1] - r, elbow[0] + r, elbow[1] + r], fill=BLACK)
+    m = Image.new("L", src.size, 0)
+    ImageDraw.Draw(m).polygon(poly, fill=255)
+    piece = Image.new("RGBA", src.size)
+    piece.paste(src, (0, 0), m)
+    ang = lambda v: math.degrees(math.atan2(-v[1], v[0]))      # screen angle, counter-clockwise
+    turn_by = ang((chin[0] - elbow[0], chin[1] - elbow[1])) - ang((hand_src[0] - elbow_src[0], hand_src[1] - elbow_src[1]))
+    canvas.alpha_composite(place(piece, turn_by, elbow_src, elbow))
 
 
 def build(src: Image.Image) -> Image.Image:
@@ -94,7 +99,7 @@ def build(src: Image.Image) -> Image.Image:
     d = ImageDraw.Draw(out)                                             # neck bending up to the lifted head
     d.polygon([(BODY_AT[0] - 12, BODY_AT[1] - 14), (BODY_AT[0] + 10, BODY_AT[1] + 4),
                (HEAD_AT[0] + 6, HEAD_AT[1] - 2), (HEAD_AT[0] - 8, HEAD_AT[1] - 6)], fill=BLACK)
-    prop_arm(out, src)
+    real_arm(out, src, FORE, FORE_ELBOW, FORE_HAND, SHOULDER, ELBOW, CHIN)
     return out
 
 
@@ -109,7 +114,9 @@ B_BODY_X = 262               # her neck's x once lying (feet end up near the rig
 B_HEAD_AT = (256, 488)       # head's neck point: just above her shoulders, propped on the hand (a short neck)
 B_HEAD_TILT = 8              # head leans back toward her hand
 B_ARM_OUT = [(256, 318), (274, 316), (278, 372), (276, 424), (236, 424), (236, 372), (252, 348)]   # her lower arm (viewer's left)
-B_HAND_BOX = (236, 372, 278, 422)
+B_FORE = [(256, 318), (274, 316), (278, 372), (282, 426), (234, 426), (236, 372), (252, 348)]   # her left forearm + claw hand
+B_FORE_ELBOW, B_FORE_HAND = (266, 320), (256, 404)
+B_SHOULDER, B_ELBOW, B_CHIN = (279, 562), (212, 576), (244, 470)
 B_HIP = (345, 405)           # top leg (viewer's right): thigh swings up, shin folds back down
 B_KNEE = (365, 480)
 B_THIGH = 25
@@ -172,17 +179,7 @@ def build_b(src: Image.Image) -> Image.Image:
     d = ImageDraw.Draw(out)                                             # neck bending up to the lifted head
     d.polygon([(body_at[0] - 10, body_at[1] + 4), (body_at[0] + 12, body_at[1] - 14),
                (B_HEAD_AT[0] + 8, B_HEAD_AT[1] - 6), (B_HEAD_AT[0] - 6, B_HEAD_AT[1] - 2)], fill=BLACK)
-    # prop arm: lower shoulder -> elbow on the ground (left of her) -> hand behind her cheek
-    sx, sy = body_at[0] + 17, body_at[1] + 43
-    ex, ey = B_HEAD_AT[0] - 62, GROUND - 2
-    wx, wy = B_HEAD_AT[0] - 34, B_HEAD_AT[1] + 14
-    d.polygon([(sx + 6, sy - 7), (sx - 6, sy + 7), (ex - 4, ey + 3), (ex + 3, ey - 7)], fill=BLACK)
-    d.polygon([(ex + 6, ey - 2), (ex - 6, ey), (wx - 4, wy), (wx + 3, wy + 2)], fill=BLACK)
-    d.polygon([(ex - 2, ey - 4), (ex - 16, ey + 2), (ex - 3, ey + 4)], fill=BLACK)
-    d.line([(ex - 6, ey), (wx - 4, wy)], fill=VIOLET, width=2)
-    d.line([(sx - 6, sy + 7), (ex - 4, ey + 3)], fill=VIOLET, width=2)
-    hand = src.crop(B_HAND_BOX).rotate(195, resample=Image.BICUBIC, expand=True)
-    out.alpha_composite(hand, (wx - hand.width // 2 - 2, wy - hand.height + 12))
+    real_arm(out, src, B_FORE, B_FORE_ELBOW, B_FORE_HAND, B_SHOULDER, B_ELBOW, B_CHIN)   # prop arm: her own forearm
     return out
 
 
