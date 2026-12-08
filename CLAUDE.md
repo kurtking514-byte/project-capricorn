@@ -207,6 +207,18 @@ Direction: frosted glass (blurred see-through panels, round corners, thin clean 
 - [ ] 10.5 App: swipe-left app pages (hair fan code kept)
 - [ ] 10.6 App: frosted panels + the new clock
 - [ ] 10.7 Wallpaper: needs updates (user 2026-12-08, details to come). The preview's dusk gradient is only a stand-in; in the app home shows the phone's own wallpaper (4.6a)
+From the review of 2 iPhone videos (2026-12-08: "iPhone 17 - First 27 Things To Do", Dion Schuddeboom; "The ULTIMATE iPhone Setup Tutorial", Andrew Ethan Zeng; full transcripts + frames). Lessons: the first screen shows only essentials, everything else one gesture away; one finger-following motion everywhere; nothing interrupts (no badges / pop-ups); colours match the wallpaper. User added all 10 (each preview first):
+- [ ] 10.8 One motion style + light haptics: the same soft curve everywhere, pages follow the finger and can be caught mid-way, a tiny buzz on page snap / send (keyboard-style haptics, no sounds)
+- [ ] 10.9 Swipe down anywhere on home = search: opens the same type box as the chat button (apps, contacts, settings, Capri)
+- [ ] 10.10 App Library as the last app page: apps sorted into folders automatically (Android app categories), search bar on top, the Vault as a **Hidden** folder at the bottom (fingerprint)
+- [ ] 10.11 No popping cards: notifications become one quiet frosted "3 new" pill under the clock that opens on tap (replaces the 5.2 cards beside her); no badges anywhere
+- [ ] 10.12 Frosted control panel: rounded glass tiles (power mode, flashlight, Do Not Disturb, Focus, Wi-Fi, Bluetooth, battery) on the two-finger hold, replacing the status scan look
+- [ ] 10.13 Look options: tinted icons (Android's one-colour icons where apps have them), app labels on/off, frosted glass tinted by the wallpaper's colours (`WallpaperManager.getWallpaperColors`, no permission)
+- [ ] 10.14 Quieter Capri: a setting for how often she comments on her own (songs, suggestions, phone events); talking to her stays the same
+- [ ] 10.15 Focus = calmer home: while Focus is on, the app pages show only the allowed apps
+- [ ] 10.16 Adaptive power: battery saver turns on by itself at 20% (she can flip it since 9.3b)
+- [ ] 10.17 Undo: a short "Undo" pill after hiding, unpinning or removing something
+Not doable on Android: replacing the lock screen / always-on display (big clock only on her home, 10.2) or the system pull-down (control panel stays on the two-finger hold). Left out: the 3D tilt wallpaper (would break "she holds still")
 
 ## Ideas backlog (not scheduled yet; the user picks what becomes a step)
 
