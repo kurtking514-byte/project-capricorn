@@ -29,9 +29,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .track{position:absolute;inset:0;display:flex;will-change:transform}
 .track.anim{transition:transform calc(.5s*var(--slow)) var(--ease)}
 .page{position:relative;flex:0 0 390px;height:100%}
-.clock{position:absolute;top:84px;left:0;right:0;text-align:center;transition:opacity calc(.35s*var(--slow)) ease,transform calc(.5s*var(--slow)) var(--ease)}
-.clock b{display:block;font-size:84px;font-weight:200;line-height:1;letter-spacing:-.02em}
-.clock span{display:block;margin-top:8px;font-size:17px;font-weight:400;opacity:.85}
+.island{position:absolute;left:50%;top:11px;width:112px;height:34px;margin-left:-56px;border-radius:17px;background:#000;z-index:7;overflow:hidden;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.04);transition:width calc(.45s*var(--slow)) var(--ease),height calc(.45s*var(--slow)) var(--ease),margin calc(.45s*var(--slow)) var(--ease),border-radius calc(.45s*var(--slow)) var(--ease)}
+.island.big{width:356px;height:150px;margin-left:-178px;border-radius:46px;transition-timing-function:cubic-bezier(.3,1.32,.45,1);transition-duration:calc(.62s*var(--slow))}
+.island .b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transform:scale(.86);filter:blur(4px);transition:opacity calc(.18s*var(--slow)) ease,transform calc(.3s*var(--slow)) var(--ease),filter calc(.2s*var(--slow)) ease}
+.island.big .b{opacity:1;transform:none;filter:none;transition:opacity calc(.3s*var(--slow)) ease calc(.14s*var(--slow)),transform calc(.55s*var(--slow)) var(--ease) calc(.1s*var(--slow)),filter calc(.3s*var(--slow)) ease calc(.14s*var(--slow))}
+.island b{font-size:66px;font-weight:200;line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.island span{margin-top:8px;font-size:15px;opacity:.75;white-space:nowrap}
 .capri{position:absolute;left:50%;bottom:150px;width:200px;height:360px;margin-left:-100px;transform-origin:50% 100%;transition:transform calc(.55s*var(--slow)) var(--ease);cursor:pointer}
 .capri svg{width:100%;height:100%;display:block;overflow:visible}
 .bubble{position:absolute;left:50%;bottom:520px;max-width:250px;padding:10px 16px;border-radius:20px;font-size:15px;line-height:1.35;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.22);transform:translate(-50%,8px);opacity:0;transition:opacity calc(.35s*var(--slow)) ease,transform calc(.5s*var(--slow)) var(--ease),left calc(.55s*var(--slow)) var(--ease),bottom calc(.55s*var(--slow)) var(--ease);pointer-events:none;text-align:center;width:max-content}
@@ -50,7 +53,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .slot{width:60px;height:60px}
 .shade{position:absolute;inset:0;display:none}
 .typing .shade{display:block}
-.typing .clock{opacity:0;transform:translateY(-14px)}
 .typing .capri{transform:translate(-92px,-384px) scale(.44)}
 .typing .bubble{left:262px;bottom:600px}
 .typing .dots{opacity:0}
@@ -96,9 +98,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
       <div class="status"><span id="st">20:41</span>
         <svg width="70" height="13" viewBox="0 0 70 13" fill="#fff"><rect x="0" y="8" width="3" height="5" rx="1"/><rect x="5" y="5.5" width="3" height="7.5" rx="1"/><rect x="10" y="3" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1"/><path d="M31 3.5a10 10 0 0 1 13 0l-1.6 1.7a7.6 7.6 0 0 0-9.8 0zM34 6.7a5.6 5.6 0 0 1 7 0L37.5 10.6z"/><rect x="47.5" y=".5" width="19" height="12" rx="3.5" fill="none" stroke="#fff" stroke-opacity=".5"/><rect x="49.5" y="2.5" width="12" height="8" rx="2"/><rect x="67.5" y="4.5" width="2" height="4" rx="1" fill-opacity=".5"/></svg>
       </div>
+      <div class="island" id="isl" role="button" aria-label="Clock"><div class="b"><b id="tm">20:41</b><span id="dt">Monday 7 December</span></div></div>
       <div class="track" id="track">
         <section class="page" id="home">
-          <div class="clock"><b id="tm">20:41</b><span id="dt">Monday 7 December</span></div>
           <div class="bubble" id="bub"></div>
           <div class="capri" id="capri"><svg id="fig" viewBox="0 0 200 360" aria-label="Capri (stand-in drawing)"></svg></div>
         </section>
@@ -115,16 +117,18 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
   </div></div>
   <div class="note">
     <h1>Calm home</h1>
-    <p>Preview 10.1: frosted glass, smooth motion, no flashes or glitches. The clock is a stand-in until your demo. Capri here is a simple drawing; her real sprites show in the app.</p>
+    <p>Preview 10.1: frosted glass, smooth motion, no flashes or glitches. The clock lives in a small black pill at the top, like the iPhone's island: it springs open to show the time when you come home or tap it, then tucks back in. Capri here is a simple drawing; her real sprites show in the app.</p>
     <ul>
       <li>Tap the round button at the bottom: the type box grows out of it and Capri moves up.</li>
       <li>Type and press Enter: she answers. Tap above the box or press Esc to close it.</li>
       <li>Swipe left (drag, trackpad or arrow keys) for the app pages; swipe right to go back.</li>
       <li>Tap an app to see it open; tap Capri to poke her.</li>
+      <li>Tap the black pill at the top to see the clock. It also springs open when you come back from an app, or press Come home.</li>
     </ul>
     <div class="ctl">
       <label for="slow"><input type="checkbox" id="slow">Slow motion ×4</label>
       <label for="per">Apps per page <select id="per"><option value="12">12</option><option value="15" selected>15</option><option value="16">16</option><option value="20">20</option><option value="24">24</option></select></label>
+      <button id="home" type="button">Come home</button>
       <button id="reset" type="button">Reset</button>
     </div>
     <p class="small">The app names and her answers are examples.</p>
@@ -145,6 +149,10 @@ const ro=new ResizeObserver(doFit);ro.observe(box);addEventListener('resize',doF
 const pad=n=>String(n).padStart(2,'0'),hhmm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 const tick=()=>{const d=new Date(),t=hhmm();document.getElementById('st').textContent=t;document.getElementById('tm').textContent=t;document.getElementById('dt').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}).replace(',','')};
 tick();setInterval(tick,10000);
+const isl=document.getElementById('isl'),slowF=()=>+getComputedStyle(ph).getPropertyValue('--slow')||1;let islT=0;
+const islOpen=(hold=2800)=>{clearTimeout(islT);tick();isl.classList.add('big');islT=setTimeout(()=>isl.classList.remove('big'),hold*slowF())};
+const islClose=()=>{clearTimeout(islT);isl.classList.remove('big')};
+isl.addEventListener('click',e=>{e.stopPropagation();if(isl.classList.contains('big'))islClose();else islOpen()});
 
 /* Capri stand-in drawing */
 {
@@ -190,7 +198,7 @@ document.getElementById('capri').addEventListener('click',()=>{if(!moved)say(pic
 
 /* type box */
 const coarse=matchMedia('(pointer:coarse)').matches;if(coarse)msg.setAttribute('inputmode','none');
-const open=()=>{if(typing||zoomed)return;typing=true;ph.classList.add('typing');setTimeout(()=>msg.focus({preventScroll:true}),200)};
+const open=()=>{if(typing||zoomed)return;typing=true;islClose();ph.classList.add('typing');setTimeout(()=>msg.focus({preventScroll:true}),200)};
 const close=()=>{if(!typing)return;typing=false;ph.classList.remove('typing');msg.blur()};
 tb.addEventListener('click',()=>{if(!typing&&!moved)open()});
 document.getElementById('shade').addEventListener('click',close);
@@ -209,7 +217,7 @@ kb.addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if
 const rectIn=el=>{const a=el.getBoundingClientRect(),b=ph.getBoundingClientRect();return{l:(a.left-b.left)/scale,t:(a.top-b.top)/scale,w:a.width/scale,h:a.height/scale}};
 const place=r=>{zoom.style.left=r.l+'px';zoom.style.top=r.t+'px';zoom.style.width=r.w+'px';zoom.style.height=r.h+'px'};
 const openApp=el=>{const ic=el.querySelector('.ic'),r=rectIn(ic);zoomed={ic,r};zoom.style.background=ic.style.background;document.getElementById('zn').textContent=el.dataset.n;zoom.style.display='block';zoom.style.borderRadius='15px';place(r);zoom.offsetWidth;zoom.classList.add('full');place({l:0,t:0,w:W,h:844});zoom.style.borderRadius='54px'};
-const unzoom=()=>{if(!zoomed)return;const r=rectIn(zoomed.ic);zoom.classList.remove('full');place(r);zoom.style.borderRadius='15px';const z=zoomed;zoomed=null;setTimeout(()=>{if(!zoomed)zoom.style.display='none'},520*(+getComputedStyle(ph).getPropertyValue('--slow')||1))};
+const unzoom=()=>{if(!zoomed)return;setTimeout(()=>islOpen(),380*slowF());const r=rectIn(zoomed.ic);zoom.classList.remove('full');place(r);zoom.style.borderRadius='15px';const z=zoomed;zoomed=null;setTimeout(()=>{if(!zoomed)zoom.style.display='none'},520*(+getComputedStyle(ph).getPropertyValue('--slow')||1))};
 zoom.addEventListener('click',unzoom);
 ph.addEventListener('click',e=>{const a=e.target.closest('.app');if(a&&!moved&&!typing&&!zoomed)openApp(a)});
 
@@ -229,7 +237,9 @@ ph.addEventListener('wheel',e=>{if(typing||zoomed||Math.abs(e.deltaX)<=Math.abs(
 document.getElementById('per').addEventListener('change',e=>{build(+e.target.value);setPage(Math.min(page,total-1),false)});
 document.getElementById('slow').addEventListener('change',e=>ph.style.setProperty('--slow',e.target.checked?4:1));
 document.getElementById('reset').addEventListener('click',()=>{close();if(zoomed)unzoom();setPage(0);bub.classList.remove('on')});
-setTimeout(()=>say('Hiii buddy! Tap the button down there.'),600);
+setTimeout(()=>islOpen(),450);
+document.getElementById('home').addEventListener('click',()=>{close();if(zoomed)unzoom();else{setPage(0);setTimeout(()=>islOpen(),300*slowF())}});
+setTimeout(()=>say('Hiii buddy! Tap the button down there.'),3600);
 }
 </script>
 </body>
