@@ -1,5 +1,8 @@
 package io.github.kurtking514_byte.capricorn.ui
 
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ime
@@ -232,6 +235,21 @@ fun HomeScreen(
     }
     BackHandler(enabled = chatOpen) { closeChat() }
 
+    // 10.6: the island opens on coming home (and once at start); Android's status bar hides on home
+    var islandReq by remember { mutableIntStateOf(0) }
+    val activity = LocalContext.current as? android.app.Activity
+    val rootView = androidx.compose.ui.platform.LocalView.current
+    LaunchedEffect(resumeTick) {
+        activity?.window?.let { w ->
+            androidx.core.view.WindowCompat.getInsetsController(w, rootView).apply {
+                systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+            }
+        }
+        delay(450)
+        islandReq++
+    }
+
     // 10.5: app pages to the right of home (home = page 0); pageX 0 = home showing
     var pageW by remember { mutableFloatStateOf(0f) }
     val pageX = remember { Animatable(0f) }
@@ -342,23 +360,12 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer { translationX = pageX.value }     // 10.5: slides away as the app pages come in
-                .statusBarsPadding()
+                .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)   // 10.6: the status bar is hidden on home
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp),
         ) {
-            run {                                       // 10.4: stays in place (fades) while the type box is open
-                Spacer(Modifier.height(14.dp))
-                Clock(
-                    resumeTick,
-                    onHold = { if (Focus.active) onFocusQuit() else { focusLengths = true; onFocusAsk() } },
-                    onFocusTick = onFocusTick,
-                    modifier = Modifier
-                        .bootSlot(BootDock.CLOCK)                   // 4.6d: struck with the chatbox and apps
-                        .graphicsLayer {
-                            alpha = (if (BootDock.active || BootDock.CLOCK in BootDock.struck) 1f else enter.value.coerceIn(0f, 1f)) *
-                                (1f - morph.value.coerceIn(0f, 1f))
-                        },
-                )
+            run {                                       // 10.6: the clock is the island now (old Clock code kept)
+                Spacer(Modifier.height(16.dp))
                 if (focusLengths) FocusLengths(
                     onPick = { focusLengths = false; onFocusStart(it) },
                     onApps = { focusLengths = false; onFocusApps() },
@@ -407,6 +414,22 @@ fun HomeScreen(
                 .navigationBarsPadding()
                 .padding(bottom = 104.dp)
                 .graphicsLayer { alpha = 1f - morph.value.coerceIn(0f, 1f) },
+        )
+
+        // 10.6: the island clock at the top middle (around the camera hole)
+        Island(
+            openReq = islandReq,
+            shut = chatOpen,
+            resumeTick = resumeTick,
+            onHold = { if (Focus.active) onFocusQuit() else { focusLengths = true; onFocusAsk() } },
+            onFocusTick = onFocusTick,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 8.dp)
+                .bootSlot(BootDock.CLOCK)                   // 4.6d: struck with the chat button
+                .graphicsLayer {
+                    alpha = if (BootDock.active || BootDock.CLOCK in BootDock.struck) 1f else enter.value.coerceIn(0f, 1f)
+                },
         )
 
         // 10.4: tap anywhere outside the type box = close it
@@ -466,7 +489,7 @@ fun HomeScreen(
                 } else if (contactPick != null) {
                     // 3.13: "Call who?": up to 4 matching numbers; tap one = dialer with it typed in
                     Text(
-                        "CALL WHO?", color = CapriColors.Acid,
+                        "Call who?", color = Color.White.copy(alpha = 0.7f),
                         style = MaterialTheme.typography.labelSmall, letterSpacing = 1.5.sp,
                         modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp),
                     )
@@ -476,11 +499,11 @@ fun HomeScreen(
                     ) {
                         contactPick.forEach { c ->
                             Column(
-                                Modifier.weight(1f).background(androidx.compose.ui.graphics.Color.Black)
-                                    .border(1.5.dp, GLITCH_CRIMSON).clickable { onPickContact(c) }
-                                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                                Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).glass(RoundedCornerShape(14.dp))   // 10.6
+                                    .clickable { onPickContact(c) }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
                             ) {
-                                Text(c.name, color = CapriColors.Text, fontSize = 13.sp, fontFamily = FAN_FONT, maxLines = 1,
+                                Text(c.name, color = Color.White, fontSize = 14.sp, maxLines = 1,
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                 Text(c.type, color = CapriColors.Dim, fontSize = 10.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, maxLines = 1)
                             }
@@ -489,7 +512,7 @@ fun HomeScreen(
                 } else if (letterPick != null) {
                     // 3.5: "Pick one": up to 4 apps that start with the letter you drew, most used first
                     Text(
-                        "STARTS WITH ${letterPick.first}", color = CapriColors.Acid,
+                        "Starts with ${letterPick.first}", color = Color.White.copy(alpha = 0.7f),
                         style = MaterialTheme.typography.labelSmall, letterSpacing = 1.5.sp,
                         modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp),
                     )
@@ -585,7 +608,7 @@ fun HomeScreen(
 }
 
 /** 5.4: focus time left as mm:ss (h:mm:ss from an hour up). */
-private fun focusLeft(ms: Long): String {
+internal fun focusLeft(ms: Long): String {
     val s = (ms + 999) / 1_000
     return if (s >= 3_600) "%d:%02d:%02d".format(s / 3_600, s / 60 % 60, s % 60) else "%02d:%02d".format(s / 60, s % 60)
 }
@@ -851,52 +874,35 @@ private fun CapriStage(
 /** What Capri is saying: a flat cut-corner bubble with a small tail pointing down at her. */
 @Composable
 private fun SpeechBubble(text: String, modifier: Modifier = Modifier, tap: Boolean = false, onTap: () -> Unit = {}, tail: Boolean = true) {
-    val shape = CutCornerShape(topEnd = 12.dp, bottomStart = 12.dp)
-    val edge = if (tap) CapriColors.Acid else Psyche.accent       // 5.1: yellow edge = tap me
+    // 10.6: dark glass, round corners, white text, no label or tail; a crimson edge = tap me (5.1)
+    val shape = RoundedCornerShape(20.dp)
     Column(
         modifier
             .padding(bottom = 9.dp)
+            .clip(shape)
+            .glass(shape, if (tap) CapriColors.Pink else GlassEdge)
             .then(if (tap) Modifier.clickable(onClick = onTap) else Modifier)
-            .drawBehind {
-                if (!tail) return@drawBehind
-                // tail
-                val cx = size.width / 2f
-                val half = 9.dp.toPx()
-                val tail = Path().apply {
-                    moveTo(cx - half, size.height - 1f); lineTo(cx + half, size.height - 1f); lineTo(cx, size.height + half); close()
-                }
-                drawPath(tail, CapriColors.Panel.copy(alpha = Panels.alpha))
-                drawLine(edge, Offset(cx - half, size.height), Offset(cx, size.height + half), strokeWidth = 1.dp.toPx())
-                drawLine(edge, Offset(cx + half, size.height), Offset(cx, size.height + half), strokeWidth = 1.dp.toPx())
-            }
-            .border(1.dp, edge, shape)
-            .background(CapriColors.Panel.copy(alpha = Panels.alpha), shape)                  // 4.6b
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            "CAPRI //",
-            color = CapriColors.Pink,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Black,
-            letterSpacing = 2.sp,
-        )
-        Box {
+        Box(Modifier.fillMaxWidth()) {
             val thinking = io.github.kurtking514_byte.capricorn.capri.Brain.thinking && !io.github.kurtking514_byte.capricorn.capri.Brain.streaming
             Text(
                 text = text.ifEmpty { " " },
-                color = if (io.github.kurtking514_byte.capricorn.capri.Talk.listening || thinking) Color.Transparent else CapriColors.Text,   // 6.2: same height while listening
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
+                color = if (io.github.kurtking514_byte.capricorn.capri.Talk.listening || thinking) Color.Transparent else Color.White,   // 6.2: same height while listening
+                fontSize = 16.sp,
+                lineHeight = 22.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 minLines = 2,
+                modifier = Modifier.fillMaxWidth(),
             )
             if (io.github.kurtking514_byte.capricorn.capri.Talk.listening) ListeningLevels(
                 if (io.github.kurtking514_byte.capricorn.capri.Talk.handsFree) text.uppercase() else "LISTENING",   // 6.3: "YEAH?" after her name
-                Modifier.align(Alignment.BottomStart),
-            ) else if (thinking) ThinkingBlocks(Modifier.align(Alignment.BottomStart))   // 7.2
+                Modifier.align(Alignment.BottomCenter),
+            ) else if (thinking) ThinkingBlocks(Modifier.align(Alignment.BottomCenter))   // 7.2
         }
         if (tap) Text(
-            "TAP TO OPEN", color = CapriColors.Acid, fontSize = 9.sp, letterSpacing = 1.5.sp,
-            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, modifier = Modifier.padding(top = 2.dp),
+            "Tap to open", color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp),
         )
     }
 }
@@ -985,13 +991,12 @@ private fun NowRow(
                     drawRect(GLITCH_CRIMSON, Offset(d, 0f), size)
                 }
             }
-            .background(CapriColors.Panel.copy(alpha = Panels.alpha), CutCornerShape(topEnd = 12.dp, bottomStart = 12.dp))
+            .glass(RoundedCornerShape(20.dp))                               // 10.6
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            "NOW", color = CapriColors.Acid, fontSize = 9.sp, letterSpacing = 2.sp,
-            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, modifier = Modifier.padding(end = 4.dp),
+            "Now", color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp, end = 4.dp),
         )
         apps.forEach { app ->
             AppItem(
@@ -1080,7 +1085,7 @@ private fun Dock(
 @Composable
 private fun SearchLabel(text: String) {
     Text(
-        text, color = CapriColors.Acid, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.5.sp,
+        text.lowercase().replaceFirstChar { it.uppercase() }, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp,
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp),
     )
 }
@@ -1089,11 +1094,11 @@ private fun SearchLabel(text: String) {
 @Composable
 private fun SearchChip(title: String, sub: String, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.background(androidx.compose.ui.graphics.Color.Black).border(1.5.dp, GLITCH_CRIMSON)
-            .clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 7.dp),
+        modifier.clip(RoundedCornerShape(14.dp)).glass(RoundedCornerShape(14.dp))          // 10.6
+            .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
-        Text(title, color = CapriColors.Text, fontSize = 13.sp, fontFamily = FAN_FONT, maxLines = 1,
+        Text(title, color = Color.White, fontSize = 14.sp, maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        Text(sub, color = CapriColors.Dim, fontSize = 10.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, maxLines = 1)
+        Text(sub.lowercase().replaceFirstChar { it.uppercase() }, color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp, maxLines = 1)
     }
 }

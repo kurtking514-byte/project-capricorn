@@ -4,6 +4,12 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.dp
 
 /**
  * 4.6b: how dark the see-through ink panels behind the clock, speech bubble, chatbox and dock are
@@ -17,6 +23,10 @@ object Panels {
 
     var level by mutableIntStateOf(START)
         private set
+
+    private val GLASS = floatArrayOf(0.15f, 0.25f, 0.35f, 0.5f)
+    /** 10.6: how dark the glass panels are right now. */
+    val glass: Float get() = GLASS[level]
 
     /** Panel opacity right now (multiply into CapriColors.Panel). */
     val alpha: Float get() = ALPHA[level]
@@ -35,3 +45,13 @@ object Panels {
 
     private fun prefs(context: Context) = context.getSharedPreferences("panels", Context.MODE_PRIVATE)
 }
+
+/** 10.6: the calm home's thin white glass edge. */
+internal val GlassEdge = Color.White.copy(alpha = 0.22f)
+
+/**
+ * 10.6: "frosted" glass panel: dark see-through tint (PANELS strength) + a thin edge. Android can't blur
+ * the wallpaper behind one panel without reading the wallpaper image, so it's a tint, not a blur.
+ */
+internal fun Modifier.glass(shape: Shape, edge: Color = GlassEdge): Modifier =
+    this.background(Color.Black.copy(alpha = Panels.glass), shape).border(1.dp, edge, shape)

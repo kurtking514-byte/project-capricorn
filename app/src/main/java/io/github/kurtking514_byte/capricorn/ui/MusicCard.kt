@@ -256,7 +256,7 @@ fun MusicCard(
     val k = now - phaseAt
     val step = if (phase == CardPhase.NONE) -1 else if (k < STEP) 0 else 1
     val playing = NowPlaying.playing
-    val shape = CutCornerShape(topEnd = 10.dp, bottomStart = 10.dp)
+    val shape = if (Effects.show) CutCornerShape(topEnd = 10.dp, bottomStart = 10.dp) else androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
     val dur = t.durationMs
     val frac = if (dur > 0) (NowPlaying.positionMs().toFloat() / dur).coerceIn(0f, 1f) else 0f
 
@@ -285,8 +285,11 @@ fun MusicCard(
                 drawRect(GLITCH_GREEN, Offset(-d, 0f), size)
                 drawRect(GLITCH_CRIMSON, Offset(d, size.height * (if (step == 0) 0.15f else 0.45f)), size.copy(height = size.height * 0.3f))
             }
-            .background(Color(0xFF05080C), shape)
-            .border(1.dp, GLITCH_CRIMSON, shape)
+            .then(                                                  // 10.6: dark glass in the calm home
+                if (Effects.show) Modifier.background(Color(0xFF05080C), shape)
+                    .border(1.dp, GLITCH_CRIMSON, shape)
+                else Modifier.glass(shape)
+            )
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragEnd = {

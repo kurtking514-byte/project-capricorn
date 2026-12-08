@@ -180,7 +180,7 @@ private fun NotifCardView(c: NotifCards.Card, onOpen: (NotifCards.Card) -> Unit)
         arriving -> if (since < STEP) 0 else 1
         else -> -1
     }
-    val shape = CutCornerShape(topStart = 10.dp, bottomEnd = 10.dp)
+    val shape = if (Effects.show) CutCornerShape(topStart = 10.dp, bottomEnd = 10.dp) else androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
     Row(
         Modifier
             .fillMaxWidth()
@@ -208,8 +208,11 @@ private fun NotifCardView(c: NotifCards.Card, onOpen: (NotifCards.Card) -> Unit)
                     if (leaving) drawRect(GLITCH_CRIMSON, Offset(d * 2, size.height * 0.4f), size.copy(height = size.height * 0.3f))
                 }
             }
-            .background(CapriColors.Panel.copy(alpha = maxOf(Panels.alpha, 0.5f)), shape)
-            .border(1.dp, Psyche.accent, shape)
+            .then(                                                  // 10.6: dark glass in the calm home
+                if (Effects.show) Modifier.background(CapriColors.Panel.copy(alpha = maxOf(Panels.alpha, 0.5f)), shape)
+                    .border(1.dp, Psyche.accent, shape)
+                else Modifier.glass(shape)
+            )
             .pointerInput(c.key) {
                 detectHorizontalDragGestures(
                     onDragEnd = {

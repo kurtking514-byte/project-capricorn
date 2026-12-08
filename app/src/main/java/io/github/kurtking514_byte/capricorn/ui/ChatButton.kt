@@ -95,7 +95,7 @@ internal fun ChatBox(
         modifier
             .size(lerp(60.dp, fullWidth, m), lerp(60.dp, 52.dp, m))
             .clip(shape)
-            .background(CapriColors.Panel.copy(alpha = maxOf(Panels.alpha, 0.35f)), shape)
+            .background(Color.Black.copy(alpha = maxOf(Panels.glass, 0.35f)), shape)     // 10.6: dark glass
             .border(1.5.dp, CapriColors.Pink, shape)
             .then(
                 if (m < 0.02f) Modifier.clickable(

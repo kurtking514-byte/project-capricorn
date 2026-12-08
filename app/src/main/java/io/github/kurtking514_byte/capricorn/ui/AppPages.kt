@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -102,6 +104,7 @@ internal fun appPageList(apps: List<AppEntry>, pinned: List<String>): List<List<
  * The app pages, drawn to the right of home at [x] (0 = home showing, -width = page 1, ...).
  * Takes the horizontal drag only while an app page is asked for, so home keeps its own gestures.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun AppPagesLayer(
     pages: List<List<AppEntry>>,
@@ -153,7 +156,7 @@ internal fun AppPagesLayer(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer { translationX = left + x.value }
-                    .statusBarsPadding()
+                    .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)   // 10.6: status bar hidden
                     .padding(top = 28.dp, start = 28.dp, end = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
