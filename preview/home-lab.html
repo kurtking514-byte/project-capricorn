@@ -30,11 +30,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .track.anim{transition:transform calc(.5s*var(--slow)) var(--ease)}
 .page{position:relative;flex:0 0 390px;height:100%}
 .island{position:absolute;left:50%;top:11px;width:112px;height:34px;margin-left:-56px;border-radius:17px;background:#000;z-index:7;overflow:hidden;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.04);transition:width calc(.45s*var(--slow)) var(--ease),height calc(.45s*var(--slow)) var(--ease),margin calc(.45s*var(--slow)) var(--ease),border-radius calc(.45s*var(--slow)) var(--ease)}
-.island.big{width:356px;height:150px;margin-left:-178px;border-radius:46px;transition-timing-function:cubic-bezier(.3,1.32,.45,1);transition-duration:calc(.62s*var(--slow))}
+.island.big{width:356px;height:176px;margin-left:-178px;border-radius:46px;transition-timing-function:cubic-bezier(.3,1.32,.45,1);transition-duration:calc(.62s*var(--slow))}
 .island .b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transform:scale(.86);filter:blur(4px);transition:opacity calc(.18s*var(--slow)) ease,transform calc(.3s*var(--slow)) var(--ease),filter calc(.2s*var(--slow)) ease}
 .island.big .b{opacity:1;transform:none;filter:none;transition:opacity calc(.3s*var(--slow)) ease calc(.14s*var(--slow)),transform calc(.55s*var(--slow)) var(--ease) calc(.1s*var(--slow)),filter calc(.3s*var(--slow)) ease calc(.14s*var(--slow))}
 .island b{font-size:66px;font-weight:200;line-height:1;letter-spacing:-.02em;white-space:nowrap}
-.island span{margin-top:8px;font-size:15px;opacity:.75;white-space:nowrap}
+.island #dt{margin-top:8px;font-size:15px;opacity:.75;white-space:nowrap}
+.island .row{display:flex;align-items:center;gap:8px;margin-bottom:10px;opacity:.9}
+.island .pct{font-size:13px;font-weight:500}
 .capri{position:absolute;left:50%;bottom:150px;width:200px;height:360px;margin-left:-100px;transform-origin:50% 100%;transition:transform calc(.55s*var(--slow)) var(--ease);cursor:pointer}
 .capri svg{width:100%;height:100%;display:block;overflow:visible}
 .bubble{position:absolute;left:50%;bottom:520px;max-width:250px;padding:10px 16px;border-radius:20px;font-size:15px;line-height:1.35;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.22);transform:translate(-50%,8px);opacity:0;transition:opacity calc(.35s*var(--slow)) ease,transform calc(.5s*var(--slow)) var(--ease),left calc(.55s*var(--slow)) var(--ease),bottom calc(.55s*var(--slow)) var(--ease);pointer-events:none;text-align:center;width:max-content}
@@ -95,10 +97,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
   <div class="box" id="box"><div class="fit" id="fit">
     <div class="phone" id="ph">
       <div class="wall"></div>
-      <div class="status"><span id="st">20:41</span>
-        <svg width="70" height="13" viewBox="0 0 70 13" fill="#fff"><rect x="0" y="8" width="3" height="5" rx="1"/><rect x="5" y="5.5" width="3" height="7.5" rx="1"/><rect x="10" y="3" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1"/><path d="M31 3.5a10 10 0 0 1 13 0l-1.6 1.7a7.6 7.6 0 0 0-9.8 0zM34 6.7a5.6 5.6 0 0 1 7 0L37.5 10.6z"/><rect x="47.5" y=".5" width="19" height="12" rx="3.5" fill="none" stroke="#fff" stroke-opacity=".5"/><rect x="49.5" y="2.5" width="12" height="8" rx="2"/><rect x="67.5" y="4.5" width="2" height="4" rx="1" fill-opacity=".5"/></svg>
-      </div>
-      <div class="island" id="isl" role="button" aria-label="Clock"><div class="b"><b id="tm">20:41</b><span id="dt">Monday 7 December</span></div></div>
+      <div class="island" id="isl" role="button" aria-label="Clock"><div class="b"><div class="row"><svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="16" height="12" viewBox="0 0 16 12" fill="#fff"><path d="M1 4a10 10 0 0 1 14 0l-1.7 1.8a7.6 7.6 0 0 0-10.6 0zM4.2 7.3a5.6 5.6 0 0 1 7.6 0L8 11.2z"/></svg><span class="pct" id="pct">82%</span><svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="#fff" stroke-opacity=".55"/><rect id="bat" x="2.5" y="2.5" width="15" height="8" rx="2" fill="#fff"/><rect x="23.5" y="4.5" width="2" height="4" rx="1" fill="#fff" fill-opacity=".55"/></svg></div><b id="tm">20:41</b><span id="dt">Monday 7 December</span></div></div>
       <div class="track" id="track">
         <section class="page" id="home">
           <div class="bubble" id="bub"></div>
@@ -117,7 +116,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
   </div></div>
   <div class="note">
     <h1>Calm home</h1>
-    <p>Preview 10.1: frosted glass, smooth motion, no flashes or glitches. The clock lives in a small black pill at the top, like the iPhone's island: it springs open to show the time when you come home or tap it, then tucks back in. Capri here is a simple drawing; her real sprites show in the app.</p>
+    <p>Preview 10.1: frosted glass, smooth motion, no flashes or glitches. The clock lives in a small black pill at the top, like the iPhone's island: it springs open to show the time, date, signal, Wi-Fi and battery when you come home or tap it, then tucks back in. There's no status bar: Capri hides Android's. Capri here is a simple drawing; her real sprites show in the app.</p>
     <ul>
       <li>Tap the round button at the bottom: the type box grows out of it and Capri moves up.</li>
       <li>Type and press Enter: she answers. Tap above the box or press Esc to close it.</li>
@@ -147,8 +146,9 @@ const ro=new ResizeObserver(doFit);ro.observe(box);addEventListener('resize',doF
 
 /* clock */
 const pad=n=>String(n).padStart(2,'0'),hhmm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
-const tick=()=>{const d=new Date(),t=hhmm();document.getElementById('st').textContent=t;document.getElementById('tm').textContent=t;document.getElementById('dt').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}).replace(',','')};
+const tick=()=>{const d=new Date(),t=hhmm();document.getElementById('tm').textContent=t;document.getElementById('dt').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}).replace(',','')};
 tick();setInterval(tick,10000);
+try{navigator.getBattery?.().then(b=>{const f=()=>{const p=Math.round(b.level*100);document.getElementById('pct').textContent=p+'%';document.getElementById('bat').setAttribute('width',Math.max(1.5,18*b.level))};f();b.addEventListener('levelchange',f)}).catch(()=>{})}catch(e){}
 const isl=document.getElementById('isl'),slowF=()=>+getComputedStyle(ph).getPropertyValue('--slow')||1;let islT=0;
 const islOpen=(hold=2800)=>{clearTimeout(islT);tick();isl.classList.add('big');islT=setTimeout(()=>isl.classList.remove('big'),hold*slowF())};
 const islClose=()=>{clearTimeout(islT);isl.classList.remove('big')};
