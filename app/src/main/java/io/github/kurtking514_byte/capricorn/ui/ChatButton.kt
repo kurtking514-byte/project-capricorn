@@ -70,6 +70,13 @@ internal const val HOP_IN_MS = 160L
 internal const val HOP_MS = HOP_OUT_MS + HOP_IN_MS
 /** While typing she stands small at the top left (preview: scale .44 from the top-left corner). */
 internal const val SMALL_SCALE = 0.44f
+/** 10.8: lying on the type box, her length is this much of the screen width (preview: .68). */
+internal const val LIE_WIDTH = 0.68f
+/** 10.8: how tall she is lying down, hair top to the box, as a part of her frame (her lie frames: .30 to .93). */
+internal const val LIE_TOP = 0.63f
+/** 10.8: the resting "Talk to Capri" pill (preview: 200 x 48). */
+private val PILL_W = 200.dp
+private val PILL_H = 48.dp
 
 /**
  * The round chat button ([m] = 0) that grows into the type box ([m] = 1). Collapsed, a tap calls
@@ -93,10 +100,10 @@ internal fun ChatBox(
     val shape = RoundedCornerShape(50)
     Box(
         modifier
-            .size(lerp(60.dp, fullWidth, m), lerp(60.dp, 52.dp, m))
+            .size(lerp(PILL_W, fullWidth, m), lerp(PILL_H, 52.dp, m))
             .clip(shape)
             .background(Color.Black.copy(alpha = maxOf(Panels.glass, 0.35f)), shape)     // 10.6: dark glass
-            .border(1.5.dp, CapriColors.Pink, shape)
+            .border(1.dp, GlassEdge, shape)                                               // 10.8: thin white edge, no crimson ring
             .then(
                 if (m < 0.02f) Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onOpen,
@@ -104,8 +111,12 @@ internal fun ChatBox(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        // the chat mark, fading out as it opens
-        if (m < 0.5f) Canvas(Modifier.size(26.dp).graphicsLayer { alpha = 1f - m * 4f }) {
+        // 10.8: the chat mark + "Talk to Capri", fading out as it opens
+        if (m < 0.5f) Row(
+            Modifier.graphicsLayer { alpha = (1f - m * 4f).coerceIn(0f, 1f) },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+        Canvas(Modifier.size(20.dp)) {
             val u = size.width / 26f
             val p = Path().apply {
                 moveTo(13 * u, 4.5f * u)
@@ -118,6 +129,9 @@ internal fun ChatBox(
                 close()
             }
             drawPath(p, Color.White, style = Stroke(1.8f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+        Spacer(Modifier.width(9.dp))
+        Text("Talk to Capri", color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp, maxLines = 1)
         }
         // the text field + send, fading in once it has room
         if (m > 0.02f) Row(

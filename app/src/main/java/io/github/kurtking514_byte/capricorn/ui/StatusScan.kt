@@ -1,6 +1,5 @@
 package io.github.kurtking514_byte.capricorn.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -211,7 +210,7 @@ fun StatusScanPanel() {
                 }
                 drawPath(path, CapriColors.Pink, style = Stroke((if (ki < BOLT_THICK_MS) 4f else 2.5f).dp.toPx(), join = StrokeJoin.Miter))
             }
-            val fade = if (calm) FastOutSlowInEasing.transform((ki / CALM_FADE_MS.toFloat()).coerceIn(0f, 1f)) else 1f
+            val fade = if (calm) CALM_EASE.transform((ki / CALM_FADE_MS.toFloat()).coerceIn(0f, 1f)) else 1f
             if (fade < 1f) {                                // calm: the line fades in and slides up a little
                 drawContext.canvas.saveLayer(Rect(Offset.Zero, size), Paint().apply { alpha = fade })
                 drawContext.transform.translate(0f, (1f - fade) * 8.dp.toPx())

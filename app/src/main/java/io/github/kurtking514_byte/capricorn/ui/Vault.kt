@@ -1,6 +1,5 @@
 package io.github.kurtking514_byte.capricorn.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -313,7 +312,7 @@ private fun CalmVaultTile(app: AppEntry, tk: Long, leave: Long?, modifier: Modif
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .graphicsLayer {
-                val f = FastOutSlowInEasing.transform((tk / CALM_FADE_MS.toFloat()).coerceIn(0f, 1f))
+                val f = CALM_EASE.transform((tk / CALM_FADE_MS.toFloat()).coerceIn(0f, 1f))
                 alpha = f * (if (leave != null) 1f - (leave / UNHIDE_MS.toFloat()).coerceIn(0f, 1f) else 1f)
                 translationY = (1f - f) * 8.dp.toPx()
             }

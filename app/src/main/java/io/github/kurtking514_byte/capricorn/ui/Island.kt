@@ -104,6 +104,7 @@ internal fun Island(
     onFocusTick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val view = androidx.compose.ui.platform.LocalView.current
     val context = LocalContext.current
     var big by remember { mutableStateOf(false) }
     var tapReq by remember { mutableStateOf(0) }
@@ -162,7 +163,7 @@ internal fun Island(
                 .background(Color.Black)
                 .pointerInput(Unit) {
                     detectTapGestures(
-                        onTap = { if (big) big = false else tapReq++ },
+                        onTap = { if (big) big = false else { tapReq++; tick(view) } },   // 10.8: light tick
                         onLongPress = { onHold() },
                     )
                 },

@@ -1,6 +1,5 @@
 package io.github.kurtking514_byte.capricorn.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.content.Context
@@ -183,7 +182,7 @@ fun pageLayer(isPage: Boolean): Modifier? {
     val target = Widgets.open == isPage                        // this layer is the one being shown
     if (!Effects.show) {                                       // 10.3 calm: the pages slide, following the swipe
         if (k >= CALM_SLIDE_MS) return if (target) Modifier else null
-        val p = FastOutSlowInEasing.transform(k / CALM_SLIDE_MS.toFloat())
+        val p = CALM_EASE.transform(k / CALM_SLIDE_MS.toFloat())
         val dir = if (Widgets.open) 1f else -1f                // swipe right = the page comes in from the left
         return Modifier.graphicsLayer {
             translationX = if (target) -dir * (1f - p) * size.width else dir * p * size.width

@@ -7,7 +7,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -56,7 +59,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.kurtking514_byte.capricorn.data.AppEntry
 import kotlinx.coroutines.launch
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /*
  * 10.5: the calm home's app pages (preview/home-lab.html, approved 2026-12-08). Home is page 0; the
@@ -84,13 +90,48 @@ object AppPages {
     }
 
     val atHome get() = target == 0
+
+    /** 10.8: the finger's speed (px/s) for the next slide, so the page keeps your flick's speed. */
+    var velocity = 0f
+
+    /**
+     * 10.8: you let go of a page at [x] (0 = home, -width = page 1, ...) after dragging [moved] px at [v] px/s.
+     * A flick goes on in its direction; otherwise 18 % of the way past a page turns it. Works from anywhere,
+     * also when you caught a page mid-slide.
+     */
+    fun settle(x: Float, width: Float, moved: Float, v: Float, flick: Float) {
+        if (width <= 0f) return
+        val at = -x / width
+        val to = when {
+            v < -flick -> floor(at).toInt() + 1
+            v > flick -> ceil(at).toInt() - 1
+            moved < 0f -> floor(at + 1f - TURN_AT).toInt()
+            moved > 0f -> ceil(at - 1f + TURN_AT).toInt()
+            else -> kotlin.math.round(at).toInt()                  // caught and let go without dragging: nearest page
+        }
+        velocity = v
+        goTo(to)
+    }
 }
+
+/** 10.8: pages settle on a spring with no bounce (the preview's K = 200) that starts at your flick's speed. */
+internal const val PAGE_STIFFNESS = 200f
+internal val PAGE_OMEGA = sqrt(PAGE_STIFFNESS)
 
 internal const val APPS_PER_PAGE = 15
 private const val COLS = 3
 internal const val PAGE_SLIDE_MS = 500
 private const val TURN_AT = 0.18f            // of the screen width
-private const val FLICK_DP_PER_S = 450f
+internal const val FLICK_DP_PER_S = 450f
+/** 10.8: rubber band past the first / last page. */
+internal fun rubber(raw: Float, width: Float): Float {
+    val min = -(AppPages.count - 1) * width
+    return when {
+        raw > 0f -> raw * 0.3f
+        raw < min -> min + (raw - min) * 0.3f
+        else -> raw
+    }
+}
 
 /** Pinned apps first (in pin order), then everything else A-Z, 15 a page. */
 internal fun appPageList(apps: List<AppEntry>, pinned: List<String>): List<List<AppEntry>> {
@@ -117,35 +158,31 @@ internal fun AppPagesLayer(
 ) {
     val scope = rememberCoroutineScope()
     if (width <= 0f) return
-    val drag = if (!AppPages.atHome) Modifier.pointerInput(width, pages.size) {
+    // 10.8: also takes the drag while a page is still sliding home, so you can catch it mid-way
+    val drag = if (!AppPages.atHome || x.value < -1f) Modifier.pointerInput(width, pages.size) {
         val vt = VelocityTracker()
         var raw = 0f
+        var start = 0f
         detectHorizontalDragGestures(
-            onDragStart = { vt.resetTracking(); raw = x.value },
+            onDragStart = { vt.resetTracking(); raw = x.value; start = raw; scope.launch { x.stop() } },
             onDragEnd = {
-                val v = vt.calculateVelocity().x / density            // dp per second
-                val moved = raw + AppPages.target * width
-                val p = AppPages.target
-                AppPages.goTo(
-                    when {
-                        moved < -width * TURN_AT || v < -FLICK_DP_PER_S -> p + 1
-                        moved > width * TURN_AT || v > FLICK_DP_PER_S -> p - 1
-                        else -> p
-                    }
-                )
+                AppPages.settle(x.value, width, raw - start, vt.calculateVelocity().x, FLICK_DP_PER_S * density)
             },
-            onDragCancel = { AppPages.goTo(AppPages.target) },
+            onDragCancel = { AppPages.settle(x.value, width, raw - start, 0f, FLICK_DP_PER_S * density) },
         ) { change, dx ->
             change.consume()
             vt.addPosition(change.uptimeMillis, change.position)
             raw += dx
-            val min = -(AppPages.count - 1) * width
-            val shown = when {                                     // rubber band past the first / last page
-                raw > 0f -> raw * 0.3f
-                raw < min -> min + (raw - min) * 0.3f
-                else -> raw
-            }
-            scope.launch { x.snapTo(shown) }
+            scope.launch { x.snapTo(rubber(raw, width)) }
+        }
+    }.pointerInput(width) {
+        // 10.8: a finger landing on a sliding page stops it right there; lift without dragging = nearest page
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            val moving = x.isRunning
+            if (moving) scope.launch { x.stop() }
+            val up = waitForUpOrCancellation()                     // null = the drag above took it
+            if (moving && up != null) AppPages.settle(x.value, width, 0f, 0f, FLICK_DP_PER_S * density)
         }
     } else Modifier
     Box(Modifier.fillMaxSize().then(drag)) {
@@ -180,7 +217,7 @@ internal fun PageDots(count: Int, x: () -> Float, width: Float, modifier: Modifi
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         repeat(count) { i ->
             val on = (-x() / width).roundToInt() == i
-            val a by animateFloatAsState(if (on) 1f else 0.38f, tween(300), label = "dot")
+            val a by animateFloatAsState(if (on) 1f else 0.38f, tween(300, easing = CALM_EASE), label = "dot")
             Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White.copy(alpha = a)))
         }
     }

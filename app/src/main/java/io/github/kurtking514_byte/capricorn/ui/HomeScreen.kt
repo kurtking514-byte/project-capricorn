@@ -1,5 +1,8 @@
 package io.github.kurtking514_byte.capricorn.ui
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,7 +28,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -176,10 +178,13 @@ fun HomeScreen(
     // 10.4: the chat button grows into the type box; Capri hops small to the top while it's open
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
+    val tickView = androidx.compose.ui.platform.LocalView.current      // 10.8: light haptic ticks
     var chatOpen by remember { mutableStateOf(false) }
     var small by remember { mutableStateOf(false) }                 // where she's drawn right now
     var hopAt by remember { mutableLongStateOf(0L) }
     var hopK by remember { mutableLongStateOf(Long.MAX_VALUE) }     // ms into the hop glitch
+    var lieTurn by remember { mutableIntStateOf(0) }                // 10.8: her two lying poses take turns
+    var boxTop by remember { mutableFloatStateOf(0f) }              // 10.8: the type box's top edge (root px): she lies on it
     val morph = remember { Animatable(0f) }                          // 0 = round button, 1 = type box
     val talkingNow = io.github.kurtking514_byte.capricorn.capri.Talk.live
     val expanded = chatOpen || talkingNow                            // 6.2: words show in the box while you talk
@@ -192,6 +197,8 @@ fun HomeScreen(
     fun openChat() {
         if (chatOpen) return
         if (!AppPages.atHome) AppPages.goTo(0)           // 10.5: she answers on home
+        lieTurn++
+        tick(tickView)                                   // 10.8: a light tick as the pill starts to grow
         chatOpen = true
         scope.launch {                                   // like the preview: the keyboard follows the grow
             delay(200)
@@ -256,10 +263,21 @@ fun HomeScreen(
     val pinnedOrder = remember(dockApps) { dockApps.map { it.key } }
     val appPages = remember(apps, pinnedOrder) { appPageList(apps, pinnedOrder) }
     AppPages.count = 1 + appPages.size
+    var landed by remember { mutableIntStateOf(0) }
     LaunchedEffect(AppPages.req, pageW) {
         val to = -AppPages.target.coerceAtMost(appPages.size) * pageW
-        if (AppPages.animate && pageW > 0f) pageX.animateTo(to, tween(PAGE_SLIDE_MS, easing = CALM_EASE)) else pageX.snapTo(to)
+        val v0 = AppPages.velocity
+        AppPages.velocity = 0f
+        if (AppPages.animate && pageW > 0f) {
+            // 10.8: a spring with no bounce that keeps your flick's speed (capped so it never shoots past)
+            val d = pageX.value - to
+            val v = if (d * v0 < 0f && kotlin.math.abs(v0) > PAGE_OMEGA * kotlin.math.abs(d)) -kotlin.math.sign(d) * PAGE_OMEGA * kotlin.math.abs(d) else v0
+            pageX.animateTo(to, spring(dampingRatio = 1f, stiffness = PAGE_STIFFNESS), initialVelocity = v)
+            if (AppPages.target != landed) tick(tickView, TICK_PAGE)          // 10.8: a tiny tick as the page lands
+        } else pageX.snapTo(to)
+        landed = AppPages.target
     }
+    var grabFrom by remember { mutableFloatStateOf(0f) }               // 10.8: where the pages were when grabbed
     val pokeOrListen: (Boolean) -> Unit = { held ->
         if (held && Gestures.talk) onTalk()             // 6.2: push-to-talk
         else {
@@ -296,7 +314,7 @@ fun HomeScreen(
     LaunchedEffect(lineId > 0) {
         if (lineId > 0) {
             if (Effects.show) enter.snapTo(1f)         // 4.6d: the boot snaps off and home is already in place
-            else enter.animateTo(1f, tween(450, easing = FastOutSlowInEasing))   // 10.3: calm, soft fade + slide in
+            else enter.animateTo(1f, tween(450, easing = CALM_EASE))   // 10.3: calm, soft fade + slide in
         }
     }
     LaunchedEffect(lineId) {
@@ -338,6 +356,7 @@ fun HomeScreen(
     val labeled = listOf(suggestions.isNotEmpty(), contactHits.isNotEmpty(), settingHits.isNotEmpty()).count { it } > 1
 
     fun submit() {
+        if (query.isNotBlank()) tick(tickView)           // 10.8: a light tick on send
         val text = query
         query = ""
         onSubmit(text)
@@ -353,7 +372,13 @@ fun HomeScreen(
                 onTwoFingerDown = onTwoFingerDown, onTwoFingerHold = onTwoFingerHold,
                 onSwipeRight = { if (!Vault.isOpen) onWidgets() },
                 onSwipeLeft = { if (!Vault.isOpen) openDrawer() },            // 10.5: the app pages
-                active = { AppPages.atHome })
+                active = { AppPages.atHome },
+                // 10.8: a flat swipe left follows your finger and settles on let go
+                onPageGrab = { scope.launch { pageX.stop() }; grabFrom = pageX.value },
+                onPageDrag = { dx -> if (!Vault.isOpen) scope.launch { pageX.snapTo(rubber(grabFrom + dx, pageW)) } },
+                onPageRelease = { dx, vx ->
+                    AppPages.settle(pageX.value, pageW, dx, vx, FLICK_DP_PER_S * tickView.resources.displayMetrics.density)
+                })
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -393,12 +418,14 @@ fun HomeScreen(
                 onMusic = onMusic,
                 small = small,
                 hopK = { hopK },
+                lying = CapriSkin.LYING[lieTurn % CapriSkin.LYING.size],
+                lieGround = { boxTop },
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
             )
 
-            Spacer(Modifier.height(92.dp))                // 10.4: room for the chat button under her feet
+            Spacer(Modifier.height(150.dp))               // 10.8: she stands in the middle of the screen (was 92 dp)
             // 10.4: the dock is hidden (code kept: Dock); pinned apps stay saved for the app pages (10.5)
         }
 
@@ -554,6 +581,7 @@ fun HomeScreen(
                     onOpen = ::openChat,
                     onSend = ::submit,
                     modifier = Modifier
+                        .onGloballyPositioned { boxTop = it.positionInRoot().y }   // 10.8: she lies on top of it
                         .bootSlot(BootDock.CHAT)                // boot lightning reveals the chat button
                         .graphicsLayer {
                             // struck in the boot: already in place; otherwise it slides in
@@ -788,18 +816,32 @@ private fun CapriStage(
     onMusic: (MusicTap) -> Unit = {},
     small: Boolean = false,                         // 10.4: she stands small at the top left while you type
     hopK: () -> Long = { Long.MAX_VALUE },          // 10.4: ms into her hop glitch
+    lying: String? = null,                          // 10.8: while small she lies on the type box in this pose
+    lieGround: () -> Float = { 0f },                // 10.8: the type box's top edge (root px)
     modifier: Modifier = Modifier,
 ) {
     val poke by rememberUpdatedState(onPoke)
-    val cards by animateFloatAsState(if (small) 0f else 1f, tween(200), label = "cards")   // cards step aside while typing
+    val cards by animateFloatAsState(if (small) 0f else 1f, tween(200, easing = CALM_EASE), label = "cards")   // cards step aside while typing
     val density = LocalDensity.current
     val gap = with(density) { 8.dp.toPx() }
     var bubbleHeight by remember { mutableIntStateOf(0) }
+    var smallBubbleH by remember { mutableIntStateOf(0) }
     var headTop by remember { mutableFloatStateOf(0f) }
+    var stageTop by remember { mutableFloatStateOf(0f) }
+    // 10.8: lying on the type box needs her own frames (the drawn stand-in has none: she stands small instead)
+    val lie = if (small && skin != null && !skin.drawn && lying != null && skin.has(lying)) lying else null
+    val screenW = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
+    /** 10.8: how she's scaled and where her ground is while lying (stage px), from the figure's own fit. */
+    fun lieFit(w: Float, h: Float): Pair<Float, Float> {
+        val frame = minOf((h - (bubbleHeight + gap * 2.5f)) / CapriMeshPainter.STANDING, w / 0.80f)
+        return (LIE_WIDTH * screenW / frame) to (lieGround() - stageTop)
+    }
+    var stageSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
 
-    Box(modifier) {
+    Box(modifier.onGloballyPositioned { stageTop = it.positionInRoot().y; stageSize = it.size }) {
         if (skin != null) {
             CapriSpriteFigure(
+                lying = lie,
                 skin = skin,
                 speaking = speaking,
                 mood = mood,
@@ -811,7 +853,13 @@ private fun CapriStage(
                     .fillMaxSize()
                     .graphicsLayer {
                         alpha = enter()
-                        if (small) {                         // 10.4: small, top left (the preview's .44)
+                        if (lie != null) {                   // 10.8: lying along the top of the type box
+                            val (s, ground) = lieFit(size.width, size.height)
+                            transformOrigin = TransformOrigin(0.5f, 1f)
+                            scaleX = s; scaleY = s
+                            translationX = -0.04f * screenW
+                            translationY = ground - size.height + 2.dp.toPx()
+                        } else if (small) {                  // 10.4: small, top left (the preview's .44)
                             transformOrigin = TransformOrigin(0f, 0f)
                             scaleX = SMALL_SCALE; scaleY = SMALL_SCALE
                             translationX = 4.dp.toPx()
@@ -854,9 +902,18 @@ private fun CapriStage(
             modifier = Modifier
                 .align(if (small) Alignment.TopEnd else Alignment.TopCenter)
                 .fillMaxWidth(if (small) 0.56f else 0.92f)           // 10.4: beside her small figure
-                .onSizeChanged { if (!small) bubbleHeight = it.height }
+                .onSizeChanged { if (!small) bubbleHeight = it.height else smallBubbleH = it.height }
                 .graphicsLayer {
-                    translationY = (if (small) headTop * SMALL_SCALE else bubbleY) + 14.dp.toPx() * (1f - pop())
+                    val y = when {
+                        lie != null -> {                             // 10.8: above her head, lying on the box
+                            val (s, ground) = lieFit(stageSize.width.toFloat(), stageSize.height.toFloat())
+                            val frame = LIE_WIDTH * screenW / s
+                            ground - LIE_TOP * frame * s - smallBubbleH - gap
+                        }
+                        small -> headTop * SMALL_SCALE
+                        else -> bubbleY
+                    }
+                    translationY = y + 14.dp.toPx() * (1f - pop())
                     val k = hopK()                                   // 10.4: fades out and back in with her hop
                     val hop = when {
                         k < HOP_OUT_MS -> 1f - k / HOP_OUT_MS.toFloat()

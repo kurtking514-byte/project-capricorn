@@ -78,6 +78,10 @@ private const val FLASH_MS = 70L
 private const val BREAK_MS = 250L
 private val BREAK_BARS = floatArrayOf(0.9f, 0.55f, 0.25f)
 
+/** 10.8: a flat swipe left this long (and this level: |dy| < |dx| x slope) grabs the app pages. */
+private const val PAGE_GRAB_DP = 40
+private const val PAGE_GRAB_SLOPE = 0.27f
+
 /**
  * One-finger strokes on the home screen. A straight swipe up opens the app list ([onDrawer]).
  * Anything else that starts on the empty screen (not on her, not on the chatbox/dock, not taken
@@ -89,6 +93,9 @@ fun Modifier.homeStrokes(
     onTwoFingerHold: () -> Unit, onSwipeRight: () -> Unit = {},
     onSwipeLeft: () -> Unit = {},                   // 10.5: the app pages
     active: () -> Boolean = { true },               // 10.5: off while an app page shows
+    onPageGrab: () -> Unit = {},                    // 10.8: a flat swipe left grabs the app pages...
+    onPageDrag: (dx: Float) -> Unit = {},           // ...they follow the finger (px since the down)...
+    onPageRelease: (dx: Float, vx: Float) -> Unit = { _, _ -> },   // ...and settle on let go (px/s)
 ): Modifier = pointerInput(Unit) {
     // 3.6: two taps on the empty screen, close in time and place = double-tap
     var lastTapAt = 0L
@@ -111,6 +118,11 @@ fun Modifier.homeStrokes(
         var twoAt = 0L
         var held = false                                               // 3.9a: the hold already fired
         var holdMoved = false
+        // 10.8: a flat stroke to the left (40 dp+, nearly level) grabs the pages; curvy strokes stay letters
+        val pageFree = p0.y < chatTop && AppGrab.held == null && AppGrab.dragging == null
+        var grabbed = false
+        val vt = androidx.compose.ui.input.pointer.util.VelocityTracker()
+        vt.addPosition(down.uptimeMillis, p0)
         while (true) {
             val ev = if (twoFinger && !held && !holdMoved) {
                 val left = TWO_FINGER_HOLD_MS - (android.os.SystemClock.uptimeMillis() - twoAt)
@@ -129,7 +141,29 @@ fun Modifier.homeStrokes(
             }
             if (twoFinger && !holdMoved && starts.any { (id, p) -> lasts[id]?.let { (it - p).getDistance() > TWO_FINGER_STILL_DP.dp.toPx() } == true }) holdMoved = true
             val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+            if (grabbed) {                                                   // 10.8: the pages follow your finger
+                vt.addPosition(ch.uptimeMillis, ch.position)
+                ch.consume()
+                if (!ch.pressed || twoFinger) {
+                    onPageRelease(ch.position.x - p0.x, if (twoFinger) 0f else vt.calculateVelocity().x)
+                    return@awaitEachGesture
+                }
+                onPageDrag(ch.position.x - p0.x)
+                continue
+            }
+            vt.addPosition(ch.uptimeMillis, ch.position)
             if (!ch.pressed) break
+            if (!aborted && !twoFinger && pageFree && !AppGrab.dragging.let { it != null }) {
+                val d = ch.position - p0
+                if (d.x <= -PAGE_GRAB_DP.dp.toPx() && abs(d.y) < -d.x * PAGE_GRAB_SLOPE) {
+                    grabbed = true
+                    LetterDraw.cancel()
+                    ch.consume()
+                    onPageGrab()
+                    onPageDrag(d.x)
+                    continue
+                }
+            }
             if (ch.isConsumed) aborted = true                                 // a child took it
             if (aborted) continue
             val last = pts.last()
